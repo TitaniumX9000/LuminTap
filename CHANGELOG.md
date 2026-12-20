@@ -1,5 +1,13 @@
 # TapLab 更新日志
 
+## 1.3.2 · 2026-12-20
+
+Android `versionCode` 17，`versionName` `1.3.2`。
+
+- **修复 Shizuku AIDL 事务码偏移 bug**：修正 `IShizukuService`（`8/15/16/18`）与 `IShizukuApplication`（`2/3`）事务码为 `IBinder.FIRST_CALL_TRANSACTION + N`，并增加 `onBinderReceived` 并发防重入。已在 `vermeer`（Redmi K70 / Android 17 / Shizuku 13.6.0）实测通过：正常弹出 Shizuku 官方授权框，允许后自动执行 `pm grant` 授予 `WRITE_SECURE_SETTINGS`。
+- **前台 NFC 标签优先分发 (`enableForegroundDispatch`)**：在保持默认待机启动（不主动开启读卡模式）的前提下，当 TapLab 处于前台时优先接收实体卡贴近事件，避免首次扫卡注册「通过 NFC 启动」时被支付宝等应用抢先拦截跳转。
+- **优化「通过 NFC 启动」引导文案**：用更自然的语言说明重装后首次在应用内扫卡即可出现在系统列表中。
+
 ## 1.3.1 · 2026-12-20
 
 Android `versionCode` 16，`versionName` `1.3.1`。

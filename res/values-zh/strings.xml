@@ -66,7 +66,7 @@
     <string name="banner_launch_nfc_title">未开启「通过 NFC 启动应用」</string>
     <string name="banner_launch_nfc_sub">开启后贴卡可直接唤起 TapLab</string>
     <string name="dialog_launch_nfc_title">碰卡打开 TapLab</string>
-    <string name="dialog_launch_nfc_msg">贴近支持的标签即可打开 TapLab。</string>
+    <string name="dialog_launch_nfc_msg">建议先在 TapLab 界面内扫一次卡，系统才会将它加入「通过 NFC 启动」列表，同时避免被支付宝等应用抢先拦截。</string>
     <string name="toy_banner_title">加密卡玩具实验室</string>
     <string name="toy_banner_sub">自定义加密智能卡挑战-应答模拟 · 虚拟刷卡与 HCE</string>
 
@@ -113,7 +113,7 @@
     <!-- Settings -->
     <string name="set_sec_nfc">NFC 与权限</string>
     <string name="set_launch_nfc">通过 NFC 启动应用</string>
-    <string name="set_launch_nfc_sub">Launch via NFC · 控制贴卡时是否唤起 TapLab</string>
+    <string name="set_launch_nfc_sub">重装后需在 TapLab 内扫一次卡才会出现在此列表中，且不会再被其他应用抢先跳转</string>
     <string name="set_write_secure">WRITE_SECURE_SETTINGS</string>
     <string name="set_write_secure_ok">已授权</string>
     <string name="set_write_secure_no">复制 ADB 命令</string>

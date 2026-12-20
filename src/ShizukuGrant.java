@@ -24,19 +24,20 @@ final class ShizukuGrant {
     private static final String DESC_APPLICATION = "moe.shizuku.server.IShizukuApplication";
     private static final String DESC_REMOTE_PROCESS = "moe.shizuku.server.IRemoteProcess";
 
-    // Verified transaction codes from RikkaApps/Shizuku-API AIDLs
-    private static final int TX_NEW_PROCESS = 7;
-    private static final int TX_REQUEST_PERMISSION = 14;
-    private static final int TX_CHECK_SELF_PERMISSION = 15;
-    private static final int TX_ATTACH_APPLICATION = 17;
+    // Verified transaction codes from RikkaApps/Shizuku-API AIDLs.
+    // AIDL explicit `= N` compiles to IBinder.FIRST_CALL_TRANSACTION (1) + N.
+    private static final int TX_NEW_PROCESS = IBinder.FIRST_CALL_TRANSACTION + 7;            // 8
+    private static final int TX_REQUEST_PERMISSION = IBinder.FIRST_CALL_TRANSACTION + 14;    // 15
+    private static final int TX_CHECK_SELF_PERMISSION = IBinder.FIRST_CALL_TRANSACTION + 15; // 16
+    private static final int TX_ATTACH_APPLICATION = IBinder.FIRST_CALL_TRANSACTION + 17;    // 18
 
-    // IShizukuApplication transactions
-    private static final int TX_APP_BIND = 1;
-    private static final int TX_APP_PERM_RESULT = 2;
+    // IShizukuApplication explicit `= N` transactions (FIRST_CALL_TRANSACTION + N)
+    private static final int TX_APP_BIND = IBinder.FIRST_CALL_TRANSACTION + 1;               // 2
+    private static final int TX_APP_PERM_RESULT = IBinder.FIRST_CALL_TRANSACTION + 2;        // 3
 
-    // IRemoteProcess transactions
-    private static final int TX_PROC_WAIT_FOR = 4;
-    private static final int TX_PROC_DESTROY = 6;
+    // IRemoteProcess implicit 0-based transactions (FIRST_CALL_TRANSACTION + index)
+    private static final int TX_PROC_WAIT_FOR = IBinder.FIRST_CALL_TRANSACTION + 3;          // 4
+    private static final int TX_PROC_DESTROY = IBinder.FIRST_CALL_TRANSACTION + 5;           // 6
 
     // ShizukuApiConstants bundle keys
     private static final String KEY_ATTACH_PKG = "shizuku:attach-package-name";
@@ -65,6 +66,7 @@ final class ShizukuGrant {
                         permissionGranted = bundle.getBoolean(KEY_REPLY_GRANTED, false);
                     }
                     attached = true;
+                    android.util.Log.i("TapLab", "Shizuku bindApplication ok, granted=" + permissionGranted);
                     Context c = appCtx;
                     if (c != null) StopReceiver.sendRefresh(c);
                     return true;
@@ -78,6 +80,7 @@ final class ShizukuGrant {
                         allowed = bundle.getBoolean(KEY_PERM_ALLOWED, false);
                     }
                     permissionGranted = allowed;
+                    android.util.Log.i("TapLab", "Shizuku permResult req=" + reqCode + " allowed=" + allowed);
                     Context c = appCtx;
                     if (c != null) {
                         if (allowed && reqCode == REQ_CODE_SECURE_SETTINGS) {
@@ -107,14 +110,18 @@ final class ShizukuGrant {
         if (c != null) StopReceiver.sendRefresh(c);
     };
 
-    static void onBinderReceived(Context ctx, IBinder binder) {
+    static synchronized void onBinderReceived(Context ctx, IBinder binder) {
         if (binder == null || !binder.pingBinder()) return;
         if (ctx != null) appCtx = ctx.getApplicationContext();
+        if (serverBinder != null && serverBinder.pingBinder() && attached) {
+            return;
+        }
         serverBinder = binder;
         attached = false;
         try {
             binder.linkToDeath(DEATH_RECIPIENT, 0);
         } catch (Throwable ignored) {}
+        android.util.Log.i("TapLab", "Shizuku binder received, attaching");
         attachApplication();
         Context c = appCtx;
         if (c != null) StopReceiver.sendRefresh(c);
@@ -281,6 +288,7 @@ final class ShizukuGrant {
 
             boolean ok = exitCode == 0 || app.checkSelfPermission(AccessBackend.PERM_WRITE_SECURE)
                     == PackageManager.PERMISSION_GRANTED;
+            android.util.Log.i("TapLab", "Shizuku pm grant result ok=" + ok + " exit=" + exitCode);
             StopReceiver.sendRefresh(app);
             if (cb != null) cb.onResult(ok, "exit=" + exitCode);
         }, "TapLabShizukuGrant").start();

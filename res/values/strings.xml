@@ -66,7 +66,7 @@
     <string name="banner_launch_nfc_title">Launch via NFC disabled</string>
     <string name="banner_launch_nfc_sub">Allow it so tapping a card opens TapLab directly</string>
     <string name="dialog_launch_nfc_title">Open TapLab with NFC</string>
-    <string name="dialog_launch_nfc_msg">Tap a compatible tag to open TapLab.</string>
+    <string name="dialog_launch_nfc_msg">Scan a card once inside TapLab to register it in Launch via NFC and keep other apps from intercepting the tap.</string>
     <string name="toy_banner_title">Cipher Card Lab</string>
     <string name="toy_banner_sub">Custom encrypted smartcard toy · Virtual tap &amp; HCE</string>
 
@@ -113,7 +113,7 @@
     <!-- Settings -->
     <string name="set_sec_nfc">NFC &amp; Permissions</string>
     <string name="set_launch_nfc">Launch via NFC</string>
-    <string name="set_launch_nfc_sub">Control whether tapping a card opens TapLab</string>
+    <string name="set_launch_nfc_sub">Tap a card once while TapLab is open to list it here without other apps stealing the tap</string>
     <string name="set_write_secure">WRITE_SECURE_SETTINGS</string>
     <string name="set_write_secure_ok">Granted</string>
     <string name="set_write_secure_no">Copy ADB command</string>

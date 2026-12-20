@@ -145,7 +145,7 @@ final class AccessBackend {
     }
 
     String buildCompatibilityReport() {
-        String appVer = "1.3.1";
+        String appVer = "1.3.2";
         try {
             appVer = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
         } catch (Throwable ignored) {}

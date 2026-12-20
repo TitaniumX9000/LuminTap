@@ -421,7 +421,7 @@ public class SettingsActivity extends Activity {
         String coreDesc = nativeOk
                 ? ("libtaplab_core.so v" + NativeCore.safeVersion() + " · " + (NativeCore.safeSelfTest() ? "OK" : "ERR"))
                 : "Java fallback mode";
-        String appVer = "1.3.1";
+        String appVer = "1.3.2";
         try {
             appVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Throwable ignored) {}

@@ -3,6 +3,7 @@ package net.stellafield.taplab;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -73,7 +74,7 @@ public class Home extends Activity {
     LinearLayout snackbar;
     ImageView eyeIcon;
 
-    boolean scanning, ready, hceActive;
+    boolean scanning, ready, hceActive, foregroundResumed;
     volatile boolean nfcBusy;
     int generation;
     AccessIdentity lastScanned;
@@ -397,19 +398,17 @@ public class Home extends Activity {
             if (state != AccessBackend.TagLaunchState.UNSUPPORTED
                     && (state == AccessBackend.TagLaunchState.DENIED || AccessBackend.canOpenLaunchViaNfcSettings(this))) {
                 store.setPromptedLaunchNfc(true);
-                if (state != AccessBackend.TagLaunchState.ALLOWED) {
-                    new AlertDialog.Builder(this)
-                            .setTitle(getString(R.string.dialog_launch_nfc_title))
-                            .setMessage(getString(R.string.dialog_launch_nfc_msg))
-                            .setPositiveButton(getString(R.string.btn_go_settings), (d, w) -> {
-                                if (!AccessBackend.openLaunchViaNfcSettings(this)) {
-                                    showSnack(getString(R.string.toast_no_settings_page));
-                                }
-                            })
-                            .setNegativeButton(getString(R.string.btn_not_now), (d, w) -> maybePromptSchedulePerm())
-                            .show();
-                    return;
-                }
+                new AlertDialog.Builder(this)
+                        .setTitle(getString(R.string.dialog_launch_nfc_title))
+                        .setMessage(getString(R.string.dialog_launch_nfc_msg))
+                        .setPositiveButton(getString(R.string.btn_go_settings), (d, w) -> {
+                            if (!AccessBackend.openLaunchViaNfcSettings(this)) {
+                                showSnack(getString(R.string.toast_no_settings_page));
+                            }
+                        })
+                        .setNegativeButton(getString(R.string.btn_not_now), (d, w) -> maybePromptSchedulePerm())
+                        .show();
+                return;
             }
         }
         maybePromptSchedulePerm();
@@ -845,12 +844,34 @@ public class Home extends Activity {
         }
     }
 
+    private void enableFgDispatch() {
+        if (!foregroundResumed || nfc == null || !nfc.isEnabled() || scanning || hceActive) return;
+        try {
+            Intent intent = new Intent(this, getClass()).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            int flags = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
+            PendingIntent pi = PendingIntent.getActivity(this, 0, intent, flags);
+            IntentFilter[] filters = new IntentFilter[]{new IntentFilter(NfcAdapter.ACTION_TECH_DISCOVERED)};
+            String[][] techLists = new String[][]{
+                new String[]{NfcA.class.getName()},
+                new String[]{MifareClassic.class.getName()},
+                new String[]{android.nfc.tech.IsoDep.class.getName()}
+            };
+            nfc.enableForegroundDispatch(this, pi, filters, techLists);
+        } catch (Throwable ignored) {}
+    }
+
+    private void disableFgDispatch() {
+        if (nfc == null) return;
+        try { nfc.disableForegroundDispatch(this); } catch (Throwable ignored) {}
+    }
+
     private void stopReader() {
         generation++;
         if (scanning && nfc != null) {
             try { nfc.disableReaderMode(this); } catch (Throwable ignored) {}
             scanning = false;
         }
+        enableFgDispatch();
     }
 
     private void stopType4Hce() {
@@ -863,8 +884,14 @@ public class Home extends Activity {
 
     private void startReader() {
         stopType4Hce();
-        stopReader();
+        disableFgDispatch();
+        generation++;
+        if (scanning && nfc != null) {
+            try { nfc.disableReaderMode(this); } catch (Throwable ignored) {}
+            scanning = false;
+        }
         if (nfc == null || !nfc.isEnabled()) {
+            enableFgDispatch();
             refreshUi();
             return;
         }
@@ -976,12 +1003,16 @@ public class Home extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        foregroundResumed = true;
         updateEyeIcon();
         refreshUi();
+        enableFgDispatch();
     }
 
     @Override
     protected void onPause() {
+        foregroundResumed = false;
+        disableFgDispatch();
         stopReader();
         if (hceActive) stopType4Hce();
         super.onPause();
