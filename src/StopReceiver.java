@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -8,7 +8,7 @@ import android.os.Looper;
 import android.widget.Toast;
 
 public class StopReceiver extends BroadcastReceiver {
-    static final String ACTION_STOP = "net.stellafield.taplab.BROADCAST_STOP";
+    static final String ACTION_STOP = "net.stellafield.lumintap.BROADCAST_STOP";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -24,7 +24,7 @@ public class StopReceiver extends BroadcastReceiver {
             } finally {
                 pr.finish();
             }
-        }, "TapLabStop").start();
+        }, "LuminTapStop").start();
     }
 
     static void sendRefresh(Context ctx) {

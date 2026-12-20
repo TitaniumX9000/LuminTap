@@ -1,7 +1,7 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 /**
- * JNI bridge to TapLab's Rust core (`libtaplab_core.so`).
+ * JNI bridge to LuminTap's Rust core (`liblumintap_core.so`).
  *
  * All core NFC-A identity validation, chip classification, Type-4 NDEF APDU
  * processing, TSV/JSON backup serialization, NCI baseline policy, RF field
@@ -14,7 +14,7 @@ final class NativeCore {
     static synchronized void ensureLoaded() {
         if (loaded) return;
         try {
-            System.loadLibrary("taplab_core");
+            System.loadLibrary("lumintap_core");
             loaded = true;
             loadError = "";
         } catch (Throwable t) {

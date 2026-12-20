@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.app.Activity;
 import android.content.ComponentName;
@@ -243,7 +243,7 @@ public class ToyLabActivity extends Activity {
 
     private void syncToRust() {
         String key = cardKeyIn.getText().toString();
-        if (key.isEmpty()) key = "taplab-demo-key";
+        if (key.isEmpty()) key = "lumintap-demo-key";
         int sec = parsedSector();
         String body = payloadIn.getText().toString();
         store.setToyKey(key);
@@ -263,11 +263,11 @@ public class ToyLabActivity extends Activity {
         syncToRust();
         store.setToyReaderKey(rKey);
         if (!NativeCore.isLoaded()) {
-            traceTv.setText("libtaplab_core.so not loaded.");
+            traceTv.setText("liblumintap_core.so not loaded.");
             return;
         }
         String key = cardKeyIn.getText().toString();
-        if (key.isEmpty()) key = "taplab-demo-key";
+        if (key.isEmpty()) key = "lumintap-demo-key";
         String trace = NativeCore.toyVirtualTap(
                 key, rKey, parsedSector(), payloadIn.getText().toString(), System.currentTimeMillis());
         traceTv.setText(trace);
@@ -357,7 +357,7 @@ public class ToyLabActivity extends Activity {
         }
         byte[] atqa = AccessIdentity.parseHexFallback(atqaStr);
         String key = cardKeyIn.getText().toString();
-        if (key.isEmpty()) key = "taplab-demo-key";
+        if (key.isEmpty()) key = "lumintap-demo-key";
         int sec = parsedSector();
         String body = payloadIn.getText().toString();
         String note = "Multi-Protocol Cipher · S" + String.format("%02d", sec) + " · HCE " + Card.TOY_AID;

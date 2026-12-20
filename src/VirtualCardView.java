@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.content.Context;
 import android.content.res.ColorStateList;

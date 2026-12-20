@@ -1,13 +1,13 @@
 [package]
-name = "taplab-core"
+name = "lumintap-core"
 version = "1.2.0"
 edition = "2021"
 license = "Apache-2.0"
-description = "Core NFC-A identity codec, Type-4 NDEF APDU engine, NCI policy, and backup codec for TapLab"
-authors = ["TapLab Contributors"]
+description = "Core NFC-A identity codec, Type-4 NDEF APDU engine, NCI policy, and backup codec for LuminTap"
+authors = ["LuminTap Contributors"]
 
 [lib]
-name = "taplab_core"
+name = "lumintap_core"
 crate-type = ["cdylib", "rlib"]
 
 [profile.release]

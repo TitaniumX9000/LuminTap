@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -24,7 +24,7 @@ public class NfcScheduleReceiver extends BroadcastReceiver {
                 } finally {
                     pr.finish();
                 }
-            }, "TapLabSched").start();
+            }, "LuminTapSched").start();
         } else if (Intent.ACTION_BOOT_COMPLETED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
@@ -35,7 +35,7 @@ public class NfcScheduleReceiver extends BroadcastReceiver {
                 } finally {
                     pr.finish();
                 }
-            }, "TapLabSchedBoot").start();
+            }, "LuminTapSchedBoot").start();
         }
     }
 }

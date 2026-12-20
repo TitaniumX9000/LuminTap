@@ -1,4 +1,4 @@
-//! TapLab 1.0 Rust Core — `libtaplab_core.so`
+//! LuminTap 1.0 Rust Core — `liblumintap_core.so`
 //!
 //! Pure, safe, zero-dependency Rust engine for:
 //! - ISO/IEC 14443-3A / NFC-A identity validation, hex codec, chip classification
@@ -39,7 +39,7 @@ fn toy_mutex() -> &'static Mutex<cipher_toy::ToyCardEngine> {
 }
 
 // ---------------------------------------------------------------------------
-// JNI Entry Points for `net.stellafield.taplab.NativeCore`
+// JNI Entry Points for `net.stellafield.lumintap.NativeCore`
 // ---------------------------------------------------------------------------
 
 use jni_min::{
@@ -48,7 +48,7 @@ use jni_min::{
 };
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_engineVersion(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_engineVersion(
     env: JEnv,
     _cls: JClass,
 ) -> JString {
@@ -56,7 +56,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_engineVersi
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_selfTest(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_selfTest(
     _env: JEnv,
     _cls: JClass,
 ) -> JBoolean {
@@ -85,7 +85,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_selfTest(
 
 /// Returns empty string when valid, or an error description when invalid.
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_validateIdentity(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_validateIdentity(
     env: JEnv,
     _cls: JClass,
     uid_hex: JString,
@@ -101,7 +101,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_validateIde
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_classifyChip(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_classifyChip(
     env: JEnv,
     _cls: JClass,
     atqa: JByteArray,
@@ -115,7 +115,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_classifyChi
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_isRandomRidPrefix(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_isRandomRidPrefix(
     env: JEnv,
     _cls: JClass,
     uid: JByteArray,
@@ -125,7 +125,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_isRandomRid
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_formatUidSpaced(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_formatUidSpaced(
     env: JEnv,
     _cls: JClass,
     uid: JByteArray,
@@ -135,7 +135,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_formatUidSp
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_formatUidMasked(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_formatUidMasked(
     env: JEnv,
     _cls: JClass,
     uid: JByteArray,
@@ -156,7 +156,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_formatUidMa
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_parseHex(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_parseHex(
     env: JEnv,
     _cls: JClass,
     hex: JString,
@@ -169,7 +169,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_parseHex(
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_hexEncode(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_hexEncode(
     env: JEnv,
     _cls: JClass,
     data: JByteArray,
@@ -179,7 +179,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_hexEncode(
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_shouldPreApplyBaseline(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_shouldPreApplyBaseline(
     env: JEnv,
     _cls: JClass,
     device: JString,
@@ -191,7 +191,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_shouldPreAp
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_baselineParams(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_baselineParams(
     env: JEnv,
     _cls: JClass,
     device: JString,
@@ -218,7 +218,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_baselinePar
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_statusMessage(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_statusMessage(
     env: JEnv,
     _cls: JClass,
     code: JInt,
@@ -227,7 +227,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_statusMessa
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_type4Exchange(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_type4Exchange(
     env: JEnv,
     _cls: JClass,
     apdu: JByteArray,
@@ -241,7 +241,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_type4Exchan
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_type4Reset(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_type4Reset(
     _env: JEnv,
     _cls: JClass,
 ) {
@@ -251,7 +251,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_type4Reset(
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_type4SetText(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_type4SetText(
     env: JEnv,
     _cls: JClass,
     lang: JString,
@@ -265,7 +265,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_type4SetTex
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_type4SetPayload(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_type4SetPayload(
     env: JEnv,
     _cls: JClass,
     payload: JByteArray,
@@ -277,7 +277,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_type4SetPay
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_type4Stats(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_type4Stats(
     _env: JEnv,
     _cls: JClass,
 ) -> JLong {
@@ -288,7 +288,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_type4Stats(
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_encodeNdefText(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_encodeNdefText(
     env: JEnv,
     _cls: JClass,
     lang: JString,
@@ -300,7 +300,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_encodeNdefT
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_decodeNdefText(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_decodeNdefText(
     env: JEnv,
     _cls: JClass,
     payload: JByteArray,
@@ -313,7 +313,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_decodeNdefT
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_fieldOnEvent(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_fieldOnEvent(
     _env: JEnv,
     _cls: JClass,
     active: JBoolean,
@@ -326,7 +326,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_fieldOnEven
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_normalizeRevertSeconds(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_normalizeRevertSeconds(
     _env: JEnv,
     _cls: JClass,
     seconds: JInt,
@@ -335,7 +335,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_normalizeRe
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_exportJsonFromTsv(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_exportJsonFromTsv(
     env: JEnv,
     _cls: JClass,
     tsv: JString,
@@ -349,7 +349,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_exportJsonF
 
 /// Returns TSV with an extra first header line `AUTO:<id>` when valid, or empty string on parse error.
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_importJsonToTsv(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_importJsonToTsv(
     env: JEnv,
     _cls: JClass,
     json: JString,
@@ -366,7 +366,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_importJsonT
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_themeStartColor(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_themeStartColor(
     _env: JEnv,
     _cls: JClass,
     style_id: JInt,
@@ -375,7 +375,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_themeStartC
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_themeEndColor(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_themeEndColor(
     _env: JEnv,
     _cls: JClass,
     style_id: JInt,
@@ -384,7 +384,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_themeEndCol
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_themeAccentColor(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_themeAccentColor(
     _env: JEnv,
     _cls: JClass,
     style_id: JInt,
@@ -393,7 +393,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_themeAccent
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_themeLabel(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_themeLabel(
     env: JEnv,
     _cls: JClass,
     style_id: JInt,
@@ -406,7 +406,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_themeLabel(
 // ---------------------------------------------------------------------------
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyConfigure(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyConfigure(
     env: JEnv,
     _cls: JClass,
     passphrase: JString,
@@ -421,7 +421,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyConfigur
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyExchange(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyExchange(
     env: JEnv,
     _cls: JClass,
     apdu: JByteArray,
@@ -436,7 +436,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyExchange
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyReset(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyReset(
     _env: JEnv,
     _cls: JClass,
 ) {
@@ -446,7 +446,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyReset(
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyStats(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyStats(
     _env: JEnv,
     _cls: JClass,
 ) -> JLong {
@@ -457,7 +457,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyStats(
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyCiphertextHex(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyCiphertextHex(
     env: JEnv,
     _cls: JClass,
 ) -> JString {
@@ -469,7 +469,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyCipherte
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyVirtualTap(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyVirtualTap(
     env: JEnv,
     _cls: JClass,
     card_key: JString,
@@ -490,7 +490,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_toyVirtualT
 // ---------------------------------------------------------------------------
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_schedInOffWindow(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_schedInOffWindow(
     _env: JEnv,
     _cls: JClass,
     now_min: JInt,
@@ -502,7 +502,7 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_schedInOffW
 
 /// Returns packed `((target_on ? 1 : 0) << 16) | (delta_minutes & 0xFFFF)`.
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_schedNextTransition(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_schedNextTransition(
     _env: JEnv,
     _cls: JClass,
     now_min: JInt,

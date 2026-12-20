@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -10,7 +10,7 @@ import android.os.Build;
 
 /** Silent ongoing notification while an NFC-A identity is actively emulated. */
 final class Notifier {
-    private static final String CHANNEL_ID = "taplab_active";
+    private static final String CHANNEL_ID = "lumintap_active";
     private static final int NOTIF_ID = 1001;
 
     private static NotificationManager manager(Context ctx) {

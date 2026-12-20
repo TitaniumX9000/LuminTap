@@ -1,8 +1,8 @@
 <host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:requireDeviceUnlock="true"
     android:description="@string/wallet_desc"
-    android:settingsActivity="net.stellafield.taplab.Home">
-    <!-- Private non-network AID so TapLab appears in Default Wallet App (ROLE_WALLET)
+    android:settingsActivity="net.stellafield.lumintap.Home">
+    <!-- Private non-network AID so LuminTap appears in Default Wallet App (ROLE_WALLET)
          without conflicting with Visa/Mastercard/UnionPay/Google Wallet/Alipay AIDs. -->
     <aid-group android:description="@string/wallet_desc" android:category="payment">
         <aid-filter android:name="F05441504C414231"/>

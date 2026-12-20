@@ -1,7 +1,7 @@
-//! Version-tolerant TSV + JSON backup codec for TapLab card storage.
+//! Version-tolerant TSV + JSON backup codec for LuminTap card storage.
 //!
-//! Seamlessly parses TapLab 0.7's 7-column TSV (`id\tname\tuid\tatqa\tsak\tnote\tcreated_at`)
-//! and TapLab 1.0's extended 9-column TSV (adding `style_id\ticon_id`), plus
+//! Seamlessly parses LuminTap 0.7's 7-column TSV (`id\tname\tuid\tatqa\tsak\tnote\tcreated_at`)
+//! and LuminTap 1.0's extended 9-column TSV (adding `style_id\ticon_id`), plus
 //! zero-dependency JSON export/import for user backups.
 
 use crate::identity::{hex_parse, AccessIdentity};
@@ -80,7 +80,7 @@ pub fn deserialize_tsv(raw: &str) -> Vec<AccessIdentity> {
 
 /// Zero-dependency JSON backup export (schema version 1).
 pub fn export_json(cards: &[AccessIdentity], auto_card_id: &str) -> String {
-    let mut out = String::from("{\"schema\":1,\"app\":\"TapLab\",\"autoCardId\":\"");
+    let mut out = String::from("{\"schema\":1,\"app\":\"LuminTap\",\"autoCardId\":\"");
     push_json_escaped(&mut out, auto_card_id);
     out.push_str("\",\"cards\":[");
     for (i, c) in cards.iter().enumerate() {

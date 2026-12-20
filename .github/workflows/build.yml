@@ -18,8 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Run taplab-core unit tests
-        run: cargo test --lib --manifest-path rust/taplab-core/Cargo.toml
+      - name: Run lumintap-core unit tests
+        run: cargo test --lib --manifest-path rust/lumintap-core/Cargo.toml
 
   build-apk:
     name: Build Signed APK
@@ -77,7 +77,7 @@ jobs:
         run: |
           chmod +x build.sh
           ./build.sh
-          cp TapLab.apk "TapLab-${{ steps.meta.outputs.version }}.apk"
+          cp LuminTap.apk "LuminTap-${{ steps.meta.outputs.version }}.apk"
 
       - name: Remove temporary keystore
         if: always()
@@ -86,13 +86,13 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TapLab-${{ steps.meta.outputs.version }}
-          path: TapLab-${{ steps.meta.outputs.version }}.apk
+          name: LuminTap-${{ steps.meta.outputs.version }}
+          path: LuminTap-${{ steps.meta.outputs.version }}.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release on tag (only when release keystore is configured)
         if: startsWith(github.ref, 'refs/tags/v') && steps.keystore.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: TapLab-${{ steps.meta.outputs.version }}.apk
+          files: LuminTap-${{ steps.meta.outputs.version }}.apk
           generate_release_notes: true

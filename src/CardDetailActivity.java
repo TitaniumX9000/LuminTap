@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -83,7 +83,7 @@ public class CardDetailActivity extends Activity {
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         View copyBtn = Theme.iconCircleButton(this, R.drawable.ic_copy, t.surface, t.onSurface, 40, "Copy", () -> {
-            copy("TapLab Card", card.name + " | " + card.summaryLine());
+            copy("LuminTap Card", card.name + " | " + card.summaryLine());
             toast(getString(R.string.toast_params_copied));
         });
         bar.addView(copyBtn);
@@ -261,7 +261,7 @@ public class CardDetailActivity extends Activity {
         paramsText.setTypeface(Theme.mono());
         paramsText.setPadding(Theme.dp(this, 18), Theme.dp(this, 16), Theme.dp(this, 18), Theme.dp(this, 12));
         paramsText.setOnClickListener(v -> {
-            copy("TapLab UID", card.uidFormatted());
+            copy("LuminTap UID", card.uidFormatted());
             toast(getString(R.string.toast_uid_copied, card.uidFormatted()));
         });
         paramCard.addView(paramsText);
@@ -354,7 +354,7 @@ public class CardDetailActivity extends Activity {
         card = store.update(new AccessIdentity(card.id, name, uid, atqa, sak, note, card.createdAt, styleId, iconId, patternId));
         if (isCurrentActive()) {
             // Update active visual metadata cleanly without dropping RF emulation
-            getSharedPreferences("taplab_backend", MODE_PRIVATE).edit()
+            getSharedPreferences("lumintap_backend", MODE_PRIVATE).edit()
                     .putString("active_name", card.name)
                     .putInt("active_style", card.styleId)
                     .putInt("active_icon", card.iconId)

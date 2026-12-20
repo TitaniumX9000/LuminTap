@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.app.PendingIntent;
 import android.content.ComponentName;
@@ -39,7 +39,7 @@ public class Quick extends TileService {
             if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(getString(R.string.tile_active_sub));
         } else {
             tile.setState(Tile.STATE_INACTIVE);
-            tile.setLabel("TapLab");
+            tile.setLabel("LuminTap");
             if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(getString(R.string.tile_idle_sub));
         }
         tile.updateTile();
@@ -68,7 +68,7 @@ public class Quick extends TileService {
                     Toast.makeText(app, res.message, Toast.LENGTH_SHORT).show();
                     updateTile();
                 });
-            }, "TapLabTileStop").start();
+            }, "LuminTapTileStop").start();
             return;
         }
 
@@ -94,7 +94,7 @@ public class Quick extends TileService {
                 Toast.makeText(app, res.message, Toast.LENGTH_SHORT).show();
                 updateTile();
             });
-        }, "TapLabTileStart").start();
+        }, "LuminTapTileStart").start();
     }
 
     private void openHome() {

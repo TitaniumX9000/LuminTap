@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -24,11 +24,11 @@ import java.util.function.Consumer;
  * Low-power passive RF field watcher using AOSP 17's `NfcOemExtension.registerCallback`.
  *
  * Uses a direct inline Executor (`Runnable::run`) so synchronous OEM callbacks never
- * deadlock against the main UI Looper. Actual apply/revert executes on `TapLabWorker`,
+ * deadlock against the main UI Looper. Actual apply/revert executes on `LuminTapWorker`,
  * debounced by Rust `NativeCore.fieldOnEvent(...)` with configurable timeout & haptics.
  */
 public class FieldMonitorSvc extends Service {
-    private static final String CHANNEL_ID = "taplab_monitor";
+    private static final String CHANNEL_ID = "lumintap_monitor";
     private static final int NOTIF_ID = 1002;
     private static final long FALLBACK_COOLDOWN_MS = 3500L;
 
@@ -74,7 +74,7 @@ public class FieldMonitorSvc extends Service {
 
     private void ensureWorker() {
         if (workerThread == null || !workerThread.isAlive()) {
-            workerThread = new HandlerThread("TapLabWorker");
+            workerThread = new HandlerThread("LuminTapWorker");
             workerThread.start();
             workerHandler = new Handler(workerThread.getLooper());
         }
@@ -174,7 +174,7 @@ public class FieldMonitorSvc extends Service {
                         String name = method.getName();
                         if ("hashCode".equals(name)) return System.identityHashCode(proxy);
                         if ("equals".equals(name)) return args != null && args.length == 1 && proxy == args[0];
-                        if ("toString".equals(name)) return "TapLabOemCallback";
+                        if ("toString".equals(name)) return "LuminTapOemCallback";
                         if ("onRfFieldDetected".equals(name) && args != null && args.length == 1) {
                             boolean active = Boolean.TRUE.equals(args[0]);
                             Handler wh = workerHandler;
@@ -203,7 +203,7 @@ public class FieldMonitorSvc extends Service {
             reg.invoke(oemExt, (Executor) Runnable::run, callbackProxy);
             return true;
         } catch (Throwable t) {
-            android.util.Log.w("TapLab", "registerOemCallback failed", t);
+            android.util.Log.w("LuminTap", "registerOemCallback failed", t);
             return false;
         }
     }

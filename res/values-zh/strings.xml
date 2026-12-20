@@ -1,13 +1,13 @@
 <resources>
-    <string name="app_name">TapLab</string>
-    <string name="title">TapLab</string>
+    <string name="app_name">LuminTap</string>
+    <string name="title">LuminTap</string>
     <string name="settings_title">设置</string>
     <string name="card_detail_title">卡片详情</string>
     <string name="toy_title">加密卡玩具实验室</string>
-    <string name="wallet_desc">TapLab 门禁卡包</string>
-    <string name="wallet_short">TapLab</string>
-    <string name="wallet_long">打开 TapLab 切换卡片</string>
-    <string name="tile_label">TapLab</string>
+    <string name="wallet_desc">LuminTap 门禁卡包</string>
+    <string name="wallet_short">LuminTap</string>
+    <string name="wallet_long">打开 LuminTap 切换卡片</string>
+    <string name="tile_label">LuminTap</string>
 
     <!-- Status pills & hero -->
     <string name="status_idle">● 待机</string>
@@ -64,9 +64,9 @@
     <string name="footer_privacy">仅本地私有存储 · 无联网权限 · 仅模拟公开 NFC-A 身份</string>
     <string name="scanned_header">已识别卡片 · %1$s</string>
     <string name="banner_launch_nfc_title">未开启「通过 NFC 启动应用」</string>
-    <string name="banner_launch_nfc_sub">开启后贴卡可直接唤起 TapLab</string>
-    <string name="dialog_launch_nfc_title">碰卡打开 TapLab</string>
-    <string name="dialog_launch_nfc_msg">建议先在 TapLab 界面内扫一次卡，系统才会将它加入「通过 NFC 启动」列表，同时避免被支付宝等应用抢先拦截。</string>
+    <string name="banner_launch_nfc_sub">开启后贴卡可直接唤起 LuminTap</string>
+    <string name="dialog_launch_nfc_title">碰卡打开 LuminTap</string>
+    <string name="dialog_launch_nfc_msg">建议先在 LuminTap 界面内扫一次卡，系统才会将它加入「通过 NFC 启动」列表，同时避免被支付宝等应用抢先拦截。</string>
     <string name="toy_banner_title">加密卡玩具实验室</string>
     <string name="toy_banner_sub">自定义加密智能卡挑战-应答模拟 · 虚拟刷卡与 HCE</string>
 
@@ -113,7 +113,7 @@
     <!-- Settings -->
     <string name="set_sec_nfc">NFC 与权限</string>
     <string name="set_launch_nfc">通过 NFC 启动应用</string>
-    <string name="set_launch_nfc_sub">重装后需在 TapLab 内扫一次卡才会出现在此列表中，且不会再被其他应用抢先跳转</string>
+    <string name="set_launch_nfc_sub">重装后需在 LuminTap 内扫一次卡才会出现在此列表中，且不会再被其他应用抢先跳转</string>
     <string name="set_write_secure">WRITE_SECURE_SETTINGS</string>
     <string name="set_write_secure_ok">已授权</string>
     <string name="set_write_secure_no">复制 ADB 命令</string>
@@ -155,7 +155,7 @@
     <string name="set_force_restore">强制恢复默认 NFC</string>
     <string name="set_force_restore_sub">清除自定义 UID 与 ATQA/SAK 寄存器状态</string>
 
-    <string name="set_sec_about">关于 TapLab</string>
+    <string name="set_sec_about">关于 LuminTap</string>
     <string name="set_about_api">硬件接口与设备</string>
     <string name="set_about_license">开源与隐私声明</string>
     <string name="set_about_license_sub">Apache-2.0 · 免 Root、无联网、无外部存储权限、不复制加密扇区</string>
@@ -223,7 +223,7 @@
     <string name="toast_export_title">已复制备份 JSON</string>
     <string name="toast_export_msg">共 %1$d 张卡片，仅含公开 UID/ATQA/SAK 与外观元数据。</string>
     <string name="toast_import_title">导入卡片备份</string>
-    <string name="toast_import_hint">在此粘贴 TapLab JSON 备份内容</string>
+    <string name="toast_import_hint">在此粘贴 LuminTap JSON 备份内容</string>
     <string name="toast_import_ok">已导入 / 更新 %1$d 张卡片</string>
     <string name="toast_import_err">JSON 格式无效或原生引擎未加载</string>
     <string name="toast_type4_msg">保存自定义文本后，将返回主页并启动 ISO 7816-4 NDEF 模拟。</string>
@@ -236,18 +236,18 @@
     <string name="toast_timeout_set">已设为 %1$d 秒后自动恢复</string>
     <string name="notif_active_title">正在模拟 · %1$s</string>
     <string name="notif_active_stop">停止模拟</string>
-    <string name="notif_mon_title">TapLab 感应自动模拟</string>
+    <string name="notif_mon_title">LuminTap 感应自动模拟</string>
     <string name="notif_mon_idle">待命中 · 请先在卡片菜单中指定自动感应卡</string>
     <string name="notif_mon_ready">待命中 · 贴近读卡器自动启用「%1$s」(%2$ds 恢复)</string>
     <string name="tile_active_sub">点此停止并让位支付</string>
     <string name="tile_idle_sub">点此快速模拟</string>
     <string name="hint_random_rid_08">提示：按 NFC 规范，以 08 开头的 4 字节卡号会被保留作随机 ID，控制器可能无法将它固定输出。</string>
-    <string name="hint_m1_encrypted">这张卡的部分扇区带有加密保护。TapLab 只能模拟它的公开卡号：如果门禁只核对卡号，通常可以正常刷开；如果需要校验扇区里的加密数据，就无法通过手机模拟。</string>
-    <string name="hint_m1_default_key">这张 MIFARE Classic 卡在已检测的扇区上仍使用默认密钥，不过 TapLab 目前仅会模拟它的公开卡号。</string>
+    <string name="hint_m1_encrypted">这张卡的部分扇区带有加密保护。LuminTap 只能模拟它的公开卡号：如果门禁只核对卡号，通常可以正常刷开；如果需要校验扇区里的加密数据，就无法通过手机模拟。</string>
+    <string name="hint_m1_default_key">这张 MIFARE Classic 卡在已检测的扇区上仍使用默认密钥，不过 LuminTap 目前仅会模拟它的公开卡号。</string>
     <string name="set_shizuku">Shizuku 状态</string>
     <string name="set_shizuku_running">Shizuku 正在运行，已准备就绪</string>
-    <string name="set_shizuku_authorized">Shizuku 正在运行，TapLab 已获得授权</string>
-    <string name="set_shizuku_need_auth">Shizuku 正在运行，点此将 TapLab 加入已授权应用</string>
+    <string name="set_shizuku_authorized">Shizuku 正在运行，LuminTap 已获得授权</string>
+    <string name="set_shizuku_need_auth">Shizuku 正在运行，点此将 LuminTap 加入已授权应用</string>
     <string name="set_shizuku_grant_now">Shizuku 已就绪，点此自动授予系统权限</string>
     <string name="set_shizuku_stopped">已安装 Shizuku 但尚未启动，点此打开</string>
     <string name="set_shizuku_missing">未安装 Shizuku，如不想用电脑 ADB 可安装后一键授权</string>
@@ -259,7 +259,7 @@
     <string name="btn_grant_shizuku">通过 Shizuku 授权</string>
     <string name="toast_shizuku_granted">已通过 Shizuku 授予 WRITE_SECURE_SETTINGS 权限</string>
     <string name="toast_shizuku_failed">通过 Shizuku 授权失败（%1$s）</string>
-    <string name="toast_shizuku_requested">请在 Shizuku 弹窗中允许 TapLab 授权</string>
+    <string name="toast_shizuku_requested">请在 Shizuku 弹窗中允许 LuminTap 授权</string>
     <string name="set_compat_report">复制设备兼容性报告</string>
     <string name="set_compat_report_sub">方便提交 GitHub Issue（不含任何卡号或隐私数据）</string>
     <string name="toast_compat_copied">已复制设备兼容性报告</string>

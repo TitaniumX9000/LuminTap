@@ -1,13 +1,13 @@
 <resources>
-    <string name="app_name">TapLab</string>
-    <string name="title">TapLab</string>
+    <string name="app_name">LuminTap</string>
+    <string name="title">LuminTap</string>
     <string name="settings_title">Settings</string>
     <string name="card_detail_title">Card Details</string>
     <string name="toy_title">Cipher Card Lab</string>
-    <string name="wallet_desc">TapLab Access Wallet</string>
-    <string name="wallet_short">TapLab</string>
-    <string name="wallet_long">Open TapLab to switch cards</string>
-    <string name="tile_label">TapLab</string>
+    <string name="wallet_desc">LuminTap Access Wallet</string>
+    <string name="wallet_short">LuminTap</string>
+    <string name="wallet_long">Open LuminTap to switch cards</string>
+    <string name="tile_label">LuminTap</string>
 
     <!-- Status pills & hero -->
     <string name="status_idle">● Standby</string>
@@ -64,9 +64,9 @@
     <string name="footer_privacy">Local private storage · No internet · Public NFC-A identity only</string>
     <string name="scanned_header">Card Detected · %1$s</string>
     <string name="banner_launch_nfc_title">Launch via NFC disabled</string>
-    <string name="banner_launch_nfc_sub">Allow it so tapping a card opens TapLab directly</string>
-    <string name="dialog_launch_nfc_title">Open TapLab with NFC</string>
-    <string name="dialog_launch_nfc_msg">Scan a card once inside TapLab to register it in Launch via NFC and keep other apps from intercepting the tap.</string>
+    <string name="banner_launch_nfc_sub">Allow it so tapping a card opens LuminTap directly</string>
+    <string name="dialog_launch_nfc_title">Open LuminTap with NFC</string>
+    <string name="dialog_launch_nfc_msg">Scan a card once inside LuminTap to register it in Launch via NFC and keep other apps from intercepting the tap.</string>
     <string name="toy_banner_title">Cipher Card Lab</string>
     <string name="toy_banner_sub">Custom encrypted smartcard toy · Virtual tap &amp; HCE</string>
 
@@ -113,7 +113,7 @@
     <!-- Settings -->
     <string name="set_sec_nfc">NFC &amp; Permissions</string>
     <string name="set_launch_nfc">Launch via NFC</string>
-    <string name="set_launch_nfc_sub">Tap a card once while TapLab is open to list it here without other apps stealing the tap</string>
+    <string name="set_launch_nfc_sub">Tap a card once while LuminTap is open to list it here without other apps stealing the tap</string>
     <string name="set_write_secure">WRITE_SECURE_SETTINGS</string>
     <string name="set_write_secure_ok">Granted</string>
     <string name="set_write_secure_no">Copy ADB command</string>
@@ -149,13 +149,13 @@
     <string name="set_export">Export Backup (JSON)</string>
     <string name="set_export_sub">Generate local JSON backup via Rust &amp; copy</string>
     <string name="set_import">Import Backup (JSON)</string>
-    <string name="set_import_sub">Paste a previously exported TapLab JSON backup</string>
+    <string name="set_import_sub">Paste a previously exported LuminTap JSON backup</string>
     <string name="set_type4">Type 4 NDEF Text Test</string>
     <string name="set_type4_sub">Current text: %1$s</string>
     <string name="set_force_restore">Force Restore Default NFC</string>
     <string name="set_force_restore_sub">Clear custom UID and ATQA/SAK controller state</string>
 
-    <string name="set_sec_about">About TapLab</string>
+    <string name="set_sec_about">About LuminTap</string>
     <string name="set_about_api">Hardware API &amp; Device</string>
     <string name="set_about_license">Open Source &amp; Privacy</string>
     <string name="set_about_license_sub">Apache-2.0 · No root, no internet, no encrypted sector cloning</string>
@@ -219,11 +219,11 @@
     <string name="toast_wallet_set">Set as default wallet app</string>
     <string name="toast_wallet_unchanged">Default wallet unchanged</string>
     <string name="toast_tile_ready">Quick Settings tile ready</string>
-    <string name="toast_tile_manual">Add TapLab from Quick Settings edit panel</string>
+    <string name="toast_tile_manual">Add LuminTap from Quick Settings edit panel</string>
     <string name="toast_export_title">Backup JSON Copied</string>
     <string name="toast_export_msg">Backed up %1$d cards (public UID/ATQA/SAK &amp; style metadata only).</string>
     <string name="toast_import_title">Import Backup JSON</string>
-    <string name="toast_import_hint">Paste TapLab JSON backup here</string>
+    <string name="toast_import_hint">Paste LuminTap JSON backup here</string>
     <string name="toast_import_ok">Imported / updated %1$d cards</string>
     <string name="toast_import_err">Invalid JSON or native engine unavailable</string>
     <string name="toast_type4_msg">Enter custom NDEF text to start ISO 7816-4 emulation.</string>
@@ -236,18 +236,18 @@
     <string name="toast_timeout_set">Auto-revert set to %1$d s</string>
     <string name="notif_active_title">Emulating · %1$s</string>
     <string name="notif_active_stop">Stop</string>
-    <string name="notif_mon_title">TapLab Auto-Wake</string>
+    <string name="notif_mon_title">LuminTap Auto-Wake</string>
     <string name="notif_mon_idle">Standby · Assign an auto-wake card first</string>
     <string name="notif_mon_ready">Standby · Auto-emulates “%1$s” (%2$ds revert)</string>
     <string name="tile_active_sub">Tap to stop</string>
     <string name="tile_idle_sub">Tap to emulate</string>
     <string name="hint_random_rid_08">Heads up: 4-byte UIDs starting with 08 are reserved for random IDs in the NFC spec, so the chip may not hold this value fixed.</string>
-    <string name="hint_m1_encrypted">This card has encrypted sectors. TapLab can only emulate its public ID, which works on doors that check the UID alone, but not on readers that verify encrypted sector data.</string>
-    <string name="hint_m1_default_key">This MIFARE Classic card still uses default keys on the sectors we checked, though TapLab itself only emulates the public card ID.</string>
+    <string name="hint_m1_encrypted">This card has encrypted sectors. LuminTap can only emulate its public ID, which works on doors that check the UID alone, but not on readers that verify encrypted sector data.</string>
+    <string name="hint_m1_default_key">This MIFARE Classic card still uses default keys on the sectors we checked, though LuminTap itself only emulates the public card ID.</string>
     <string name="set_shizuku">Shizuku Status</string>
     <string name="set_shizuku_running">Shizuku is running and ready.</string>
     <string name="set_shizuku_authorized">Shizuku is running and authorized.</string>
-    <string name="set_shizuku_need_auth">Shizuku is running. Tap to add TapLab to its authorized apps.</string>
+    <string name="set_shizuku_need_auth">Shizuku is running. Tap to add LuminTap to its authorized apps.</string>
     <string name="set_shizuku_grant_now">Shizuku is ready. Tap to grant system permission automatically.</string>
     <string name="set_shizuku_stopped">Shizuku is installed but not running yet. Tap to open it.</string>
     <string name="set_shizuku_missing">Install Shizuku if you want to grant permission without a PC.</string>
@@ -259,7 +259,7 @@
     <string name="btn_grant_shizuku">Grant via Shizuku</string>
     <string name="toast_shizuku_granted">Granted WRITE_SECURE_SETTINGS via Shizuku</string>
     <string name="toast_shizuku_failed">Could not grant permission via Shizuku (%1$s)</string>
-    <string name="toast_shizuku_requested">Approve TapLab in the Shizuku prompt to continue</string>
+    <string name="toast_shizuku_requested">Approve LuminTap in the Shizuku prompt to continue</string>
     <string name="set_compat_report">Copy Compatibility Report</string>
     <string name="set_compat_report_sub">Share device &amp; API info on GitHub (no card UIDs included)</string>
     <string name="toast_compat_copied">Copied compatibility report</string>

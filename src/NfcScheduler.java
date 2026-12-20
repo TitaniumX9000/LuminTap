@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -22,7 +22,7 @@ import java.util.Locale;
  * uses `AlarmManager.setExactAndAllowWhileIdle` when `SCHEDULE_EXACT_ALARM` is granted.
  */
 final class NfcScheduler {
-    static final String ACTION_TICK = "net.stellafield.taplab.SCHEDULE_TICK";
+    static final String ACTION_TICK = "net.stellafield.lumintap.SCHEDULE_TICK";
     private static final String EXTRA_TARGET_ON = "target_on";
     private static final int REQ_CODE = 5100;
 
@@ -168,7 +168,7 @@ final class NfcScheduler {
                 }
             }
         } catch (Throwable t) {
-            android.util.Log.w("TapLab", "setNfcEnabled(" + enable + ") failed", t);
+            android.util.Log.w("LuminTap", "setNfcEnabled(" + enable + ") failed", t);
             return false;
         }
     }

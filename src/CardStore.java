@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -9,12 +9,12 @@ import java.util.UUID;
 /**
  * Local-only SharedPreferences card wallet and preferences store.
  *
- * Fully backward-compatible with TapLab 0.7's 7-column TSV index so upgrading
- * preserves every saved card without data loss. TapLab 1.0 appends optional
+ * Fully backward-compatible with LuminTap 0.7's 7-column TSV index so upgrading
+ * preserves every saved card without data loss. LuminTap 1.0 appends optional
  * `styleId` and `iconId` columns, plus JSON backup/restore via Rust `NativeCore`.
  */
 final class CardStore {
-    private static final String PREF = "taplab_cards";
+    private static final String PREF = "lumintap_cards";
     private static final String KEY_INDEX = "index";
     private static final String KEY_AUTO_ID = "auto_card_id";
     private static final String KEY_AUTO_ENABLED = "auto_enabled";
@@ -146,7 +146,7 @@ final class CardStore {
         final String payload;
 
         ToyProfile(String key, int sector, String payload) {
-            this.key = key == null || key.isEmpty() ? "taplab-demo-key" : key;
+            this.key = key == null || key.isEmpty() ? "lumintap-demo-key" : key;
             this.sector = Math.max(0, Math.min(15, sector));
             this.payload = payload == null ? "" : payload;
         }
@@ -200,15 +200,15 @@ final class CardStore {
     boolean hasPromptedLaunchNfc() { return prefs.getBoolean(KEY_LAUNCH_NFC_PROMPTED, false); }
     void setPromptedLaunchNfc(boolean done) { prefs.edit().putBoolean(KEY_LAUNCH_NFC_PROMPTED, done).apply(); }
 
-    String getNdefText() { return prefs.getString(KEY_NDEF_TEXT, "TapLab 1.1"); }
+    String getNdefText() { return prefs.getString(KEY_NDEF_TEXT, "LuminTap 1.1"); }
     void setNdefText(String text) {
-        String clean = (text == null || text.trim().isEmpty()) ? "TapLab 1.1" : text.trim();
+        String clean = (text == null || text.trim().isEmpty()) ? "LuminTap 1.1" : text.trim();
         prefs.edit().putString(KEY_NDEF_TEXT, clean).apply();
     }
 
     // Toy Encrypted Card Sandbox config
-    String getToyKey() { return prefs.getString(KEY_TOY_KEY, "taplab-demo-key"); }
-    void setToyKey(String key) { prefs.edit().putString(KEY_TOY_KEY, key == null || key.isEmpty() ? "taplab-demo-key" : key).apply(); }
+    String getToyKey() { return prefs.getString(KEY_TOY_KEY, "lumintap-demo-key"); }
+    void setToyKey(String key) { prefs.edit().putString(KEY_TOY_KEY, key == null || key.isEmpty() ? "lumintap-demo-key" : key).apply(); }
 
     int getToySector() { return prefs.getInt(KEY_TOY_SECTOR, 1) & 0x0F; }
     void setToySector(int sector) { prefs.edit().putInt(KEY_TOY_SECTOR, Math.max(0, Math.min(15, sector))).apply(); }
@@ -216,7 +216,7 @@ final class CardStore {
     String getToyPayload() { return prefs.getString(KEY_TOY_PAYLOAD, "Hello Encrypted Card!"); }
     void setToyPayload(String payload) { prefs.edit().putString(KEY_TOY_PAYLOAD, payload == null ? "" : payload).apply(); }
 
-    String getToyReaderKey() { return prefs.getString(KEY_TOY_READER_KEY, "taplab-demo-key"); }
+    String getToyReaderKey() { return prefs.getString(KEY_TOY_READER_KEY, "lumintap-demo-key"); }
     void setToyReaderKey(String key) { prefs.edit().putString(KEY_TOY_READER_KEY, key == null ? "" : key).apply(); }
 
     // NFC Auto Schedule (defaults: off at 23:00, on at 07:00)
@@ -238,7 +238,7 @@ final class CardStore {
         if (NativeCore.isLoaded()) {
             return NativeCore.exportJsonFromTsv(raw == null ? "" : raw, autoId);
         }
-        return "{\"schema\":1,\"app\":\"TapLab\",\"autoCardId\":\"" + autoId + "\",\"cards\":[]}";
+        return "{\"schema\":1,\"app\":\"LuminTap\",\"autoCardId\":\"" + autoId + "\",\"cards\":[]}";
     }
 
     /** Imports JSON backup via Rust `NativeCore`. Returns number of added/updated cards, or -1 on error. */

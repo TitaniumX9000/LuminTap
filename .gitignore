@@ -1,7 +1,7 @@
 # Build outputs
 out/
 ui-check/
-rust/taplab-core/target/
+rust/lumintap-core/target/
 *.apk
 *.idsig
 *.aab

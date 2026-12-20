@@ -1,21 +1,28 @@
-# TapLab 更新日志
+# LuminTap 更新日志
+
+## 1.4.0 · 2026-12-20
+
+Android `versionCode` 18，`versionName` `1.4.0`。
+
+- **全新品牌与包名迁移**：项目正式更名为 **LuminTap**，包名迁移至 `net.stellafield.lumintap`，Rust 核心库更名为 `liblumintap_core.so`（`rust/lumintap-core`），构建产物为 `LuminTap.apk`。
+- 完整保留 `1.3.2` 全部功能（Shizuku 零依赖授权与自动 `pm grant`、前台 NFC 优先分发、首次启动「通过 NFC 启动」引导、MIFARE 只读探测与自然提示、定时开关与加密卡玩具实验室）。
 
 ## 1.3.2 · 2026-12-20
 
 Android `versionCode` 17，`versionName` `1.3.2`。
 
 - **修复 Shizuku AIDL 事务码偏移 bug**：修正 `IShizukuService`（`8/15/16/18`）与 `IShizukuApplication`（`2/3`）事务码为 `IBinder.FIRST_CALL_TRANSACTION + N`，并增加 `onBinderReceived` 并发防重入。已在 `vermeer`（Redmi K70 / Android 17 / Shizuku 13.6.0）实测通过：正常弹出 Shizuku 官方授权框，允许后自动执行 `pm grant` 授予 `WRITE_SECURE_SETTINGS`。
-- **前台 NFC 标签优先分发 (`enableForegroundDispatch`)**：在保持默认待机启动（不主动开启读卡模式）的前提下，当 TapLab 处于前台时优先接收实体卡贴近事件，避免首次扫卡注册「通过 NFC 启动」时被支付宝等应用抢先拦截跳转。
+- **前台 NFC 标签优先分发 (`enableForegroundDispatch`)**：在保持默认待机启动（不主动开启读卡模式）的前提下，当 LuminTap 处于前台时优先接收实体卡贴近事件，避免首次扫卡注册「通过 NFC 启动」时被支付宝等应用抢先拦截跳转。
 - **优化「通过 NFC 启动」引导文案**：用更自然的语言说明重装后首次在应用内扫卡即可出现在系统列表中。
 
 ## 1.3.1 · 2026-12-20
 
 Android `versionCode` 16，`versionName` `1.3.1`。
 
-- **修复 Shizuku 运行时误报「未启动」**：改为实现官方 Shizuku Binder 推送协议（导出受 `INTERACT_ACROSS_USERS_FULL` 保护的 `TapLabShizukuProvider` 接收 `sendBinder`，并补齐 `moe.shizuku.api.BinderContainer` 与 `moe.shizuku.client.V3_SUPPORT`）。
+- **修复 Shizuku 运行时误报「未启动」**：改为实现官方 Shizuku Binder 推送协议（导出受 `INTERACT_ACROSS_USERS_FULL` 保护的 `LuminTapShizukuProvider` 接收 `sendBinder`，并补齐 `moe.shizuku.api.BinderContainer` 与 `moe.shizuku.client.V3_SUPPORT`）。
 - **零依赖接入 Shizuku 授权与自动执行 `pm grant`**：
-  - 在「设置 → NFC 与权限」支持直接向 Shizuku 发起授权申请，将 TapLab 加入 Shizuku 的「已授权应用」列表。
-  - 用户允许后，TapLab 自动通过 `IShizukuService.newProcess` 执行 `pm grant net.stellafield.taplab android.permission.WRITE_SECURE_SETTINGS`，全程无需电脑或手动复制命令。
+  - 在「设置 → NFC 与权限」支持直接向 Shizuku 发起授权申请，将 LuminTap 加入 Shizuku 的「已授权应用」列表。
+  - 用户允许后，LuminTap 自动通过 `IShizukuService.newProcess` 执行 `pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETTINGS`，全程无需电脑或手动复制命令。
   - 首页缺少 `WRITE_SECURE_SETTINGS` 权限且检测到 Shizuku 运行时，直接显示「通过 Shizuku 授权」按钮。
 - **构建脚本支持递归编译 `src/`**：更新 `build.ps1` 与 `build.sh`，递归编译并打包 `net/` 与 `moe/` 字节码目录。
 - 兼容性报告新增 `shizukuAuthorized=` 字段。
@@ -25,7 +32,7 @@ Android `versionCode` 16，`versionName` `1.3.1`。
 Android `versionCode` 15，`versionName` `1.3.0`。
 
 - **轻量 Shizuku 状态探测与入口 (`ShizukuGrant.java`)**：零第三方 AAR 依赖，通过标准 `ContentProvider` 探测 `moe.shizuku.privileged.api` 安装与运行状态，支持从「设置 → NFC 与权限」一键唤起 Shizuku。
-- **一键复制设备兼容性报告**：在「设置 → 关于 TapLab」新增「复制设备兼容性报告」，输出脱敏的机型、Android 版本、命中的 `emulateNfcTechnologyATag` 参数数量（7/6/5）与权限状态，便于社区提交新机型适配 Issue（不含任何卡号或隐私信息）。
+- **一键复制设备兼容性报告**：在「设置 → 关于 LuminTap」新增「复制设备兼容性报告」，输出脱敏的机型、Android 版本、命中的 `emulateNfcTechnologyATag` 参数数量（7/6/5）与权限状态，便于社区提交新机型适配 Issue（不含任何卡号或隐私信息）。
 - **关于页显示 API 参数个数 (`arity`)**，方便跨 ROM 排查反射签名差异。
 
 ## 1.2.2 · 2026-12-20
@@ -39,7 +46,7 @@ Android `versionCode` 14，`versionName` `1.2.2`。
   - 将加密卡玩具实验室默认演示 UID 从 `08 54 41 50` 改为 `04 54 41 50`。
   - Rust 核心新增 `is_random_rid_prefix` 检测，并在读卡、手动编辑与加入卡包时给出自然清晰的提示，说明以 `08` 开头的 4 字节 UID 按规范可能无法固定输出。
 - **MIFARE Classic 扇区只读探测与自然语言提示**：读卡时使用标准默认密钥做轻量只读检测（不破解密钥），用通顺地道的语言说明卡片是否含加密扇区及实际适用范围。
-- 设置页「关于 TapLab」改为动态读取 APK `versionName`。
+- 设置页「关于 LuminTap」改为动态读取 APK `versionName`。
 - 补充跨机型底层限制与息屏供电配置（`CE_ON_SCREEN_OFF_STATE` / `SCREEN_OFF_POWER_STATE`）排查说明。
 
 ## 1.2.1 · 2026-12-20
@@ -50,7 +57,7 @@ Android `versionCode` 13，`versionName` `1.2.1`，Rust 核心 `1.2.0`。
 - 修正英文界面中的中文通知、快捷操作、输入校验及部分状态消息，保留用户填写的卡名和备注。
 - 打开 NFC 设置时优先使用系统专页；若 ROM 未提供对应入口，依次尝试 NFC 面板、无线设置和系统设置。
 - 首页初始化 HCE 服务失败时仍可打开应用；启动 Type 4 测试时若服务不可用，显示错误提示。
-- `rust/taplab-core/src/nci_policy.rs` 重构为表驱动 `DEVICE_BASELINES`，便于跨机型 PR 扩展。
+- `rust/lumintap-core/src/nci_policy.rs` 重构为表驱动 `DEVICE_BASELINES`，便于跨机型 PR 扩展。
 - `AccessBackend.java` 增加 `emulateNfcTechnologyATag` 多签名反射兼容（依次匹配 7 / 6 / 5 参数签名）。
 - `build.ps1` / `build.sh` 改为自动读取 `AndroidManifest.xml` 版本号，并支持通过环境变量使用独立发布签名 keystore。
 - 新增 `.github/workflows/build.yml` CI 构建与 Tag 自动发布工作流。
@@ -58,7 +65,7 @@ Android `versionCode` 13，`versionName` `1.2.1`，Rust 核心 `1.2.0`。
 ### 验证范围
 
 - Rust 单元测试：`cargo test --lib`（18/18 通过）。
-- 打包签名校验：v3 签名通过，16KB 页对齐（`libtaplab_core.so`）。
+- 打包签名校验：v3 签名通过，16KB 页对齐（`liblumintap_core.so`）。
 - 实机验证（Redmi K70 / `vermeer` / LineageOS 24.0 Android 17）：覆盖安装成功，`versionCode=13`，`versionName=1.2.1`，冷启动约 307 ms，`WRITE_SECURE_SETTINGS` 授权保留。
 - 跨 ROM 仅核对公开接口与多签名反射逻辑，尚未在非 `vermeer` 机型上实测。
 

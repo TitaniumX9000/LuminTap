@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.content.Context;
 import android.content.Intent;
@@ -11,7 +11,7 @@ import android.os.Parcel;
 /**
  * Zero-dependency official Shizuku Binder client (`IShizukuService` v13).
  *
- * Receives the server IBinder via `TapLabShizukuProvider.call("sendBinder")`,
+ * Receives the server IBinder via `LuminTapShizukuProvider.call("sendBinder")`,
  * attaches `IShizukuApplication`, requests permission into Shizuku's Authorized
  * Applications list, and executes `pm grant WRITE_SECURE_SETTINGS` directly
  * without any PC or external AAR dependency.
@@ -66,7 +66,7 @@ final class ShizukuGrant {
                         permissionGranted = bundle.getBoolean(KEY_REPLY_GRANTED, false);
                     }
                     attached = true;
-                    android.util.Log.i("TapLab", "Shizuku bindApplication ok, granted=" + permissionGranted);
+                    android.util.Log.i("LuminTap", "Shizuku bindApplication ok, granted=" + permissionGranted);
                     Context c = appCtx;
                     if (c != null) StopReceiver.sendRefresh(c);
                     return true;
@@ -80,7 +80,7 @@ final class ShizukuGrant {
                         allowed = bundle.getBoolean(KEY_PERM_ALLOWED, false);
                     }
                     permissionGranted = allowed;
-                    android.util.Log.i("TapLab", "Shizuku permResult req=" + reqCode + " allowed=" + allowed);
+                    android.util.Log.i("LuminTap", "Shizuku permResult req=" + reqCode + " allowed=" + allowed);
                     Context c = appCtx;
                     if (c != null) {
                         if (allowed && reqCode == REQ_CODE_SECURE_SETTINGS) {
@@ -121,7 +121,7 @@ final class ShizukuGrant {
         try {
             binder.linkToDeath(DEATH_RECIPIENT, 0);
         } catch (Throwable ignored) {}
-        android.util.Log.i("TapLab", "Shizuku binder received, attaching");
+        android.util.Log.i("LuminTap", "Shizuku binder received, attaching");
         attachApplication();
         Context c = appCtx;
         if (c != null) StopReceiver.sendRefresh(c);
@@ -186,7 +186,7 @@ final class ShizukuGrant {
             reply.readException();
             attached = true;
         } catch (Throwable t) {
-            android.util.Log.w("TapLab", "Shizuku attachApplication failed", t);
+            android.util.Log.w("LuminTap", "Shizuku attachApplication failed", t);
         } finally {
             reply.recycle();
             data.recycle();
@@ -207,7 +207,7 @@ final class ShizukuGrant {
             reply.readException();
             return true;
         } catch (Throwable t) {
-            android.util.Log.w("TapLab", "Shizuku requestPermission failed", t);
+            android.util.Log.w("LuminTap", "Shizuku requestPermission failed", t);
             return false;
         } finally {
             reply.recycle();
@@ -215,7 +215,7 @@ final class ShizukuGrant {
         }
     }
 
-    /** Executes `pm grant net.stellafield.taplab android.permission.WRITE_SECURE_SETTINGS` via Shizuku. */
+    /** Executes `pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETTINGS` via Shizuku. */
     static void grantWriteSecureSettings(Context ctx, GrantCallback cb) {
         Context app = ctx.getApplicationContext();
         appCtx = app;
@@ -248,7 +248,7 @@ final class ShizukuGrant {
                 reply.readException();
                 procBinder = reply.readStrongBinder();
             } catch (Throwable t) {
-                android.util.Log.w("TapLab", "Shizuku newProcess failed", t);
+                android.util.Log.w("LuminTap", "Shizuku newProcess failed", t);
                 if (cb != null) cb.onResult(false, t.getClass().getSimpleName());
                 return;
             } finally {
@@ -270,7 +270,7 @@ final class ShizukuGrant {
                 pr.readException();
                 exitCode = pr.readInt();
             } catch (Throwable t) {
-                android.util.Log.w("TapLab", "Shizuku waitFor failed", t);
+                android.util.Log.w("LuminTap", "Shizuku waitFor failed", t);
             } finally {
                 pr.recycle();
                 pd.recycle();
@@ -288,10 +288,10 @@ final class ShizukuGrant {
 
             boolean ok = exitCode == 0 || app.checkSelfPermission(AccessBackend.PERM_WRITE_SECURE)
                     == PackageManager.PERMISSION_GRANTED;
-            android.util.Log.i("TapLab", "Shizuku pm grant result ok=" + ok + " exit=" + exitCode);
+            android.util.Log.i("LuminTap", "Shizuku pm grant result ok=" + ok + " exit=" + exitCode);
             StopReceiver.sendRefresh(app);
             if (cb != null) cb.onResult(ok, "exit=" + exitCode);
-        }, "TapLabShizukuGrant").start();
+        }, "LuminTapShizukuGrant").start();
     }
 
     static boolean openShizuku(Context ctx) {

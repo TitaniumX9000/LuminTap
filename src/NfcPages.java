@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 import android.app.Activity;
 import android.content.Intent;
 import android.provider.Settings;

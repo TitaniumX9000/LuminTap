@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.app.Activity;
 import android.content.Context;
@@ -8,8 +8,8 @@ import android.widget.Toast;
 
 /** Invisible trampoline invoked when tapping a card in Android's QuickAccessWallet sheet. */
 public class QuickToggle extends Activity {
-    static final String ACTION_STOP = "net.stellafield.taplab.ACTION_STOP";
-    static final String ACTION_TOGGLE = "net.stellafield.taplab.ACTION_TOGGLE";
+    static final String ACTION_STOP = "net.stellafield.lumintap.ACTION_STOP";
+    static final String ACTION_TOGGLE = "net.stellafield.lumintap.ACTION_TOGGLE";
     static final String EXTRA_CARD_ID = "card_id";
 
     @Override
@@ -30,7 +30,7 @@ public class QuickToggle extends Activity {
                     Quick.refresh(app);
                     finish();
                 });
-            }, "TapLabQuick").start();
+            }, "LuminTapQuick").start();
             return;
         }
         String id = intent == null ? null : intent.getStringExtra(EXTRA_CARD_ID);
@@ -54,6 +54,6 @@ public class QuickToggle extends Activity {
                 Quick.refresh(app);
                 finish();
             });
-        }, "TapLabQuick").start();
+        }, "LuminTapQuick").start();
     }
 }

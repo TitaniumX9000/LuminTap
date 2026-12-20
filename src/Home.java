@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -44,9 +44,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * TapLab 1.1.0 — Material Design 3 Expressive NFC-A Access Card Wallet.
+ * LuminTap 1.1.0 — Material Design 3 Expressive NFC-A Access Card Wallet.
  *
- * - Powered by Rust core (`libtaplab_core.so` v1.1.0)
+ * - Powered by Rust core (`liblumintap_core.so` v1.1.0)
  * - Full Light/Dark dynamic theming (recreates cleanly on `uiMode` / `locale` change)
  * - System-following English (default) & Simplified Chinese (`values-zh`)
  * - Tap any saved card to open `CardDetailActivity` for full appearance customization
@@ -56,8 +56,8 @@ import java.util.concurrent.Executors;
  * - First-use prompt & Settings jump for Android's "Launch via NFC"
  */
 public class Home extends Activity {
-    static final String ACTION_STATE_CHANGED = "net.stellafield.taplab.STATE_CHANGED";
-    static final String ACTION_START_TYPE4 = "net.stellafield.taplab.START_TYPE4";
+    static final String ACTION_STATE_CHANGED = "net.stellafield.lumintap.STATE_CHANGED";
+    static final String ACTION_START_TYPE4 = "net.stellafield.lumintap.START_TYPE4";
 
     Theme t;
     NfcAdapter nfc;
@@ -171,7 +171,7 @@ public class Home extends Activity {
         brandCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         top.addView(brandCol);
 
-        TextView title = Theme.text(this, "TapLab", 30, t.onSurface, true);
+        TextView title = Theme.text(this, "LuminTap", 30, t.onSurface, true);
         title.setLetterSpacing(-0.02f);
         brandCol.addView(title);
 
@@ -704,7 +704,7 @@ public class Home extends Activity {
                 } else {
                     View copy = Theme.pillButton(this, getString(R.string.btn_copy_adb), R.drawable.ic_copy,
                             t.onWarnCont, t.warnCont, 0x22FFFFFF,
-                            () -> copyToClipboard("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD,
+                            () -> copyToClipboard("LuminTap ADB Grant", AccessBackend.ADB_GRANT_CMD,
                                     getString(R.string.toast_adb_copied)));
                     LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -829,7 +829,7 @@ public class Home extends Activity {
                         startActivity(i);
                     },
                     null,
-                    () -> copyToClipboard("TapLab UID", c.uidFormatted(),
+                    () -> copyToClipboard("LuminTap UID", c.uidFormatted(),
                             getString(R.string.toast_uid_copied, c.uidFormatted())),
                     // Right-side mini pill gives instant 1-tap Emulate / Stop!
                     () -> {

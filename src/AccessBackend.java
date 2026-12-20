@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.content.Context;
 import android.content.Intent;
@@ -22,14 +22,14 @@ import java.lang.reflect.Method;
 final class AccessBackend {
     static final String PERM_WRITE_SECURE = "android.permission.WRITE_SECURE_SETTINGS";
     static final String ACTION_CHANGE_TAG_INTENT_PREFERENCE = "android.nfc.action.CHANGE_TAG_INTENT_PREFERENCE";
-    static final String ADB_GRANT_CMD = "adb shell pm grant net.stellafield.taplab android.permission.WRITE_SECURE_SETTINGS";
+    static final String ADB_GRANT_CMD = "adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETTINGS";
 
     static final int STATUS_OK = 0;
     static final int STATUS_NFC_NOT_ENABLED = 1;
     static final int STATUS_FAILED_INTERNAL = 2;
 
     private static final Object LOCK = new Object();
-    private static final String PREF = "taplab_backend";
+    private static final String PREF = "lumintap_backend";
     private static final String KEY_ACTIVE = "active";
     private static final String KEY_ACTIVE_ID = "active_id";
     private static final String KEY_ACTIVE_NAME = "active_name";
@@ -149,7 +149,7 @@ final class AccessBackend {
         try {
             appVer = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
         } catch (Throwable ignored) {}
-        return "TapLab Compatibility Report\n"
+        return "LuminTap Compatibility Report\n"
                 + "App: " + appVer + " (Rust core " + NativeCore.safeVersion()
                 + ", loaded=" + NativeCore.isLoaded() + ")\n"
                 + "Device: " + Build.DEVICE + " (" + Build.MODEL + ")\n"

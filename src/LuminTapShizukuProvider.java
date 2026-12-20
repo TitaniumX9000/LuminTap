@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -14,7 +14,7 @@ import moe.shizuku.api.BinderContainer;
  * Protected by `android.permission.INTERACT_ACROSS_USERS_FULL` so only
  * privileged shell/root (Shizuku) or the app itself can call it.
  */
-public class TapLabShizukuProvider extends ContentProvider {
+public class LuminTapShizukuProvider extends ContentProvider {
     private static final String METHOD_SEND_BINDER = "sendBinder";
     private static final String METHOD_GET_BINDER = "getBinder";
     private static final String EXTRA_BINDER = "moe.shizuku.privileged.api.intent.extra.BINDER";

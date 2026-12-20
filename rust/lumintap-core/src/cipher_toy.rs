@@ -132,7 +132,7 @@ pub fn hmac_sha256(key: &[u8], msg: &[u8]) -> [u8; 32] {
 /// Derives a 32-byte key from a user passphrase (or hex key string).
 pub fn derive_key(passphrase: &str) -> [u8; 32] {
     let mut buf = Vec::with_capacity(16 + passphrase.len());
-    buf.extend_from_slice(b"TapLabToyKey-v1:");
+    buf.extend_from_slice(b"LuminTapToyKey-v1:");
     buf.extend_from_slice(passphrase.as_bytes());
     sha256(&buf)
 }
@@ -207,14 +207,14 @@ impl ToyCardEngine {
             authenticated_sector: None,
             nonce: [0x54, 0x41, 0x50, 0x4C, 0x41, 0x42, 0x01, 0x00],
             nonce_counter: 1,
-            key: derive_key("taplab-demo-key"),
+            key: derive_key("lumintap-demo-key"),
             sector: 1,
             encrypted_payload: Vec::new(),
             commands: 0,
             auth_ok_count: 0,
             auth_fail_count: 0,
         };
-        s.configure("taplab-demo-key", 1, "Hello Encrypted Card!");
+        s.configure("lumintap-demo-key", 1, "Hello Encrypted Card!");
         s
     }
 
@@ -402,11 +402,11 @@ mod tests {
 
     #[test]
     fn test_virtual_tap_ok_and_fail() {
-        let ok = run_virtual_tap_trace("my-key", "my-key", 2, "TapLab Secret", 123456);
+        let ok = run_virtual_tap_trace("my-key", "my-key", 2, "LuminTap Secret", 123456);
         assert!(ok.contains("AUTH FAIL") == false);
-        assert!(ok.contains("DECRYPTED: TapLab Secret"));
+        assert!(ok.contains("DECRYPTED: LuminTap Secret"));
 
-        let fail = run_virtual_tap_trace("my-key", "wrong-key", 2, "TapLab Secret", 123456);
+        let fail = run_virtual_tap_trace("my-key", "wrong-key", 2, "LuminTap Secret", 123456);
         assert!(fail.contains("6300 (AUTH FAIL)"));
         assert!(fail.contains("6982 (DENIED)"));
     }

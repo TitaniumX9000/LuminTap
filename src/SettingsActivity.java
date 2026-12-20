@@ -1,4 +1,4 @@
-package net.stellafield.taplab;
+package net.stellafield.lumintap;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -156,7 +156,7 @@ public class SettingsActivity extends Activity {
                     if (!secureOk && shizukuRun) {
                         runShizukuGrant();
                     } else {
-                        copy("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD);
+                        copy("LuminTap ADB Grant", AccessBackend.ADB_GRANT_CMD);
                         toast(getString(R.string.toast_adb_copied));
                     }
                 });
@@ -203,11 +203,11 @@ public class SettingsActivity extends Activity {
                         runShizukuGrant();
                     } else if (shizukuInst) {
                         if (!ShizukuGrant.openShizuku(this)) {
-                            copy("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD);
+                            copy("LuminTap ADB Grant", AccessBackend.ADB_GRANT_CMD);
                             toast(getString(R.string.toast_adb_copied));
                         }
                     } else {
-                        copy("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD);
+                        copy("LuminTap ADB Grant", AccessBackend.ADB_GRANT_CMD);
                         toast(getString(R.string.toast_adb_copied));
                     }
                 });
@@ -390,7 +390,7 @@ public class SettingsActivity extends Activity {
                 getString(R.string.set_export_sub),
                 null, 0, 0, true, () -> {
                     String json = store.exportJson();
-                    copy("TapLab Backup JSON", json);
+                    copy("LuminTap Backup JSON", json);
                     new AlertDialog.Builder(this)
                             .setTitle(getString(R.string.toast_export_title))
                             .setMessage(getString(R.string.toast_export_msg, store.list().size()))
@@ -412,27 +412,27 @@ public class SettingsActivity extends Activity {
                     AccessBackend.Result res = backend.stopAndRestore();
                     StopReceiver.sendRefresh(this);
                     runOnUiThread(() -> toast(res.message));
-                }, "TapLabRestore").start());
+                }, "LuminTapRestore").start());
 
         // 6. About
         addSectionHeader(getString(R.string.set_sec_about));
         LinearLayout g6 = createGroupCard();
         boolean nativeOk = NativeCore.isLoaded();
         String coreDesc = nativeOk
-                ? ("libtaplab_core.so v" + NativeCore.safeVersion() + " · " + (NativeCore.safeSelfTest() ? "OK" : "ERR"))
+                ? ("liblumintap_core.so v" + NativeCore.safeVersion() + " · " + (NativeCore.safeSelfTest() ? "OK" : "ERR"))
                 : "Java fallback mode";
         String appVer = "1.3.2";
         try {
             appVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Throwable ignored) {}
-        addInfoRow(g6, R.drawable.ic_info, "TapLab " + appVer, coreDesc, true);
+        addInfoRow(g6, R.drawable.ic_info, "LuminTap " + appVer, coreDesc, true);
         addInfoRow(g6, R.drawable.ic_shield, getString(R.string.set_about_api),
                 backend.apiFlavorLabel() + " (arity=" + backend.getEmulateArity() + ")  ·  "
                         + Build.DEVICE + " (Android " + Build.VERSION.RELEASE + ")", true);
         addNavRow(g6, R.drawable.ic_copy, getString(R.string.set_compat_report),
                 getString(R.string.set_compat_report_sub),
                 null, 0, 0, true, () -> {
-                    copy("TapLab Compatibility Report", backend.buildCompatibilityReport());
+                    copy("LuminTap Compatibility Report", backend.buildCompatibilityReport());
                     toast(getString(R.string.toast_compat_copied));
                 });
         addInfoRow(g6, R.drawable.ic_code, getString(R.string.set_about_license),
@@ -681,7 +681,7 @@ public class SettingsActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) {
             getSystemService(StatusBarManager.class).requestAddTileService(
                     new ComponentName(this, Quick.class),
-                    "TapLab",
+                    "LuminTap",
                     Icon.createWithResource(this, R.drawable.ic_tile),
                     getMainExecutor(),
                     r -> toast(getString(r == 1 || r == 2 ? R.string.toast_tile_ready : R.string.toast_tile_manual)));
