@@ -1,0 +1,96 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-rust:
+    name: Rust Core Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run taplab-core unit tests
+        run: cargo test --lib --manifest-path rust/taplab-core/Cargo.toml
+
+  build-apk:
+    name: Build Signed APK
+    needs: test-rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install platform-35, build-tools & NDK r28c
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Decode release keystore (if configured)
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.TAPLAB_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.TAPLAB_KEY_ALIAS }}
+          STORE_PASS: ${{ secrets.TAPLAB_STORE_PASS }}
+          KEY_PASS: ${{ secrets.TAPLAB_KEY_PASS }}
+        run: |
+          if [[ -n "$KEYSTORE_B64" && -n "$KEY_ALIAS" && -n "$STORE_PASS" ]]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/taplab-release.jks"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "TAPLAB_KEYSTORE=$RUNNER_TEMP/taplab-release.jks" >> "$GITHUB_ENV"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Read version from AndroidManifest.xml
+        id: meta
+        run: |
+          VER="$(grep -oP 'android:versionName="\K[^"]+' AndroidManifest.xml | head -n1)"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK
+        env:
+          TAPLAB_KEY_ALIAS: ${{ secrets.TAPLAB_KEY_ALIAS }}
+          TAPLAB_STORE_PASS: ${{ secrets.TAPLAB_STORE_PASS }}
+          TAPLAB_KEY_PASS: ${{ secrets.TAPLAB_KEY_PASS }}
+        run: |
+          chmod +x build.sh
+          ./build.sh
+          cp TapLab.apk "TapLab-${{ steps.meta.outputs.version }}.apk"
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/taplab-release.jks"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TapLab-${{ steps.meta.outputs.version }}
+          path: TapLab-${{ steps.meta.outputs.version }}.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release on tag (only when release keystore is configured)
+        if: startsWith(github.ref, 'refs/tags/v') && steps.keystore.outputs.signed == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: TapLab-${{ steps.meta.outputs.version }}.apk
+          generate_release_notes: true
