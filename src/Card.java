@@ -7,19 +7,19 @@ import java.util.Arrays;
 /**
  * HCE service multiplexing:
  * 1. NFC Forum Type 4 NDEF test (`D2760000850101`)
- * 2. Cipher Card Toy Sandbox (`F05441504C414254` — "TAPLABT")
+ * 2. DIY Toolbox encrypted card (`F05441504C414254` — "TAPLABT")
  *
  * Both execute directly inside Rust `NativeCore`.
  */
 public class Card extends HostApduService {
-    static final String TOY_AID = "F05441504C414254";
-    private static final byte[] TOY_AID_BYTES = Type4.hex(TOY_AID);
+    static final String DIY_TOOLBOX_AID = "F05441504C414254";
+    private static final byte[] DIY_TOOLBOX_AID_BYTES = Type4.hex(DIY_TOOLBOX_AID);
 
     static byte[] payload = Type4.TEXT;
     static volatile boolean active;
-    static volatile boolean toyActive;
+    static volatile boolean diyToolboxActive;
     static int reads, commands;
-    private boolean routingToToy = false;
+    private boolean routingToDiyToolbox = false;
     final Type4 t = new Type4();
 
     static void setCustomPayload(byte[] data) {
@@ -33,12 +33,12 @@ public class Card extends HostApduService {
     public byte[] processCommandApdu(byte[] c, Bundle b) {
         if (c != null && c.length >= 13 && c[0] == 0x00 && c[1] == (byte) 0xA4 && c[2] == 0x04 && c[4] == 8) {
             byte[] aid = Arrays.copyOfRange(c, 5, 13);
-            routingToToy = Arrays.equals(aid, TOY_AID_BYTES);
+            routingToDiyToolbox = Arrays.equals(aid, DIY_TOOLBOX_AID_BYTES);
         }
 
-        if (toyActive && routingToToy && NativeCore.isLoaded()) {
+        if (diyToolboxActive && routingToDiyToolbox && NativeCore.isLoaded()) {
             commands++;
-            return NativeCore.toyExchange(c == null ? new byte[0] : c, System.currentTimeMillis());
+            return NativeCore.diyToolboxExchange(c == null ? new byte[0] : c, System.currentTimeMillis());
         }
 
         if (!active) {
@@ -61,8 +61,8 @@ public class Card extends HostApduService {
 
     @Override
     public void onDeactivated(int reason) {
-        routingToToy = false;
+        routingToDiyToolbox = false;
         t.clear();
-        if (NativeCore.isLoaded()) NativeCore.toyReset();
+        if (NativeCore.isLoaded()) NativeCore.diyToolboxReset();
     }
 }

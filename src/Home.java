@@ -51,7 +51,7 @@ import java.util.concurrent.Executors;
  * - System-following English (default) & Simplified Chinese (`values-zh`)
  * - Tap any saved card to open `CardDetailActivity` for full appearance customization
  * - Quick 1-tap Emulate/Stop pill directly on every card
- * - Built-in `ToyLabActivity` encrypted smartcard sandbox (SHA-256 · HMAC · CTR)
+ * - Built-in `DiyToolboxActivity` encrypted smartcard tool (SHA-256 · HMAC · CTR)
  * - Calm Standby launch by default (never auto-enters reader mode on restart)
  * - First-use prompt & Settings jump for Android's "Launch via NFC"
  */
@@ -236,14 +236,14 @@ public class Home extends Activity {
 
         heroMeta = Theme.text(this, "", 11.5f, t.onSurfaceVar, true);
         heroMeta.setTypeface(Theme.mono());
-        heroMeta.setSingleLine(true);
+        heroMeta.setMaxLines(2);
         heroMeta.setEllipsize(TextUtils.TruncateAt.END);
         heroMeta.setPadding(0, Theme.dp(this, 4), Theme.dp(this, 8), 0);
         heroMeta.setVisibility(View.GONE);
         heroTextCol.addView(heroMeta);
 
         heroPulse = new PulseHeroView(this);
-        heroTop.addView(heroPulse, new LinearLayout.LayoutParams(Theme.dp(this, 76), Theme.dp(this, 76)));
+        heroTop.addView(heroPulse, new LinearLayout.LayoutParams(Theme.dp(this, 64), Theme.dp(this, 64)));
 
         heroActions = new LinearLayout(this);
         heroActions.setOrientation(LinearLayout.HORIZONTAL);
@@ -288,47 +288,39 @@ public class Home extends Activity {
         walletList.setOrientation(LinearLayout.VERTICAL);
         root.addView(walletList);
 
-        // Cipher Card Lab (Toy Sandbox) shortcut card
-        LinearLayout toyRow = new LinearLayout(this);
-        toyRow.setOrientation(LinearLayout.HORIZONTAL);
-        toyRow.setGravity(Gravity.CENTER_VERTICAL);
-        toyRow.setBackground(Theme.rippleBordered(this, t.surfaceLow, Theme.withAlpha(t.outlineVar, 120), 0.9f,
+        // DIY Toolbox shortcut card
+        LinearLayout diyToolboxRow = new LinearLayout(this);
+        diyToolboxRow.setOrientation(LinearLayout.HORIZONTAL);
+        diyToolboxRow.setGravity(Gravity.CENTER_VERTICAL);
+        diyToolboxRow.setBackground(Theme.rippleBordered(this, t.surfaceLow, Theme.withAlpha(t.outlineVar, 120), 0.9f,
                 Theme.withAlpha(t.primary, 0x22), 20));
-        toyRow.setPadding(Theme.dp(this, 16), Theme.dp(this, 14), Theme.dp(this, 14), Theme.dp(this, 14));
-        LinearLayout.LayoutParams toyLp = new LinearLayout.LayoutParams(
+        diyToolboxRow.setPadding(Theme.dp(this, 16), Theme.dp(this, 14), Theme.dp(this, 14), Theme.dp(this, 14));
+        LinearLayout.LayoutParams diyToolboxLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        toyLp.topMargin = Theme.dp(this, 6);
-        toyRow.setOnClickListener(v -> startActivity(new Intent(this, ToyLabActivity.class)));
+        diyToolboxLp.topMargin = Theme.dp(this, 6);
+        diyToolboxRow.setOnClickListener(v -> startActivity(new Intent(this, DiyToolboxActivity.class)));
 
-        FrameLayout toyIconWrap = new FrameLayout(this);
-        toyIconWrap.setBackground(Theme.rounded(this, t.tertiaryCont, 14));
+        FrameLayout diyToolboxIconWrap = new FrameLayout(this);
+        diyToolboxIconWrap.setBackground(Theme.rounded(this, t.tertiaryCont, 14));
         LinearLayout.LayoutParams tiwLp = new LinearLayout.LayoutParams(Theme.dp(this, 40), Theme.dp(this, 40));
         tiwLp.rightMargin = Theme.dp(this, 12);
-        toyIconWrap.setLayoutParams(tiwLp);
-        ImageView toyIv = new ImageView(this);
-        toyIv.setImageResource(R.drawable.ic_lock);
-        toyIv.setColorFilter(t.onTertiaryCont);
-        toyIconWrap.addView(toyIv, new FrameLayout.LayoutParams(Theme.dp(this, 20), Theme.dp(this, 20), Gravity.CENTER));
-        toyRow.addView(toyIconWrap);
+        diyToolboxIconWrap.setLayoutParams(tiwLp);
+        ImageView diyToolboxIv = new ImageView(this);
+        diyToolboxIv.setImageResource(R.drawable.ic_lock);
+        diyToolboxIv.setColorFilter(t.onTertiaryCont);
+        diyToolboxIconWrap.addView(diyToolboxIv, new FrameLayout.LayoutParams(Theme.dp(this, 20), Theme.dp(this, 20), Gravity.CENTER));
+        diyToolboxRow.addView(diyToolboxIconWrap);
 
-        LinearLayout toyCol = new LinearLayout(this);
-        toyCol.setOrientation(LinearLayout.VERTICAL);
-        toyCol.addView(Theme.text(this, getString(R.string.toy_banner_title), 14.5f, t.onSurface, true));
-        toyCol.addView(Theme.text(this, getString(R.string.toy_banner_sub), 11.5f, t.onSurfaceVar, false));
-        toyRow.addView(toyCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout diyToolboxCol = new LinearLayout(this);
+        diyToolboxCol.setOrientation(LinearLayout.VERTICAL);
+        diyToolboxCol.addView(Theme.text(this, getString(R.string.diy_toolbox_banner_title), 14.5f, t.onSurface, true));
+        diyToolboxRow.addView(diyToolboxCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        ImageView toyChev = new ImageView(this);
-        toyChev.setImageResource(R.drawable.ic_chevron);
-        toyChev.setColorFilter(t.onSurfaceVar);
-        toyRow.addView(toyChev, new LinearLayout.LayoutParams(Theme.dp(this, 20), Theme.dp(this, 20)));
-        root.addView(toyRow, toyLp);
-
-        // Footer
-        TextView footer = Theme.text(this, getString(R.string.footer_privacy),
-                11, Theme.withAlpha(t.onSurfaceVar, 165), false);
-        footer.setGravity(Gravity.CENTER);
-        footer.setPadding(0, Theme.dp(this, 22), 0, Theme.dp(this, 8));
-        root.addView(footer);
+        ImageView diyToolboxChev = new ImageView(this);
+        diyToolboxChev.setImageResource(R.drawable.ic_chevron);
+        diyToolboxChev.setColorFilter(t.onSurfaceVar);
+        diyToolboxRow.addView(diyToolboxChev, new LinearLayout.LayoutParams(Theme.dp(this, 20), Theme.dp(this, 20)));
+        root.addView(diyToolboxRow, diyToolboxLp);
 
         // Floating Snackbar
         snackbar = new LinearLayout(this);
@@ -395,10 +387,9 @@ public class Home extends Activity {
     private void maybePromptFirstRunPermissions() {
         if (!store.hasPromptedLaunchNfc()) {
             AccessBackend.TagLaunchState state = backend.checkTagLaunchState();
-            if (state != AccessBackend.TagLaunchState.UNSUPPORTED
-                    && (state == AccessBackend.TagLaunchState.DENIED || AccessBackend.canOpenLaunchViaNfcSettings(this))) {
+            if (state == AccessBackend.TagLaunchState.DENIED && AccessBackend.canOpenLaunchViaNfcSettings(this)) {
                 store.setPromptedLaunchNfc(true);
-                new AlertDialog.Builder(this)
+                Theme.dialog(this)
                         .setTitle(getString(R.string.dialog_launch_nfc_title))
                         .setMessage(getString(R.string.dialog_launch_nfc_msg))
                         .setPositiveButton(getString(R.string.btn_go_settings), (d, w) -> {
@@ -406,7 +397,7 @@ public class Home extends Activity {
                                 showSnack(getString(R.string.toast_no_settings_page));
                             }
                         })
-                        .setNegativeButton(getString(R.string.btn_not_now), (d, w) -> maybePromptSchedulePerm())
+                        .setNegativeButton(getString(R.string.btn_not_now), null)
                         .show();
                 return;
             }
@@ -421,7 +412,7 @@ public class Home extends Activity {
             return;
         }
         store.setPromptedSchedulePerm(true);
-        new AlertDialog.Builder(this)
+        Theme.dialog(this)
                 .setTitle(getString(R.string.dialog_sched_perm_title))
                 .setMessage(backend.hasWriteSecureSettings() ? R.string.ui_exact_only
                         : NfcScheduler.canScheduleExactAlarms(this) ? R.string.ui_secure_only
@@ -430,7 +421,8 @@ public class Home extends Activity {
                     if (!NfcScheduler.canScheduleExactAlarms(this)) {
                         NfcScheduler.openExactAlarmSettings(this);
                     } else {
-                        startActivity(new Intent(this, SettingsActivity.class));
+                        startActivity(new Intent(this, SettingsActivity.class)
+                                .putExtra(SettingsActivity.EXTRA_SCREEN, R.string.permissions_title));
                     }
                 })
                 .setNegativeButton(getString(R.string.btn_not_now), null)
@@ -467,7 +459,7 @@ public class Home extends Activity {
         }
     }
 
-    /** Lightweight, read-only check using standard default key (never cracks keys). */
+    /** Lightweight, read-only check using standard default key. */
     private String buildScanHint(Tag tag, byte[] uid) {
         StringBuilder sb = new StringBuilder();
         if (NativeCore.safeIsRandomRidPrefix(uid)) {
@@ -568,13 +560,29 @@ public class Home extends Activity {
         View emu = Theme.pillButton(this, getString(R.string.btn_emulate_now), R.drawable.ic_nfc,
                 t.primaryCont, t.onPrimaryCont, Theme.withAlpha(t.primary, 0x26), () -> applyAccessCard(id));
         row.addView(emu, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        View edit = Theme.pillButton(this, getString(R.string.detail_open_cipher), R.drawable.ic_edit,
+                t.surface, t.primary, Theme.withAlpha(t.primary, 0x20), () ->
+                        startActivityForResult(DiyToolboxActivity.fromScan(this, id), 801));
+        LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(-1, -2);
+        editLp.topMargin = Theme.dp(this, 8);
+        scannedBox.addView(edit, editLp);
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == 801 && result == RESULT_OK) {
+            lastScanned = null;
+            scannedBox.setVisibility(View.GONE);
+            refreshUi();
+        }
     }
 
     private void onHeroAction() {
         if (backend.isActiveLocally()) {
             stopAccessEmulation();
-        } else if (Card.toyActive) {
-            Card.toyActive = false;
+        } else if (Card.diyToolboxActive) {
+            Card.diyToolboxActive = false;
             if (ce != null && service != null) {
                 try { ce.removeAidsForService(service, "other"); } catch (Throwable ignored) {}
             }
@@ -608,6 +616,7 @@ public class Home extends Activity {
         AccessBackend.Capability cap = backend.checkCapability();
         AccessIdentity active = backend.getActiveIdentity();
         boolean hideUid = store.isUidHidden();
+        heroSub.setVisibility(View.VISIBLE);
         heroActions.removeAllViews();
         bannerBox.removeAllViews();
         bannerBox.setVisibility(View.GONE);
@@ -631,20 +640,20 @@ public class Home extends Activity {
 
             heroActions.addView(Theme.pillButton(this, getString(R.string.btn_stop_emu), R.drawable.ic_stop,
                     cAccent, Theme.blend(cStart, Color.BLACK, 0.45f), 0x33000000, this::stopAccessEmulation));
-        } else if (Card.toyActive) {
-            statusPill.setText(getString(R.string.status_toy));
+        } else if (Card.diyToolboxActive) {
+            statusPill.setText(getString(R.string.status_diy_toolbox));
             statusPill.setTextColor(t.onTertiaryCont);
             statusPill.setBackground(Theme.rounded(this, t.tertiaryCont, 100));
 
             heroCard.setBackground(Theme.rounded(this, t.tertiaryCont, 28));
-            heroTitle.setText(getString(R.string.hero_toy_title));
+            heroTitle.setText(getString(R.string.hero_diy_toolbox_title));
             heroTitle.setTextColor(t.onTertiaryCont);
-            heroSub.setText("AID " + Card.TOY_AID);
+            heroSub.setText("AID " + Card.DIY_TOOLBOX_AID);
             heroSub.setTextColor(Theme.withAlpha(t.onTertiaryCont, 210));
             heroMeta.setVisibility(View.GONE);
             heroPulse.setState(PulseHeroView.Mode.EMULATING, t.onTertiaryCont);
 
-            heroActions.addView(Theme.pillButton(this, getString(R.string.toy_btn_hce_stop), R.drawable.ic_stop,
+            heroActions.addView(Theme.pillButton(this, getString(R.string.diy_toolbox_btn_hce_stop), R.drawable.ic_stop,
                     t.onTertiaryCont, t.tertiaryCont, 0x33000000, this::onHeroAction));
         } else if (hceActive) {
             statusPill.setText(getString(R.string.status_type4));
@@ -722,7 +731,7 @@ public class Home extends Activity {
             heroCard.setBackground(Theme.rounded(this, scanning ? t.primaryCont : t.surface, 28));
             heroTitle.setText(getString(scanning ? R.string.hero_scanning_title : R.string.hero_ready_title));
             heroTitle.setTextColor(scanning ? t.onPrimaryCont : t.onSurface);
-            heroSub.setText(getString(scanning ? R.string.hero_scanning_sub : R.string.hero_ready_sub));
+            heroSub.setVisibility(View.GONE);
             heroSub.setTextColor(scanning ? t.onPrimaryCont : t.onSurfaceVar);
             if (cap != AccessBackend.Capability.READY) {
                 heroMeta.setVisibility(View.VISIBLE);
@@ -811,7 +820,6 @@ public class Home extends Activity {
             TextView et = Theme.text(this, getString(R.string.empty_title), 16, t.onSurface, true);
             et.setPadding(0, Theme.dp(this, 10), 0, Theme.dp(this, 4));
             empty.addView(et);
-            empty.addView(Theme.text(this, getString(R.string.empty_sub), 12.5f, t.onSurfaceVar, false));
             walletList.addView(empty);
             return;
         }
@@ -819,7 +827,7 @@ public class Home extends Activity {
         for (AccessIdentity c : cards) {
             boolean isCurrent = active != null && active.sameHardware(c);
             boolean isAuto = c.id.equals(autoId);
-            boolean isCipher = store.hasToyProfile(c.id);
+            boolean isCipher = store.hasDiyToolboxProfile(c.id);
             VirtualCardView vcv = new VirtualCardView(
                     this, c, isCurrent, isAuto, hideUid, isCipher,
                     // Tapping card body opens full CardDetailActivity for customization!
@@ -914,16 +922,18 @@ public class Home extends Activity {
         showSnack(getString(R.string.toast_starting, id.name));
         nfcExec.execute(() -> {
             AccessBackend.Result res = backend.apply(id);
-            // If this card carries a multi-protocol encrypted toy profile, activate its HCE AID too!
-            CardStore.ToyProfile tp = store.getToyProfile(id.id);
+            // If this card carries a multi-protocol encrypted diyToolbox profile, activate its HCE AID too!
+            CardStore.DiyToolboxProfile tp = store.getDiyToolboxProfile(id.id);
             if (res.ok && tp != null && ce != null && service != null) {
-                if (NativeCore.isLoaded()) NativeCore.toyConfigure(tp.key, tp.sector, tp.payload);
+                if (NativeCore.isLoaded()) {
+                    NativeCore.configureDiyToolbox(tp.effectiveSectorKeys(), tp.payloads);
+                }
                 try {
-                    ce.registerAidsForService(service, "other", Collections.singletonList(Card.TOY_AID));
-                    Card.toyActive = true;
+                    ce.registerAidsForService(service, "other", Collections.singletonList(Card.DIY_TOOLBOX_AID));
+                    Card.diyToolboxActive = true;
                 } catch (Throwable ignored) {}
-            } else if (res.ok && Card.toyActive && ce != null && service != null) {
-                Card.toyActive = false;
+            } else if (res.ok && Card.diyToolboxActive && ce != null && service != null) {
+                Card.diyToolboxActive = false;
                 try { ce.removeAidsForService(service, "other"); } catch (Throwable ignored) {}
             }
             runOnUiThread(() -> {
@@ -942,7 +952,7 @@ public class Home extends Activity {
         stopType4Hce();
         showSnack(getString(R.string.toast_restoring));
         nfcExec.execute(() -> {
-            Card.toyActive = false;
+            Card.diyToolboxActive = false;
             if (ce != null && service != null) {
                 try { ce.removeAidsForService(service, "other"); } catch (Throwable ignored) {}
             }

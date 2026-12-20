@@ -3,7 +3,7 @@
     <string name="title">LuminTap</string>
     <string name="settings_title">设置</string>
     <string name="card_detail_title">卡片详情</string>
-    <string name="toy_title">加密卡玩具实验室</string>
+    <string name="diy_toolbox_title">DIY 工具箱</string>
     <string name="wallet_desc">LuminTap 门禁卡包</string>
     <string name="wallet_short">LuminTap</string>
     <string name="wallet_long">打开 LuminTap 切换卡片</string>
@@ -14,7 +14,7 @@
     <string name="status_reading">● 读卡中</string>
     <string name="status_emulating">● 模拟中</string>
     <string name="status_type4">● Type 4</string>
-    <string name="status_toy">● 加密玩具</string>
+    <string name="status_diy_toolbox">● DIY 工具箱</string>
     <string name="status_nfc_off">● NFC 关闭</string>
     <string name="status_no_perm">● 需授权</string>
 
@@ -24,7 +24,7 @@
     <string name="hero_scanning_sub">正在监听 NFC-A 卡片，读到后自动停止</string>
     <string name="hero_emu_sub">正在模拟 · 可息屏直接刷卡</string>
     <string name="hero_type4_title">Type 4 测试中</string>
-    <string name="hero_toy_title">加密卡 HCE 模拟中</string>
+    <string name="hero_diy_toolbox_title">DIY 工具箱 HCE 模拟中</string>
     <string name="hero_nfc_off_title">NFC 未开启</string>
     <string name="hero_nfc_off_sub">开启系统 NFC 后即可读卡与模拟</string>
     <string name="hero_no_perm_title">需要系统授权</string>
@@ -61,14 +61,13 @@
     <string name="badge_tap_emu">点按模拟</string>
     <string name="empty_title">卡包还是空的</string>
     <string name="empty_sub">轻点上方「开始读卡」贴近实体卡，或手动添加卡片参数</string>
-    <string name="footer_privacy">仅本地私有存储 · 无联网权限 · 仅模拟公开 NFC-A 身份</string>
     <string name="scanned_header">已识别卡片 · %1$s</string>
     <string name="banner_launch_nfc_title">未开启「通过 NFC 启动应用」</string>
     <string name="banner_launch_nfc_sub">开启后贴卡可直接唤起 LuminTap</string>
     <string name="dialog_launch_nfc_title">碰卡打开 LuminTap</string>
-    <string name="dialog_launch_nfc_msg">建议先在 LuminTap 界面内扫一次卡，系统才会将它加入「通过 NFC 启动」列表，同时避免被支付宝等应用抢先拦截。</string>
-    <string name="toy_banner_title">加密卡玩具实验室</string>
-    <string name="toy_banner_sub">自定义加密智能卡挑战-应答模拟 · 虚拟刷卡与 HCE</string>
+    <string name="dialog_launch_nfc_msg">先在应用内读一次卡，再到系统设置中允许通过 NFC 启动。</string>
+    <string name="diy_toolbox_banner_title">DIY 工具箱</string>
+    <string name="diy_toolbox_banner_sub">自定义加密智能卡挑战-应答模拟 · 虚拟刷卡与 HCE</string>
 
     <!-- Card Details & Customization -->
     <string name="detail_customize">卡面自定义</string>
@@ -113,8 +112,8 @@
     <!-- Settings -->
     <string name="set_sec_nfc">NFC 与权限</string>
     <string name="set_launch_nfc">通过 NFC 启动应用</string>
-    <string name="set_launch_nfc_sub">重装后需在 LuminTap 内扫一次卡才会出现在此列表中，且不会再被其他应用抢先跳转</string>
-    <string name="set_write_secure">WRITE_SECURE_SETTINGS</string>
+    <string name="set_launch_nfc_sub">贴卡时打开 LuminTap</string>
+    <string name="set_write_secure">系统设置写入</string>
     <string name="set_write_secure_ok">已授权</string>
     <string name="set_write_secure_no">复制 ADB 命令</string>
     <string name="set_notif">通知权限</string>
@@ -129,7 +128,7 @@
     <string name="set_qs_tile_sub">在下拉控制中心一键查看与管理卡片</string>
 
     <string name="set_sec_auto">感应自动模拟</string>
-    <string name="set_auto_toggle">感应自动模拟</string>
+    <string name="set_auto_toggle">感应唤醒</string>
     <string name="set_auto_sub_card">被动监听射频场 · 自动启用「%1$s」</string>
     <string name="set_auto_sub_empty">需先指定一张感应自动卡</string>
     <string name="set_auto_timeout">自动恢复延迟</string>
@@ -140,12 +139,12 @@
     <string name="set_sec_privacy">隐私与启动</string>
     <string name="set_hide_uid">隐藏部分 UID</string>
     <string name="set_hide_uid_sub">在界面、通知与快捷钱包中遮罩中间字节</string>
-    <string name="set_auto_scan">启动时自动进入读卡模式</string>
-    <string name="set_auto_scan_sub">默认关闭 · 保持待机更省电、避免误读</string>
+    <string name="set_auto_scan">启动时读卡</string>
+    <string name="set_auto_scan_sub">打开应用后立即扫描</string>
 
     <string name="set_sec_tools">数据与工具</string>
-    <string name="set_toy_lab">加密卡玩具实验室</string>
-    <string name="set_toy_lab_sub">自定义虚拟加密卡片并体验认证与 HCE 模拟</string>
+    <string name="set_diy_toolbox_lab">DIY 工具箱</string>
+    <string name="set_diy_toolbox_lab_sub">实体卡读写与 HCE 模拟</string>
     <string name="set_export">导出卡片备份 (JSON)</string>
     <string name="set_export_sub">通过 Rust 引擎生成纯本地 JSON 备份并复制</string>
     <string name="set_import">导入卡片备份 (JSON)</string>
@@ -155,10 +154,10 @@
     <string name="set_force_restore">强制恢复默认 NFC</string>
     <string name="set_force_restore_sub">清除自定义 UID 与 ATQA/SAK 寄存器状态</string>
 
-    <string name="set_sec_about">关于 LuminTap</string>
+    <string name="set_sec_about">关于</string>
     <string name="set_about_api">硬件接口与设备</string>
     <string name="set_about_license">开源与隐私声明</string>
-    <string name="set_about_license_sub">Apache-2.0 · 免 Root、无联网、无外部存储权限、不复制加密扇区</string>
+    <string name="set_about_license_sub">Apache-2.0</string>
 
     <string name="badge_allowed">已允许</string>
     <string name="badge_denied">未允许</string>
@@ -173,32 +172,39 @@
     <string name="seconds_fmt">%1$d 秒</string>
     <string name="seconds_rec_fmt">%1$d 秒（推荐）</string>
 
-    <!-- Toy Lab -->
-    <string name="toy_disclaimer">基于 Rust (SHA-256 · HMAC · CTR) 的开源教学玩具沙盒：可在应用内模拟挑战-应答鉴权流程，也可通过私有 HCE AID 与另一台 NFC 手机交互，不读取或复制真实第三方 MIFARE 加密扇区。</string>
-    <string name="toy_card_key">卡片密钥（Passphrase）</string>
-    <string name="toy_sector">虚拟扇区号（0–15）</string>
-    <string name="toy_payload">加密明文内容</string>
-    <string name="toy_ciphertext">当前密文（Hex）</string>
-    <string name="toy_reader_key">模拟读卡器密钥（可故意输错测试拒绝！）</string>
-    <string name="toy_btn_tap">模拟刷卡测试</string>
-    <string name="toy_btn_hce_start">开启加密卡 HCE 模拟</string>
-    <string name="toy_btn_hce_stop">停止 HCE 模拟</string>
-    <string name="toy_btn_wrong_key">试错密钥</string>
-    <string name="toy_trace_title">实时 APDU 挑战-应答报文</string>
-    <string name="toy_aid_label">私有 HCE AID：%1$s</string>
-    <string name="toy_saved">已使用 Rust 加密并更新玩具卡配置</string>
-    <string name="toy_hce_started">加密卡 HCE 已启动 · 等待外部读卡器指令</string>
-    <string name="toy_hce_stopped">已停止加密卡 HCE 模拟</string>
-    <string name="toy_btn_add_wallet">加入卡包</string>
-    <string name="toy_btn_update_wallet">保存到该卡片</string>
-    <string name="toy_wallet_name">卡包中的名称</string>
-    <string name="toy_wallet_uid">自定义 UID（4 / 7 / 10 字节 Hex）</string>
-    <string name="toy_wallet_proto">多协议预设</string>
-    <string name="toy_wallet_added">已加入卡包 · %1$s</string>
-    <string name="toy_wallet_updated">已更新加密卡 · %1$s</string>
+    <!-- DIY 工具箱 -->
+    <string name="diy_toolbox_disclaimer">可一次配置 0–15 共 16 个扇区，为每个扇区分别设置数据，并选择共用密钥或每扇区独立密钥。Rust 可模拟挑战-应答流程与私有 HCE 交互。</string>
+    <string name="diy_toolbox_key_mode">扇区密钥模式</string>
+    <string-array name="diy_toolbox_key_modes">
+        <item>共用密钥</item>
+        <item>每扇区独立密钥</item>
+    </string-array>
+    <string name="diy_toolbox_shared_key">共用密钥</string>
+    <string name="diy_toolbox_test_sector">测试扇区（0–15）</string>
+    <string name="diy_toolbox_sector_title">扇区 %1$d</string>
+    <string name="diy_toolbox_sector_key">扇区密钥</string>
+    <string name="diy_toolbox_sector_payload">扇区数据</string>
+    <string name="diy_toolbox_ciphertext">当前密文（Hex）</string>
+    <string name="diy_toolbox_reader_key">模拟读卡器密钥（可故意输错测试拒绝！）</string>
+    <string name="diy_toolbox_btn_tap">模拟刷卡测试</string>
+    <string name="diy_toolbox_btn_hce_start">开启 DIY 工具箱 HCE 模拟</string>
+    <string name="diy_toolbox_btn_hce_stop">停止 DIY 工具箱 HCE</string>
+    <string name="diy_toolbox_btn_wrong_key">试错密钥</string>
+    <string name="diy_toolbox_trace_title">实时 APDU 挑战-应答报文</string>
+    <string name="diy_toolbox_aid_label">私有 HCE AID：%1$s</string>
+    <string name="diy_toolbox_saved">已使用 Rust 加密并更新 DIY 工具箱卡片配置</string>
+    <string name="diy_toolbox_hce_started">DIY 工具箱 HCE 已启动 · 等待外部读卡器指令</string>
+    <string name="diy_toolbox_hce_stopped">DIY 工具箱 HCE 已停止</string>
+    <string name="diy_toolbox_btn_add_wallet">加入卡包</string>
+    <string name="diy_toolbox_btn_update_wallet">保存到该卡片</string>
+    <string name="diy_toolbox_wallet_name">卡包中的名称</string>
+    <string name="diy_toolbox_wallet_uid">自定义 UID（4 / 7 / 10 字节 Hex）</string>
+    <string name="diy_toolbox_wallet_proto">多协议预设</string>
+    <string name="diy_toolbox_wallet_added">已加入卡包 · %1$s</string>
+    <string name="diy_toolbox_wallet_updated">已更新加密卡 · %1$s</string>
     <string name="badge_cipher">加密</string>
-    <string name="detail_open_cipher">在加密卡实验室中编辑</string>
-    <string name="detail_cipher_sub">多协议加密玩具 · 扇区 S%1$02d · HCE %2$s</string>
+    <string name="detail_open_cipher">在 DIY 工具箱中编辑</string>
+    <string name="detail_cipher_sub">多协议 DIY 工具箱配置 · 扇区 S%1$02d · HCE %2$s</string>
 
     <!-- Toasts / Snackbars -->
     <string name="toast_adb_copied">已复制 ADB 授权命令</string>
@@ -243,7 +249,7 @@
     <string name="tile_idle_sub">点此快速模拟</string>
     <string name="hint_random_rid_08">提示：按 NFC 规范，以 08 开头的 4 字节卡号会被保留作随机 ID，控制器可能无法将它固定输出。</string>
     <string name="hint_m1_encrypted">这张卡的部分扇区带有加密保护。LuminTap 只能模拟它的公开卡号：如果门禁只核对卡号，通常可以正常刷开；如果需要校验扇区里的加密数据，就无法通过手机模拟。</string>
-    <string name="hint_m1_default_key">这张 MIFARE Classic 卡在已检测的扇区上仍使用默认密钥，不过 LuminTap 目前仅会模拟它的公开卡号。</string>
+    <string name="hint_m1_default_key">这张 MIFARE Classic 卡在已检测的扇区上仍使用默认密钥。</string>
     <string name="set_shizuku">Shizuku 状态</string>
     <string name="set_shizuku_running">Shizuku 正在运行，已准备就绪</string>
     <string name="set_shizuku_authorized">Shizuku 正在运行，LuminTap 已获得授权</string>
@@ -266,7 +272,7 @@
 
     <!-- NFC Auto Schedule -->
     <string name="set_sec_schedule">NFC 定时开关</string>
-    <string name="set_sched_enable">定时自动开启 / 关闭 NFC</string>
+    <string name="set_sched_enable">定时开关 NFC</string>
     <string name="set_sched_sub_off">如夜间自动关闭 NFC，早晨自动恢复开启</string>
     <string name="set_sched_next_off">下次动作：%1$s 自动关闭 NFC</string>
     <string name="set_sched_next_on">下次动作：%1$s 自动开启 NFC</string>
@@ -298,4 +304,47 @@
     <string name="ui_named_stop">已停止 %1$s</string>
     <string name="ui_exact_only">让 NFC 按设定时间准点开关。</string>
     <string name="ui_secure_only">在支持的设备上启用 NFC 自动开关和感应检测。</string>
+    <string name="release_page">版本发布</string>
+    <string name="issue_page">问题反馈</string>
+    <string name="link_copied">已复制链接</string>
+    <string name="physical_reader">实体卡读写</string>
+    <string name="dump_edit">编辑数据块</string>
+    <string name="dump_import">导入卡片文件</string>
+    <string name="key_template">密钥模板</string>
+    <string name="block_hint">保存将替换 16 个扇区的数据，不改认证口令。橙色为厂商块，另一种底色为扇区尾块。</string>
+    <string name="block_zero">· 厂商块</string>
+    <string name="block_error">输入 32 个十六进制字符</string>
+    <string name="dump_error">文件读取失败。请选择 1024 字节二进制文件或 2048 位 Hex 文本。</string>
+    <string name="dump_long">扇区 %1$d 的文本超过 48 字节，请先缩短。</string>
+    <string name="update_check">检查更新</string>
+    <string name="update_wait">正在检查 GitHub…</string>
+    <string name="update_failed">检查失败</string>
+    <string name="update_retry">请检查网络或直接查看发布页。</string>
+    <string name="update_versions">当前版本 %1$s\n最新发布 %2$s</string>
+    <string name="update_found">发现新版本</string>
+    <string name="update_current">暂无新版本</string>
+    <string name="replace_text">用文本替换此扇区</string>
+    <string name="update_network_hint">手动查询 GitHub 最新版本</string>
+    <string name="update_dns">打开系统设置，检查「移动数据用量 → 允许网络访问」。若已开启，请检查网络和 DNS。</string>
+    <string name="sector_editor">扇区编辑器</string>
+    <string name="sector_overflow">文本超过 48 字节，无法放入三个数据块。</string>
+    <string name="text_hint">文本使用 UTF-8，二进制字节显示为 \\xNN。尾块在 Hex 中编辑。</string>
+    <string name="reader_start">开始读写</string>
+    <string name="reader_stop">停止</string>
+    <string name="reader_title">实体卡读写</string>
+    <string name="sector_label">扇区</string>
+    <string name="import_preview">导入预览 · 保存后替换全部扇区数据</string>
+    <string name="permissions_title">权限</string>
+    <string name="permissions_ok">已全部授权</string>
+    <string name="permissions_partial">部分未授权</string>
+    <string name="feature_scan">读卡</string>
+    <string name="feature_exact">精确定时</string>
+    <string name="settings_manage">管理</string>
+    <string name="settings_preferences">偏好设置</string>
+    <string name="identity_custom">自定义参数</string>
+    <string name="identity_locked">识别参数已锁定。扫描只读取卡片标识，不导入扇区数据或密钥。</string>
+    <string name="identity_edit">修改识别参数</string>
+    <string name="identity_warning">修改 UID、ATQA 或 SAK 可能导致读卡器无法识别。保存后将使用修改后的参数，仅影响本地卡包，不写入实体卡。</string>
+    <string name="identity_unlock">解锁编辑</string>
+    <string name="identity_duplicate">卡包中已有相同识别参数的卡片，未覆盖。</string>
 </resources>

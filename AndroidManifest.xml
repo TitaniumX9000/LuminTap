@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="net.stellafield.lumintap"
-    android:versionCode="18"
-    android:versionName="1.4.0">
+    android:versionCode="19"
+    android:versionName="1.5.0">
 
     <queries>
         <package android:name="moe.shizuku.privileged.api"/>
@@ -10,6 +10,7 @@
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>
 
     <uses-permission android:name="android.permission.NFC"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -79,11 +80,16 @@
             android:configChanges="orientation|screenSize|keyboardHidden"/>
 
         <activity
-            android:name=".ToyLabActivity"
+            android:name=".DiyToolboxActivity"
             android:exported="false"
-            android:label="@string/toy_title"
+            android:label="@string/diy_toolbox_title"
             android:parentActivityName=".Home"
             android:configChanges="orientation|screenSize|keyboardHidden"/>
+
+        <activity
+            android:name=".ReaderToolboxActivity"
+            android:exported="false"
+            android:label="Physical Card Protocols"/>
 
         <activity
             android:name=".QuickToggle"

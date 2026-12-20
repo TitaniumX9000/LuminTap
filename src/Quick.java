@@ -59,9 +59,9 @@ public class Quick extends TileService {
         CardStore store = new CardStore(app);
         AccessIdentity active = backend.getActiveIdentity();
 
-        if (active != null || Card.toyActive) {
+        if (active != null || Card.diyToolboxActive) {
             new Thread(() -> {
-                stopToyAid(app);
+                stopDiyToolboxAid(app);
                 AccessBackend.Result res = backend.stopAndRestore();
                 StopReceiver.sendRefresh(app);
                 new Handler(Looper.getMainLooper()).post(() -> {
@@ -85,9 +85,9 @@ public class Quick extends TileService {
         final AccessIdentity chosen = target;
         new Thread(() -> {
             AccessBackend.Result res = backend.apply(chosen);
-            CardStore.ToyProfile tp = store.getToyProfile(chosen.id);
+            CardStore.DiyToolboxProfile tp = store.getDiyToolboxProfile(chosen.id);
             if (res.ok && tp != null) {
-                startToyAid(app, tp);
+                startDiyToolboxAid(app, tp);
             }
             StopReceiver.sendRefresh(app);
             new Handler(Looper.getMainLooper()).post(() -> {
@@ -107,21 +107,23 @@ public class Quick extends TileService {
         }
     }
 
-    private static void startToyAid(Context ctx, CardStore.ToyProfile tp) {
+    private static void startDiyToolboxAid(Context ctx, CardStore.DiyToolboxProfile tp) {
         try {
             NfcAdapter nfc = NfcAdapter.getDefaultAdapter(ctx);
             if (nfc == null) return;
             CardEmulation ce = CardEmulation.getInstance(nfc);
             ComponentName svc = new ComponentName(ctx, Card.class);
-            if (NativeCore.isLoaded()) NativeCore.toyConfigure(tp.key, tp.sector, tp.payload);
-            ce.registerAidsForService(svc, "other", Collections.singletonList(Card.TOY_AID));
-            Card.toyActive = true;
+            if (NativeCore.isLoaded()) {
+                NativeCore.configureDiyToolbox(tp.effectiveSectorKeys(), tp.payloads);
+            }
+            ce.registerAidsForService(svc, "other", Collections.singletonList(Card.DIY_TOOLBOX_AID));
+            Card.diyToolboxActive = true;
         } catch (Throwable ignored) {}
     }
 
-    private static void stopToyAid(Context ctx) {
+    private static void stopDiyToolboxAid(Context ctx) {
         try {
-            Card.toyActive = false;
+            Card.diyToolboxActive = false;
             NfcAdapter nfc = NfcAdapter.getDefaultAdapter(ctx);
             if (nfc == null) return;
             CardEmulation ce = CardEmulation.getInstance(nfc);

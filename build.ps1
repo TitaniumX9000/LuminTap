@@ -28,7 +28,7 @@ $jar = if ($env:ANDROID_JAR -and (Test-Path $env:ANDROID_JAR)) {
     "$PWD\tools\android-35\android.jar"
 }
 
-# Resolve Rust toolchain directly (avoids rustup wrapper friction in sandboxed shells)
+# Resolve Rust toolchain directly (avoids rustup wrapper friction in isolated shells)
 $rustTc = Join-Path $env:USERPROFILE ".rustup\toolchains\stable-x86_64-pc-windows-msvc\bin"
 if (Test-Path "$rustTc\rustc.exe") {
     $env:RUSTC = "$rustTc\rustc.exe"
@@ -71,11 +71,11 @@ New-Item -ItemType Directory -Path out | Out-Null
 $soBuilt = $false
 if ($ndkDir) {
     Write-Host "Building Rust core (aarch64-linux-android) using NDK: $ndkDir" -ForegroundColor Cyan
-    $clang = "$ndkDir\toolchains\llvm\prebuilt\windows-x86_64\bin\aarch64-linux-android30-clang.cmd"
+    $clang = "$ndkDir\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe"
     $ar = "$ndkDir\toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-ar.exe"
     $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = $clang
     $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_AR = $ar
-    $env:RUSTFLAGS = "-C link-arg=-Wl,-z,max-page-size=16384"
+    $env:RUSTFLAGS = "-C link-arg=--target=aarch64-linux-android30 -C link-arg=-Wl,-z,max-page-size=16384"
 
     Push-Location "rust\lumintap-core"
     try {

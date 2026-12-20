@@ -1,5 +1,7 @@
 package net.stellafield.lumintap;
 
+import java.nio.charset.StandardCharsets;
+
 /**
  * JNI bridge to LuminTap's Rust core (`liblumintap_core.so`).
  *
@@ -61,13 +63,37 @@ final class NativeCore {
     static native int themeAccentColor(int styleId);
     static native String themeLabel(int styleId);
 
-    // Toy Encrypted Card Sandbox (SHA-256 + HMAC-SHA256 + CTR)
-    static native void toyConfigure(String passphrase, int sector, String plaintext);
-    static native byte[] toyExchange(byte[] apdu, long seedMs);
-    static native void toyReset();
-    static native long toyStats();
-    static native String toyCiphertextHex();
-    static native String toyVirtualTap(String cardKey, String readerKey, int sector, String plaintext, long seedMs);
+    // DIY Toolbox encrypted card engine (SHA-256 + HMAC-SHA256 + CTR)
+    private static native boolean diyToolboxConfigureEncoded(String keys, String payloads);
+    static native byte[] diyToolboxExchange(byte[] apdu, long seedMs);
+    static native void diyToolboxReset();
+    static native long diyToolboxStats();
+    static native String diyToolboxCiphertextHex(int sector);
+    static native String diyPreviewHex(String key, String payload, int sector);
+    private static native String diyToolboxVirtualTapEncoded(
+            String keys, String payloads, String readerKey, int sector, long seedMs);
+
+    static boolean configureDiyToolbox(String[] keys, String[] payloads) {
+        return isLoaded() && diyToolboxConfigureEncoded(encodeDiyToolboxValues(keys), encodeDiyToolboxValues(payloads));
+    }
+
+    static String diyToolboxVirtualTap(
+            String[] keys, String[] payloads, String readerKey, int sector, long seedMs) {
+        return diyToolboxVirtualTapEncoded(
+                encodeDiyToolboxValues(keys), encodeDiyToolboxValues(payloads), readerKey, sector, seedMs);
+    }
+
+    private static String encodeDiyToolboxValues(String[] values) {
+        if (values == null || values.length != 16) {
+            throw new IllegalArgumentException("Exactly 16 sector values are required");
+        }
+        StringBuilder encoded = new StringBuilder();
+        for (String value : values) {
+            String safeValue = value == null ? "" : value;
+            encoded.append(safeValue.getBytes(StandardCharsets.UTF_8).length).append(':').append(safeValue);
+        }
+        return encoded.toString();
+    }
 
     // NFC Auto On/Off Schedule
     static native boolean schedInOffWindow(int nowMin, int offMin, int onMin);

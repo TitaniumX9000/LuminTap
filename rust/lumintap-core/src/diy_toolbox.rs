@@ -1,21 +1,22 @@
-//! Virtual Encrypted Smartcard Toy Engine (pure safe Rust, zero dependencies).
+//! Virtual encrypted smartcard engine for DIY Toolbox.
 //!
-//! Educational sandbox simulating a challenge-response encrypted smartcard
+//! Simulates encrypted smartcard challenge-response
 //! using real SHA-256, HMAC-SHA256, and SHA-256-CTR stream encryption.
 //!
 //! Private non-conflicting HCE AID: `F0 54 41 50 4C 41 42 54` ("TAPLABT").
 //!
 //! APDU Protocol (CLA = 0x00):
-//! - `00 A4 04 00 08 F05441504C414254` : SELECT Toy Card AID -> `9000`
+//! - `00 A4 04 00 08 F05441504C414254` : SELECT DIY Toolbox card AID -> `9000`
 //! - `00 84 00 00 08`                  : GET CHALLENGE -> `<8B nonce> 9000`
 //! - `00 20 00 <sec> 08 <8B tag>`      : VERIFY AUTH `HMAC(key, nonce || sec)[0..8]` -> `9000` / `6300`
 //! - `00 B0 <sec> 00 00`               : READ encrypted payload (requires auth) -> `<ciphertext> 9000` / `6982`
 //! - `00 CA 00 00 00`                  : GET INFO (UID len, auth flag, cipher id) -> `9000`
-//!
-//! Note: Never cracks, reads, or emulates proprietary real-world MIFARE Classic Crypto1 sectors.
 
-pub const TOY_AID: [u8; 8] = [0xF0, 0x54, 0x41, 0x50, 0x4C, 0x41, 0x42, 0x54];
-pub const TOY_AID_HEX: &str = "F05441504C414254";
+
+pub const DIY_TOOLBOX_AID: [u8; 8] = [0xF0, 0x54, 0x41, 0x50, 0x4C, 0x41, 0x42, 0x54];
+pub const DIY_TOOLBOX_AID_HEX: &str = "F05441504C414254";
+pub const SECTOR_COUNT: usize = 16;
+
 
 const SW_OK: [u8; 2] = [0x90, 0x00];
 const SW_WRONG_LENGTH: [u8; 2] = [0x67, 0x00];
@@ -132,9 +133,30 @@ pub fn hmac_sha256(key: &[u8], msg: &[u8]) -> [u8; 32] {
 /// Derives a 32-byte key from a user passphrase (or hex key string).
 pub fn derive_key(passphrase: &str) -> [u8; 32] {
     let mut buf = Vec::with_capacity(16 + passphrase.len());
-    buf.extend_from_slice(b"LuminTapToyKey-v1:");
+    buf.extend_from_slice(b"LuminTapDIYToolboxKey-v1:");
     buf.extend_from_slice(passphrase.as_bytes());
     sha256(&buf)
+}
+
+pub fn decode_sector_values(encoded: &str) -> Option<[String; SECTOR_COUNT]> {
+    let bytes = encoded.as_bytes();
+    let mut values = Vec::with_capacity(SECTOR_COUNT);
+    let mut cursor = 0;
+
+    for _ in 0..SECTOR_COUNT {
+        let length_end = cursor + bytes.get(cursor..)?.iter().position(|byte| *byte == b':')?;
+        let length = std::str::from_utf8(&bytes[cursor..length_end]).ok()?.parse::<usize>().ok()?;
+        let value_start = length_end + 1;
+        let value_end = value_start.checked_add(length)?;
+        let value = std::str::from_utf8(bytes.get(value_start..value_end)?).ok()?;
+        values.push(value.to_owned());
+        cursor = value_end;
+    }
+
+    if cursor != bytes.len() {
+        return None;
+    }
+    values.try_into().ok()
 }
 
 /// SHA-256-CTR symmetric encryption/decryption (self-inverse).
@@ -180,50 +202,79 @@ fn ct_eq_8(a: &[u8], b: &[u8; 8]) -> bool {
     diff == 0
 }
 
+
 #[derive(Debug, Clone)]
-pub struct ToyCardEngine {
+struct SectorConfig {
+    key: [u8; 32],
+    encrypted_payload: Vec<u8>,
+}
+
+impl SectorConfig {
+    fn new(key: &str, sector: u8, plaintext: &str) -> Self {
+        let key = derive_key(key);
+        let raw = plaintext.strip_prefix("lt:block64:")
+            .filter(|s| s.len() == 128 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+            .and_then(|s| crate::identity::hex_parse(s).ok());
+        let bytes = raw.as_deref().unwrap_or_else(|| plaintext.as_bytes());
+        let trimmed = if bytes.len() > 160 { &bytes[..160] } else { bytes };
+        Self {
+            encrypted_payload: ctr_crypt(&key, sector, trimmed),
+            key,
+        }
+    }
+}
+
+pub(crate) fn preview_hex(key: &str, payload: &str, sector: u8) -> String {
+    crate::identity::hex_encode(&SectorConfig::new(key, sector, payload).encrypted_payload)
+}
+
+#[derive(Debug, Clone)]
+pub struct DiyToolboxCardEngine {
     selected: bool,
     authenticated_sector: Option<u8>,
     nonce: [u8; 8],
     nonce_counter: u64,
-    key: [u8; 32],
-    sector: u8,
-    encrypted_payload: Vec<u8>,
+    sectors: [SectorConfig; SECTOR_COUNT],
     pub commands: u64,
     pub auth_ok_count: u64,
     pub auth_fail_count: u64,
 }
 
-impl Default for ToyCardEngine {
+impl Default for DiyToolboxCardEngine {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl ToyCardEngine {
+impl DiyToolboxCardEngine {
     pub fn new() -> Self {
-        let mut s = Self {
+        let s = Self {
             selected: false,
             authenticated_sector: None,
             nonce: [0x54, 0x41, 0x50, 0x4C, 0x41, 0x42, 0x01, 0x00],
             nonce_counter: 1,
-            key: derive_key("lumintap-demo-key"),
-            sector: 1,
-            encrypted_payload: Vec::new(),
+            sectors: std::array::from_fn(|sector| {
+                SectorConfig::new(
+                    "lumintap-demo-key",
+                    sector as u8,
+                    if sector == 1 { "Hello Encrypted Card!" } else { "" },
+                )
+            }),
             commands: 0,
             auth_ok_count: 0,
             auth_fail_count: 0,
         };
-        s.configure("lumintap-demo-key", 1, "Hello Encrypted Card!");
         s
     }
 
-    pub fn configure(&mut self, passphrase: &str, sector: u8, plaintext: &str) {
-        self.key = derive_key(passphrase);
-        self.sector = sector & 0x0F;
-        let bytes = plaintext.as_bytes();
-        let trimmed = if bytes.len() > 160 { &bytes[..160] } else { bytes };
-        self.encrypted_payload = ctr_crypt(&self.key, self.sector, trimmed);
+    pub fn configure(
+        &mut self,
+        keys: &[String; SECTOR_COUNT],
+        payloads: &[String; SECTOR_COUNT],
+    ) {
+        for sector in 0..SECTOR_COUNT {
+            self.sectors[sector] = SectorConfig::new(&keys[sector], sector as u8, &payloads[sector]);
+        }
         self.authenticated_sector = None;
     }
 
@@ -236,8 +287,8 @@ impl ToyCardEngine {
         self.nonce.copy_from_slice(&h[..8]);
     }
 
-    pub fn ciphertext(&self) -> &[u8] {
-        &self.encrypted_payload
+    pub fn ciphertext(&self, sector: u8) -> &[u8] {
+        &self.sectors[usize::from(sector & 0x0F)].encrypted_payload
     }
 
     pub fn reset(&mut self) {
@@ -262,7 +313,7 @@ impl ToyCardEngine {
             self.reset();
             let valid = (cmd.len() == 13 || cmd.len() == 14)
                 && cmd[4] == 8
-                && cmd[5..13] == TOY_AID;
+                && cmd[5..13] == DIY_TOOLBOX_AID;
             self.selected = valid;
             return if valid { SW_OK.to_vec() } else { SW_FILE_NOT_FOUND.to_vec() };
         }
@@ -286,8 +337,9 @@ impl ToyCardEngine {
                 if cmd.len() != 13 || cmd[4] != 8 {
                     return SW_WRONG_LENGTH.to_vec();
                 }
-                let expected = compute_auth_tag(&self.key, &self.nonce, p2);
-                if p2 == self.sector && ct_eq_8(&cmd[5..13], &expected) {
+                let expected = self.sectors[usize::from(p2 & 0x0F)].key;
+                let expected = compute_auth_tag(&expected, &self.nonce, p2);
+                if p2 < SECTOR_COUNT as u8 && ct_eq_8(&cmd[5..13], &expected) {
                     self.authenticated_sector = Some(p2);
                     self.auth_ok_count = self.auth_ok_count.saturating_add(1);
                     SW_OK.to_vec()
@@ -302,15 +354,18 @@ impl ToyCardEngine {
                 if self.authenticated_sector != Some(p1) {
                     return SW_SECURITY_NOT_SATISFIED.to_vec();
                 }
-                let mut resp = Vec::with_capacity(self.encrypted_payload.len() + 2);
-                resp.extend_from_slice(&self.encrypted_payload);
+                let payload = &self.sectors[usize::from(p1)].encrypted_payload;
+                let mut resp = Vec::with_capacity(payload.len() + 2);
+                resp.extend_from_slice(payload);
                 resp.extend_from_slice(&SW_OK);
                 resp
             }
             // GET PUBLIC CARD INFO
             0xCA => {
+                let sector = self.authenticated_sector.unwrap_or(0);
                 let auth_byte = if self.authenticated_sector.is_some() { 1u8 } else { 0u8 };
-                vec![0x01, self.sector, auth_byte, self.encrypted_payload.len() as u8, 0x90, 0x00]
+                let payload_len = self.sectors[usize::from(sector)].encrypted_payload.len() as u8;
+                vec![0x01, sector, auth_byte, payload_len, 0x90, 0x00]
             }
             _ => SW_INS_NOT_SUPPORTED.to_vec(),
         }
@@ -318,25 +373,25 @@ impl ToyCardEngine {
 }
 
 /// Runs a complete interactive APDU simulation trace between a virtual reader and
-/// the configured toy card using `reader_key`. Returns newline-separated log lines.
+/// the configured DIY Toolbox card using `reader_key`. Returns newline-separated log lines.
 pub fn run_virtual_tap_trace(
-    card_key: &str,
+    keys: &[String; SECTOR_COUNT],
+    payloads: &[String; SECTOR_COUNT],
     reader_key: &str,
     sector: u8,
-    plaintext: &str,
     seed_ms: u64,
 ) -> String {
     use crate::identity::hex_encode;
     let sec = sector & 0x0F;
-    let mut card = ToyCardEngine::new();
-    card.configure(card_key, sec, plaintext);
+    let mut card = DiyToolboxCardEngine::new();
+    card.configure(keys, payloads);
 
     let mut log = Vec::new();
     // 1. SELECT AID
     let mut sel = vec![0x00, 0xA4, 0x04, 0x00, 0x08];
-    sel.extend_from_slice(&TOY_AID);
+    sel.extend_from_slice(&DIY_TOOLBOX_AID);
     let r1 = card.exchange(&sel, seed_ms);
-    log.push(format!("R → SELECT AID {}", hex_encode(&TOY_AID)));
+    log.push(format!("R → SELECT AID {}", hex_encode(&DIY_TOOLBOX_AID)));
     log.push(format!("C ← {}", hex_encode(&r1)));
 
     // 2. GET CHALLENGE
@@ -370,7 +425,11 @@ pub fn run_virtual_tap_trace(
         let dec = ctr_crypt(&rkey, sec, ct);
         let dec_str = String::from_utf8_lossy(&dec);
         log.push(format!("C ← {} 9000", hex_encode(ct)));
-        log.push(format!("✓ DECRYPTED: {}", dec_str));
+        if payloads[sec as usize].starts_with("lt:block64:") && dec.len() == 64 {
+            log.push(format!("DECRYPTED HEX: {}", hex_encode(&dec)));
+        } else {
+            log.push(format!("✓ DECRYPTED: {}", dec_str));
+        }
     } else {
         log.push(format!("C ← {} (DENIED)", hex_encode(&r4)));
     }
@@ -391,6 +450,37 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn test_key_derivation_uses_diy_toolbox_domain() {
+        assert_eq!(
+            hex_encode(&derive_key("my-key")),
+            "90C5D4820234DF63535F3FCAB666C33E80307F630A04207DCCF4929B4310821F"
+        );
+    }
+
+    #[test]
+    fn test_sector_values_roundtrip_byte_lengths() {
+        let values = std::array::from_fn(|sector| {
+            if sector == 15 { "扇区: 15".to_string() } else { String::new() }
+        });
+        let encoded = values.iter().fold(String::new(), |mut output, value| {
+            output.push_str(&format!("{}:{}", value.len(), value));
+            output
+        });
+        assert_eq!(decode_sector_values(&encoded), Some(values));
+        assert_eq!(decode_sector_values(""), None);
+    }
+
+    #[test]
+    fn binary_sector_preserves_non_utf8_and_zero_bytes() {
+        let data = "00FF8081".repeat(16);
+        let keys = std::array::from_fn(|_| "test".to_owned());
+        let payloads = std::array::from_fn(|_| format!("lt:block64:{data}"));
+        assert!(run_virtual_tap_trace(&keys, &payloads, "test", 15, 1)
+            .ends_with(&format!("DECRYPTED HEX: {data}")));
+    }
+
     #[test]
     fn test_ctr_roundtrip() {
         let k = derive_key("secret-pass");
@@ -402,12 +492,28 @@ mod tests {
 
     #[test]
     fn test_virtual_tap_ok_and_fail() {
-        let ok = run_virtual_tap_trace("my-key", "my-key", 2, "LuminTap Secret", 123456);
+        let keys = std::array::from_fn(|_| "my-key".to_string());
+        let payloads = std::array::from_fn(|_| "LuminTap Secret".to_string());
+        let ok = run_virtual_tap_trace(&keys, &payloads, "my-key", 2, 123456);
         assert!(ok.contains("AUTH FAIL") == false);
         assert!(ok.contains("DECRYPTED: LuminTap Secret"));
 
-        let fail = run_virtual_tap_trace("my-key", "wrong-key", 2, "LuminTap Secret", 123456);
+        let fail = run_virtual_tap_trace(&keys, &payloads, "wrong-key", 2, 123456);
         assert!(fail.contains("6300 (AUTH FAIL)"));
         assert!(fail.contains("6982 (DENIED)"));
+    }
+
+    #[test]
+    fn test_each_sector_uses_its_own_key_and_payload() {
+        let mut keys = std::array::from_fn(|_| "shared-key".to_string());
+        let mut payloads = std::array::from_fn(|_| String::new());
+        keys[15] = "sector-15-key".to_string();
+        payloads[15] = "sector-15-payload".to_string();
+
+        let trace = run_virtual_tap_trace(&keys, &payloads, "sector-15-key", 15, 123456);
+        assert!(trace.contains("DECRYPTED: sector-15-payload"));
+
+        let trace = run_virtual_tap_trace(&keys, &payloads, "sector-15-key", 14, 123456);
+        assert!(trace.contains("AUTH FAIL"));
     }
 }

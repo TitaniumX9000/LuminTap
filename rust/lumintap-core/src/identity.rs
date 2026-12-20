@@ -1,7 +1,6 @@
 //! Core NFC-A identity model, validation, and protocol classification.
 //!
 //! Modeled after DerpFest AccessCard's `CardIdentity` / `TypeAIdentityCodec`
-//! (Apache-2.0). Never stores or copies encrypted MIFARE Classic sectors or keys.
 
 /// True when a 4-byte UID starts with `0x08`, which ISO/IEC 14443-3 & NCI 2.0
 /// reserve for dynamically generated random IDs (controllers may ignore pinning it).

@@ -269,6 +269,9 @@ public class CardDetailActivity extends Activity {
 
         // Edit hex params row
         paramCard.addView(actionRow(R.drawable.ic_edit, getString(R.string.detail_edit_hex), t.onSurface, () ->
+                Theme.dialog(this).setTitle(R.string.identity_edit).setMessage(R.string.identity_warning)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.identity_unlock, (dialog, which) ->
                 CardEditorDialog.show(this, getString(R.string.editor_edit_title), card, true, updated -> {
                     card = store.update(updated);
                     nameIn.setText(card.name);
@@ -277,20 +280,13 @@ public class CardDetailActivity extends Activity {
                     refreshPreviewAndActions();
                     StopReceiver.sendRefresh(this);
                     toast(getString(R.string.toast_updated, card.name));
-                })));
+                })).show()));
         paramCard.addView(divider());
 
-        // If this card carries a multi-protocol encrypted toy profile, show direct Cipher Lab editor row!
-        CardStore.ToyProfile toyProf = store.getToyProfile(card.id);
-        if (toyProf != null) {
-            paramCard.addView(actionRow(R.drawable.ic_lock,
-                    getString(R.string.detail_open_cipher), t.primary, () -> {
-                        android.content.Intent i = new android.content.Intent(this, ToyLabActivity.class)
-                                .putExtra(ToyLabActivity.EXTRA_CARD_ID, card.id);
-                        startActivity(i);
-                    }));
-            paramCard.addView(divider());
-        }
+        paramCard.addView(actionRow(R.drawable.ic_code, getString(R.string.detail_open_cipher), t.primary,
+                () -> startActivity(new android.content.Intent(this, DiyToolboxActivity.class)
+                        .putExtra(DiyToolboxActivity.EXTRA_CARD_ID, card.id))));
+        paramCard.addView(divider());
 
         // Auto-wake switch row
         LinearLayout autoRow = new LinearLayout(this);
@@ -324,7 +320,7 @@ public class CardDetailActivity extends Activity {
 
         // Delete card row
         paramCard.addView(actionRow(R.drawable.ic_delete, getString(R.string.detail_delete_card), t.error, () ->
-                new AlertDialog.Builder(this)
+                Theme.dialog(this)
                         .setTitle(getString(R.string.detail_delete_confirm_title))
                         .setMessage(getString(R.string.detail_delete_confirm_msg, card.name))
                         .setPositiveButton(getString(R.string.btn_delete), (d, w) -> {
@@ -371,7 +367,7 @@ public class CardDetailActivity extends Activity {
     private void refreshPreviewAndActions() {
         boolean isActive = isCurrentActive();
         boolean isAuto = card.id.equals(store.getAutoCardId());
-        boolean isCipher = store.hasToyProfile(card.id);
+        boolean isCipher = store.hasDiyToolboxProfile(card.id);
         boolean hideUid = store.isUidHidden();
 
         previewBox.removeAllViews();
@@ -408,17 +404,19 @@ public class CardDetailActivity extends Activity {
             android.content.ComponentName svc = new android.content.ComponentName(this, Card.class);
             AccessBackend.Result res;
             if (stop) {
-                Card.toyActive = false;
+                Card.diyToolboxActive = false;
                 if (ce != null) try { ce.removeAidsForService(svc, "other"); } catch (Throwable ignored) {}
                 res = backend.stopAndRestore();
             } else {
                 res = backend.apply(card);
-                CardStore.ToyProfile tp = store.getToyProfile(card.id);
+                CardStore.DiyToolboxProfile tp = store.getDiyToolboxProfile(card.id);
                 if (res.ok && tp != null && ce != null) {
-                    if (NativeCore.isLoaded()) NativeCore.toyConfigure(tp.key, tp.sector, tp.payload);
+                    if (NativeCore.isLoaded()) {
+                        NativeCore.configureDiyToolbox(tp.effectiveSectorKeys(), tp.payloads);
+                    }
                     try {
-                        ce.registerAidsForService(svc, "other", java.util.Collections.singletonList(Card.TOY_AID));
-                        Card.toyActive = true;
+                        ce.registerAidsForService(svc, "other", java.util.Collections.singletonList(Card.DIY_TOOLBOX_AID));
+                        Card.diyToolboxActive = true;
                     } catch (Throwable ignored) {}
                 }
             }
@@ -519,6 +517,7 @@ public class CardDetailActivity extends Activity {
             AccessIdentity reloaded = store.findById(card.id);
             if (reloaded != null) {
                 card = reloaded;
+                if (!nameIn.getText().toString().equals(card.name)) nameIn.setText(card.name);
                 refreshPreviewAndActions();
             }
         }

@@ -38,6 +38,8 @@ import java.util.List;
  * broadcasts from `FieldMonitorSvc` once registration completes.
  */
 public class SettingsActivity extends Activity {
+    static final String EXTRA_SCREEN = "settings_screen";
+    private int screen;
     private Theme t;
     private AccessBackend backend;
     private CardStore store;
@@ -74,7 +76,8 @@ public class SettingsActivity extends Activity {
         bkLp.rightMargin = Theme.dp(this, 12);
         bar.addView(back, bkLp);
 
-        bar.addView(Theme.text(this, getString(R.string.settings_title), 26, t.onSurface, true));
+        screen = getIntent().getIntExtra(EXTRA_SCREEN, R.string.settings_title);
+        bar.addView(Theme.text(this, getString(screen), 26, t.onSurface, true));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
@@ -103,7 +106,6 @@ public class SettingsActivity extends Activity {
         else registerReceiver(stateRx, filter);
 
         setContentView(page);
-        render();
     }
 
     @Override
@@ -120,9 +122,181 @@ public class SettingsActivity extends Activity {
 
     private void render() {
         content.removeAllViews();
+        if (screen == R.string.permissions_title) renderPermissions();
+        else if (screen == R.string.set_sec_about) renderAbout();
+        else if (screen == R.string.set_sec_tools) renderTools();
+        else if (screen == R.string.set_sec_quick) renderQuick();
+        else renderMain();
+    }
 
-        // 1. NFC & Permissions
-        addSectionHeader(getString(R.string.set_sec_nfc));
+    private void openScreen(int title) {
+        startActivity(new Intent(this, SettingsActivity.class).putExtra(EXTRA_SCREEN, title));
+    }
+
+    private boolean notificationsAllowed() {
+        return getSystemService(android.app.NotificationManager.class).areNotificationsEnabled();
+    }
+
+    private String version() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (PackageManager.NameNotFoundException ignored) { return "—"; }
+    }
+
+    private void renderMain() {
+        LinearLayout g3 = createGroupCard();
+        boolean desiredOn = store.isAutoEnabled();
+        AccessIdentity autoCard = store.findById(store.getAutoCardId());
+
+        String autoSub = autoCard != null
+                ? getString(R.string.set_auto_sub_card, autoCard.name)
+                : getString(R.string.set_auto_sub_empty);
+        if (desiredOn && FieldMonitorSvc.starting && !FieldMonitorSvc.running) {
+            autoSub = autoSub + "  ·  " + getString(R.string.badge_starting);
+        }
+
+        addSwitchRow(g3, R.drawable.ic_bolt, getString(R.string.set_auto_toggle),
+                autoSub, desiredOn, true, (sw, subTv, checked) -> {
+                    if (checked) {
+                        if (autoCard == null) {
+                            List<AccessIdentity> all = store.list();
+                            if (all.isEmpty()) {
+                                toast(getString(R.string.toast_need_card));
+                                sw.setChecked(false);
+                                return;
+                            }
+                            store.setAutoCardId(all.get(0).id);
+                        }
+                        if (backend.checkCapability() != AccessBackend.Capability.READY) {
+                            toast(getString(R.string.toast_need_nfc_perm));
+                            sw.setChecked(false);
+                            return;
+                        }
+                        store.setAutoEnabled(true);
+                        FieldMonitorSvc.start(this);
+                        AccessIdentity cur = store.findById(store.getAutoCardId());
+                        if (cur != null) {
+                            subTv.setText(getString(R.string.set_auto_sub_card, cur.name)
+                                    + "  ·  " + getString(R.string.badge_starting));
+                        }
+                        toast(getString(R.string.toast_auto_on));
+                    } else {
+                        store.setAutoEnabled(false);
+                        FieldMonitorSvc.stop(this);
+                        AccessIdentity cur = store.findById(store.getAutoCardId());
+                        subTv.setText(cur != null
+                                ? getString(R.string.set_auto_sub_card, cur.name)
+                                : getString(R.string.set_auto_sub_empty));
+                        toast(getString(R.string.toast_auto_off));
+                    }
+                });
+
+        boolean schedOn = store.isScheduleEnabled();
+        int offMin = store.getScheduleOffMin();
+        int onMin = store.getScheduleOnMin();
+        String schedSub = NfcScheduler.formatMin(offMin) + " → " + NfcScheduler.formatMin(onMin);
+        if (schedOn) {
+            int[] nx = NfcScheduler.nextTransition(NfcScheduler.currentMinuteOfDay(), offMin, onMin);
+            if (nx[1] > 0) {
+                schedSub = nx[0] == 1
+                        ? getString(R.string.set_sched_next_on, NfcScheduler.formatMin(onMin))
+                        : getString(R.string.set_sched_next_off, NfcScheduler.formatMin(offMin));
+            }
+        }
+        addSwitchRow(g3, R.drawable.ic_restore, getString(R.string.set_sched_enable),
+                schedSub, schedOn, true, (sw, subTv, checked) -> {
+                    if (checked) {
+                        if (offMin == onMin) {
+                            toast(getString(R.string.toast_sched_same));
+                            sw.setChecked(false);
+                            return;
+                        }
+                        if (!backend.hasWriteSecureSettings()) {
+                            toast(getString(R.string.toast_need_nfc_perm));
+                            sw.setChecked(false);
+                            return;
+                        }
+                        store.setScheduleEnabled(true);
+                        NfcScheduler.reschedule(this, true);
+                        int[] nx = NfcScheduler.nextTransition(NfcScheduler.currentMinuteOfDay(), offMin, onMin);
+                        subTv.setText(nx[0] == 1
+                                ? getString(R.string.set_sched_next_on, NfcScheduler.formatMin(onMin))
+                                : getString(R.string.set_sched_next_off, NfcScheduler.formatMin(offMin)));
+                        toast(getString(R.string.toast_sched_on));
+                    } else {
+                        store.setScheduleEnabled(false);
+                        NfcScheduler.cancel(this);
+                        subTv.setText(NfcScheduler.formatMin(offMin) + " → " + NfcScheduler.formatMin(onMin));
+                        toast(getString(R.string.toast_sched_off));
+                    }
+                });
+
+        addSwitchRow(g3, R.drawable.ic_nfc, getString(R.string.set_auto_scan),
+                getString(R.string.set_auto_scan_sub),
+                store.isAutoScanOnLaunch(), false, (sw, subTv, checked) -> store.setAutoScanOnLaunch(checked));
+
+        addSectionHeader(getString(R.string.settings_manage));
+        LinearLayout menu = createGroupCard();
+        addPermissionSummary(menu);
+        addNavRow(menu, R.drawable.ic_tile, getString(R.string.set_sec_quick), null,
+                null, 0, 0, true, () -> openScreen(R.string.set_sec_quick));
+        addNavRow(menu, R.drawable.ic_code, getString(R.string.set_sec_tools), null,
+                null, 0, 0, true, () -> openScreen(R.string.set_sec_tools));
+        addNavRow(menu, R.drawable.ic_info, getString(R.string.set_sec_about), null,
+                version(), t.surfaceHigh, t.onSurface, false, () -> openScreen(R.string.set_sec_about));
+
+        addSectionHeader(getString(R.string.settings_preferences));
+        LinearLayout gSched = createGroupCard();
+        addNavRow(gSched, R.drawable.ic_stop, getString(R.string.set_sched_off_time),
+                null,
+                NfcScheduler.formatMin(offMin), t.surfaceHigh, t.onSurface, true,
+                () -> pickScheduleTime(false));
+
+        addNavRow(gSched, R.drawable.ic_play, getString(R.string.set_sched_on_time),
+                null,
+                NfcScheduler.formatMin(onMin), t.primaryCont, t.onPrimaryCont, true,
+                () -> pickScheduleTime(true));
+
+        addNavRow(gSched, R.drawable.ic_restore, getString(R.string.set_auto_timeout),
+                null,
+                getString(R.string.seconds_fmt, store.getAutoRevertSeconds()),
+                t.primaryCont, t.onPrimaryCont, true, this::pickTimeout);
+
+        addSwitchRow(gSched, R.drawable.ic_vibrate, getString(R.string.set_auto_haptic),
+                getString(R.string.set_auto_haptic_sub),
+                store.isAutoHaptic(), true, (sw, subTv, checked) -> store.setAutoHaptic(checked));
+
+        addSwitchRow(gSched, R.drawable.ic_eye_off, getString(R.string.set_hide_uid),
+                getString(R.string.set_hide_uid_sub),
+                store.isUidHidden(), false, (sw, subTv, checked) -> {
+                    store.setUidHidden(checked);
+                    StopReceiver.sendRefresh(this);
+                });
+
+    }
+
+    private void addPermissionSummary(LinearLayout menu) {
+        AccessBackend.TagLaunchState launch = backend.checkTagLaunchState();
+        boolean write = backend.hasWriteSecureSettings();
+        boolean exact = NfcScheduler.canScheduleExactAlarms(this);
+        boolean notifications = notificationsAllowed();
+        boolean complete = write && exact && notifications && launch != AccessBackend.TagLaunchState.DENIED;
+        AccessBackend.Capability cap = backend.checkCapability();
+        java.util.ArrayList<String> features = new java.util.ArrayList<>();
+        if (cap == AccessBackend.Capability.NO_NFC) features.add(getString(R.string.set_sec_tools));
+        else {
+            features.add(getString(cap == AccessBackend.Capability.NFC_OFF ? R.string.hero_nfc_off_title : R.string.feature_scan));
+            if (cap == AccessBackend.Capability.READY) features.add(getString(R.string.set_auto_toggle));
+            if (write) features.add(getString(exact ? R.string.feature_exact : R.string.set_sec_schedule));
+            if (cap != AccessBackend.Capability.NFC_OFF && launch == AccessBackend.TagLaunchState.ALLOWED)
+                features.add(getString(R.string.set_launch_nfc));
+        }
+        addNavRow(menu, R.drawable.ic_shield, getString(R.string.permissions_title),
+                String.join(" · ", features), getString(complete ? R.string.permissions_ok : R.string.permissions_partial),
+                complete ? t.okCont : t.warnCont, complete ? t.onOkCont : t.onWarnCont, true,
+                () -> openScreen(R.string.permissions_title));
+    }
+
+    private void renderPermissions() {
         LinearLayout g1 = createGroupCard();
 
         AccessBackend.TagLaunchState launchState = backend.checkTagLaunchState();
@@ -212,8 +386,7 @@ public class SettingsActivity extends Activity {
                     }
                 });
 
-        boolean notifOk = Build.VERSION.SDK_INT < 33
-                || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+        boolean notifOk = notificationsAllowed();
         addNavRow(g1, R.drawable.ic_bell, getString(R.string.set_notif),
                 getString(R.string.set_notif_sub),
                 getString(notifOk ? R.string.badge_on : R.string.badge_off),
@@ -224,11 +397,20 @@ public class SettingsActivity extends Activity {
 
         addNavRow(g1, R.drawable.ic_settings, getString(R.string.set_sys_nfc),
                 getString(R.string.set_sys_nfc_sub),
-                null, 0, 0, false,
+                null, 0, 0, true,
                 () -> NfcPages.open(this));
 
-        // 2. Quick Access
-        addSectionHeader(getString(R.string.set_sec_quick));
+        boolean exactOk = NfcScheduler.canScheduleExactAlarms(this);
+        addNavRow(g1, R.drawable.ic_bell, getString(R.string.set_sched_alarm_perm),
+                getString(exactOk ? R.string.set_sched_alarm_ok : R.string.set_sched_alarm_no),
+                getString(exactOk ? R.string.badge_granted : R.string.badge_needed),
+                exactOk ? t.okCont : t.warnCont,
+                exactOk ? t.onOkCont : t.onWarnCont,
+                false, () -> NfcScheduler.openExactAlarmSettings(this));
+
+    }
+
+    private void renderQuick() {
         LinearLayout g2 = createGroupCard();
 
         boolean walletHeld = isWalletRoleHeld();
@@ -243,155 +425,22 @@ public class SettingsActivity extends Activity {
                 getString(R.string.set_qs_tile_sub),
                 null, 0, 0, false, this::addQsTile);
 
-        // 3. Passive RF Auto-Wake (FIXED: single-tap responsive state!)
-        addSectionHeader(getString(R.string.set_sec_auto));
-        LinearLayout g3 = createGroupCard();
-        boolean desiredOn = store.isAutoEnabled();
-        AccessIdentity autoCard = store.findById(store.getAutoCardId());
+    }
 
-        String autoSub = autoCard != null
-                ? getString(R.string.set_auto_sub_card, autoCard.name)
-                : getString(R.string.set_auto_sub_empty);
-        if (desiredOn && FieldMonitorSvc.starting && !FieldMonitorSvc.running) {
-            autoSub = autoSub + "  ·  " + getString(R.string.badge_starting);
-        }
-
-        addSwitchRow(g3, R.drawable.ic_bolt, getString(R.string.set_auto_toggle),
-                autoSub, desiredOn, true, (sw, subTv, checked) -> {
-                    if (checked) {
-                        if (autoCard == null) {
-                            List<AccessIdentity> all = store.list();
-                            if (all.isEmpty()) {
-                                toast(getString(R.string.toast_need_card));
-                                sw.setChecked(false);
-                                return;
-                            }
-                            store.setAutoCardId(all.get(0).id);
-                        }
-                        if (backend.checkCapability() != AccessBackend.Capability.READY) {
-                            toast(getString(R.string.toast_need_nfc_perm));
-                            sw.setChecked(false);
-                            return;
-                        }
-                        store.setAutoEnabled(true);
-                        FieldMonitorSvc.start(this);
-                        AccessIdentity cur = store.findById(store.getAutoCardId());
-                        if (cur != null) {
-                            subTv.setText(getString(R.string.set_auto_sub_card, cur.name)
-                                    + "  ·  " + getString(R.string.badge_starting));
-                        }
-                        toast(getString(R.string.toast_auto_on));
-                    } else {
-                        store.setAutoEnabled(false);
-                        FieldMonitorSvc.stop(this);
-                        AccessIdentity cur = store.findById(store.getAutoCardId());
-                        subTv.setText(cur != null
-                                ? getString(R.string.set_auto_sub_card, cur.name)
-                                : getString(R.string.set_auto_sub_empty));
-                        toast(getString(R.string.toast_auto_off));
-                    }
-                });
-
-        addNavRow(g3, R.drawable.ic_restore, getString(R.string.set_auto_timeout),
-                getString(R.string.set_auto_timeout_sub),
-                getString(R.string.seconds_fmt, store.getAutoRevertSeconds()),
-                t.primaryCont, t.onPrimaryCont, true, this::pickTimeout);
-
-        addSwitchRow(g3, R.drawable.ic_vibrate, getString(R.string.set_auto_haptic),
-                getString(R.string.set_auto_haptic_sub),
-                store.isAutoHaptic(), false, (sw, subTv, checked) -> store.setAutoHaptic(checked));
-
-        // 3b. NFC Auto On/Off Schedule
-        addSectionHeader(getString(R.string.set_sec_schedule));
-        LinearLayout gSched = createGroupCard();
-        boolean schedOn = store.isScheduleEnabled();
-        int offMin = store.getScheduleOffMin();
-        int onMin = store.getScheduleOnMin();
-        String schedSub = getString(R.string.set_sched_sub_off);
-        if (schedOn) {
-            int[] nx = NfcScheduler.nextTransition(NfcScheduler.currentMinuteOfDay(), offMin, onMin);
-            if (nx[1] > 0) {
-                schedSub = nx[0] == 1
-                        ? getString(R.string.set_sched_next_on, NfcScheduler.formatMin(onMin))
-                        : getString(R.string.set_sched_next_off, NfcScheduler.formatMin(offMin));
-            }
-        }
-        addSwitchRow(gSched, R.drawable.ic_restore, getString(R.string.set_sched_enable),
-                schedSub, schedOn, true, (sw, subTv, checked) -> {
-                    if (checked) {
-                        if (offMin == onMin) {
-                            toast(getString(R.string.toast_sched_same));
-                            sw.setChecked(false);
-                            return;
-                        }
-                        if (!backend.hasWriteSecureSettings()) {
-                            toast(getString(R.string.toast_need_nfc_perm));
-                            sw.setChecked(false);
-                            return;
-                        }
-                        store.setScheduleEnabled(true);
-                        NfcScheduler.reschedule(this, true);
-                        int[] nx = NfcScheduler.nextTransition(NfcScheduler.currentMinuteOfDay(), offMin, onMin);
-                        subTv.setText(nx[0] == 1
-                                ? getString(R.string.set_sched_next_on, NfcScheduler.formatMin(onMin))
-                                : getString(R.string.set_sched_next_off, NfcScheduler.formatMin(offMin)));
-                        toast(getString(R.string.toast_sched_on));
-                    } else {
-                        store.setScheduleEnabled(false);
-                        NfcScheduler.cancel(this);
-                        subTv.setText(getString(R.string.set_sched_sub_off));
-                        toast(getString(R.string.toast_sched_off));
-                    }
-                });
-
-        addNavRow(gSched, R.drawable.ic_stop, getString(R.string.set_sched_off_time),
-                getString(R.string.set_sched_time_sub),
-                NfcScheduler.formatMin(offMin), t.surfaceHigh, t.onSurface, true,
-                () -> pickScheduleTime(false));
-
-        addNavRow(gSched, R.drawable.ic_play, getString(R.string.set_sched_on_time),
-                getString(R.string.set_sched_time_sub),
-                NfcScheduler.formatMin(onMin), t.primaryCont, t.onPrimaryCont, true,
-                () -> pickScheduleTime(true));
-
-        boolean exactOk = NfcScheduler.canScheduleExactAlarms(this);
-        addNavRow(gSched, R.drawable.ic_bell, getString(R.string.set_sched_alarm_perm),
-                getString(exactOk ? R.string.set_sched_alarm_ok : R.string.set_sched_alarm_no),
-                getString(exactOk ? R.string.badge_granted : R.string.badge_needed),
-                exactOk ? t.okCont : t.warnCont,
-                exactOk ? t.onOkCont : t.onWarnCont,
-                false, () -> NfcScheduler.openExactAlarmSettings(this));
-
-        // 4. Privacy & Startup
-        addSectionHeader(getString(R.string.set_sec_privacy));
-        LinearLayout g4 = createGroupCard();
-
-        addSwitchRow(g4, R.drawable.ic_eye_off, getString(R.string.set_hide_uid),
-                getString(R.string.set_hide_uid_sub),
-                store.isUidHidden(), true, (sw, subTv, checked) -> {
-                    store.setUidHidden(checked);
-                    StopReceiver.sendRefresh(this);
-                });
-
-        addSwitchRow(g4, R.drawable.ic_nfc, getString(R.string.set_auto_scan),
-                getString(R.string.set_auto_scan_sub),
-                store.isAutoScanOnLaunch(), false, (sw, subTv, checked) -> store.setAutoScanOnLaunch(checked));
-
-        // 5. Data & Sandbox Tools
-        addSectionHeader(getString(R.string.set_sec_tools));
+    private void renderTools() {
         LinearLayout g5 = createGroupCard();
 
-        addNavRow(g5, R.drawable.ic_lock, getString(R.string.set_toy_lab),
-                getString(R.string.set_toy_lab_sub),
-                "Rust", t.tertiaryCont, t.onTertiaryCont, true,
-                () -> startActivity(new Intent(this, ToyLabActivity.class)));
+        addNavRow(g5, R.drawable.ic_lock, getString(R.string.set_diy_toolbox_lab),
+                getString(R.string.set_diy_toolbox_lab_sub),
+                null, 0, 0, true,
+                () -> startActivity(new Intent(this, DiyToolboxActivity.class)));
 
         addNavRow(g5, R.drawable.ic_upload, getString(R.string.set_export),
                 getString(R.string.set_export_sub),
                 null, 0, 0, true, () -> {
                     String json = store.exportJson();
                     copy("LuminTap Backup JSON", json);
-                    new AlertDialog.Builder(this)
+                    Theme.dialog(this)
                             .setTitle(getString(R.string.toast_export_title))
                             .setMessage(getString(R.string.toast_export_msg, store.list().size()))
                             .setPositiveButton(getString(R.string.btn_ok), null)
@@ -414,20 +463,18 @@ public class SettingsActivity extends Activity {
                     runOnUiThread(() -> toast(res.message));
                 }, "LuminTapRestore").start());
 
-        // 6. About
-        addSectionHeader(getString(R.string.set_sec_about));
+    }
+
+    private void renderAbout() {
         LinearLayout g6 = createGroupCard();
         boolean nativeOk = NativeCore.isLoaded();
         String coreDesc = nativeOk
                 ? ("liblumintap_core.so v" + NativeCore.safeVersion() + " · " + (NativeCore.safeSelfTest() ? "OK" : "ERR"))
                 : "Java fallback mode";
-        String appVer = "1.3.2";
-        try {
-            appVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (Throwable ignored) {}
+        String appVer = version();
         addInfoRow(g6, R.drawable.ic_info, "LuminTap " + appVer, coreDesc, true);
         addInfoRow(g6, R.drawable.ic_shield, getString(R.string.set_about_api),
-                backend.apiFlavorLabel() + " (arity=" + backend.getEmulateArity() + ")  ·  "
+                backend.apiFlavorLabel() +  " · "
                         + Build.DEVICE + " (Android " + Build.VERSION.RELEASE + ")", true);
         addNavRow(g6, R.drawable.ic_copy, getString(R.string.set_compat_report),
                 getString(R.string.set_compat_report_sub),
@@ -435,8 +482,114 @@ public class SettingsActivity extends Activity {
                     copy("LuminTap Compatibility Report", backend.buildCompatibilityReport());
                     toast(getString(R.string.toast_compat_copied));
                 });
+        final String installed = appVer;
+        addNavRow(g6, R.drawable.ic_restore, getString(R.string.update_check), getString(R.string.update_network_hint),
+                null, 0, 0, true, () -> checkUpdate(installed));
+        addNavRow(g6, R.drawable.ic_download, getString(R.string.release_page), "GitHub Releases",
+                null, 0, 0, true, () -> openProject("releases"));
+        addNavRow(g6, R.drawable.ic_code, getString(R.string.issue_page), "GitHub Issues",
+                null, 0, 0, true, () -> openProject("issues"));
         addInfoRow(g6, R.drawable.ic_code, getString(R.string.set_about_license),
                 getString(R.string.set_about_license_sub), false);
+    }
+
+    private boolean checkingUpdate;
+
+    private void checkUpdate(String installed) {
+        if (checkingUpdate) return;
+        checkingUpdate = true;
+        toast(getString(R.string.update_wait));
+        new Thread(() -> {
+            String tag = null;
+            String problem = "";
+            java.net.HttpURLConnection http = null;
+            try {
+                http = (java.net.HttpURLConnection) new java.net.URL(
+                        "https://api.github.com/repos/TitaniumX9000/LuminTap/releases/latest").openConnection();
+                http.setRequestProperty("User-Agent", "LuminTap/" + installed);
+                http.setRequestProperty("Accept", "application/vnd.github+json");
+                http.setConnectTimeout(8000);
+                http.setReadTimeout(8000);
+                int status = http.getResponseCode();
+                problem = "API · HTTP " + status;
+                if (status == 200) {
+                    try (android.util.JsonReader reader = new android.util.JsonReader(
+                            new java.io.InputStreamReader(http.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+                        reader.beginObject();
+                        while (reader.hasNext()) {
+                            if ("tag_name".equals(reader.nextName())) {
+                                String candidate = reader.nextString();
+                                ReleaseVersion.compareVersions(candidate, installed);
+                                tag = candidate;
+                                break;
+                            }
+                            reader.skipValue();
+                        }
+                    }
+                }
+            } catch (Exception failure) {
+                problem = "API · " + failure.getClass().getSimpleName();
+                tag = null;
+            } finally {
+                if (http != null) http.disconnect();
+            }
+            if (tag == null) {
+                // GitHub's public release redirect also works when the API is rate limited.
+                java.net.HttpURLConnection redirect = null;
+                try {
+                    String base = "https://github.com/TitaniumX9000/LuminTap/releases/";
+                    redirect = (java.net.HttpURLConnection) new java.net.URL(base + "latest").openConnection();
+                    redirect.setInstanceFollowRedirects(false);
+                    redirect.setConnectTimeout(8000);
+                    redirect.setReadTimeout(8000);
+                    int code = redirect.getResponseCode();
+                    problem += "\nGitHub · HTTP " + code;
+                    String location = redirect.getHeaderField("Location");
+                    if (code >= 300 && code < 400 && location != null && location.startsWith(base + "tag/")) {
+                        String candidate = location.substring((base + "tag/").length());
+                        ReleaseVersion.compareVersions(candidate, installed);
+                        tag = candidate;
+                    }
+                } catch (Exception failure) {
+                    problem += "\nGitHub · " + failure.getClass().getSimpleName();
+                    tag = null;
+                } finally {
+                    if (redirect != null) redirect.disconnect();
+                }
+            }
+            String latest = tag;
+            String diagnostic = problem;
+            runOnUiThread(() -> {
+                checkingUpdate = false;
+                if (isFinishing() || isDestroyed()) return;
+                int title = latest == null ? R.string.update_failed :
+                        ReleaseVersion.compareVersions(latest, installed) > 0 ? R.string.update_found : R.string.update_current;
+                AlertDialog.Builder result = Theme.dialog(this).setTitle(title)
+                        .setMessage(latest == null ? getString(diagnostic.contains("UnknownHostException")
+                                ? R.string.update_dns : R.string.update_retry) :
+                                getString(R.string.update_versions, installed, latest))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.release_page, (d, w) -> openProject(
+                                latest == null ? "releases" : "releases/tag/" + latest.trim()));
+                if (latest == null) result.setNeutralButton(R.string.btn_go_settings, (d, w) -> {
+                    Intent details = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:" + getPackageName()));
+                    try { startActivity(details); }
+                    catch (android.content.ActivityNotFoundException e) { toast(getString(R.string.toast_no_settings_page)); }
+                });
+                result.show();
+            });
+        }, "GitHubRelease").start();
+    }
+
+    private void openProject(String page) {
+        String url = "https://github.com/TitaniumX9000/LuminTap/" + page;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (android.content.ActivityNotFoundException | SecurityException e) {
+            copy("GitHub", url);
+            toast(getString(R.string.link_copied));
+        }
     }
 
     private void addSectionHeader(String title) {
@@ -448,8 +601,7 @@ public class SettingsActivity extends Activity {
     private LinearLayout createGroupCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(Theme.roundedStroke(this, t.surfaceLow, Theme.withAlpha(t.outlineVar, 100), 0.7f, 22));
-        card.setElevation(Theme.dp(this, 0.5f));
+        card.setBackground(Theme.rounded(this, t.surfaceLow, 24));
         content.addView(card, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return card;
@@ -485,7 +637,7 @@ public class SettingsActivity extends Activity {
         col.addView(Theme.text(this, title, 15.5f, t.onSurface, true));
         TextView st = Theme.text(this, sub, 12, t.onSurfaceVar, false);
         st.setPadding(0, Theme.dp(this, 2), 0, 0);
-        col.addView(st);
+        if (sub != null && !sub.isEmpty()) col.addView(st);
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         if (badge != null) {
@@ -597,7 +749,7 @@ public class SettingsActivity extends Activity {
             getString(R.string.seconds_fmt, 60)
         };
         int[] values = {10, 15, 30, 60};
-        new AlertDialog.Builder(this)
+        Theme.dialog(this)
                 .setTitle(getString(R.string.set_auto_timeout))
                 .setItems(labels, (d, which) -> {
                     store.setAutoRevertSeconds(values[which]);
@@ -615,7 +767,7 @@ public class SettingsActivity extends Activity {
         input.setTextSize(13);
         input.setTypeface(Theme.mono());
         input.setPadding(Theme.dp(this, 18), Theme.dp(this, 14), Theme.dp(this, 18), Theme.dp(this, 14));
-        new AlertDialog.Builder(this)
+        Theme.dialog(this)
                 .setTitle(getString(R.string.toast_import_title))
                 .setView(input)
                 .setPositiveButton(getString(R.string.btn_save), (d, w) -> {
@@ -636,7 +788,7 @@ public class SettingsActivity extends Activity {
         input.setText(store.getNdefText());
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setPadding(Theme.dp(this, 18), Theme.dp(this, 14), Theme.dp(this, 18), Theme.dp(this, 14));
-        new AlertDialog.Builder(this)
+        Theme.dialog(this)
                 .setTitle(getString(R.string.set_type4))
                 .setMessage(getString(R.string.toast_type4_msg))
                 .setView(input)

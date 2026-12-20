@@ -97,6 +97,29 @@ final class Theme {
         return ICON_RES[Math.abs(iconId) % ICON_RES.length];
     }
 
+    static android.app.AlertDialog.Builder dialog(Context ctx) {
+        Theme t = of(ctx);
+        return new android.app.AlertDialog.Builder(ctx, t.dark
+                ? android.R.style.Theme_Material_Dialog_Alert
+                : android.R.style.Theme_Material_Light_Dialog_Alert) {
+            @Override public android.app.AlertDialog create() {
+                android.app.AlertDialog dialog = super.create();
+                dialog.setOnShowListener(d -> {
+                    dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(
+                            Theme.rounded(ctx, t.surfaceHigh, 28), Theme.dp(ctx, 16)));
+                    for (int id : new int[]{-1, -2, -3}) {
+                        android.widget.Button button = dialog.getButton(id);
+                        if (button == null) continue;
+                        button.setAllCaps(false);
+                        button.setTextColor(t.primary);
+                        button.setBackground(Theme.rippleRounded(ctx, 0, Theme.withAlpha(t.primary, 32), 24));
+                    }
+                });
+                return dialog;
+            }
+        };
+    }
+
     static String iconName(Context ctx, int iconId) {
         return ctx.getString(ICON_NAME_RES[Math.abs(iconId) % ICON_NAME_RES.length]);
     }
@@ -253,6 +276,31 @@ final class Theme {
         v.setTextColor(color);
         v.setTypeface(font(medium));
         return v;
+    }
+
+    static android.widget.Spinner dropdown(Context ctx, String[] labels) {
+        Theme t = of(ctx);
+        android.widget.Spinner spinner = new android.widget.Spinner(ctx, android.widget.Spinner.MODE_DROPDOWN);
+        spinner.setBackground(rippleRounded(ctx, t.surface, withAlpha(t.primary, 32), 16));
+        spinner.setPopupBackgroundDrawable(rounded(ctx, t.surfaceHigh, 18));
+        spinner.setAdapter(new android.widget.ArrayAdapter<String>(ctx, android.R.layout.simple_spinner_item, labels) {
+            private TextView item(int i, boolean menu) {
+                boolean selected = menu && i == spinner.getSelectedItemPosition();
+                TextView label = Theme.text(ctx, labels[i], 14, selected ? t.onPrimaryCont : t.onSurface, selected);
+                label.setGravity(Gravity.CENTER_VERTICAL);
+                label.setMinHeight(dp(ctx, 50));
+                label.setPadding(dp(ctx, 14), dp(ctx, 8), dp(ctx, 14), dp(ctx, 8));
+                if (!menu) {
+                    android.graphics.drawable.Drawable arrow = ctx.getDrawable(android.R.drawable.arrow_down_float).mutate();
+                    arrow.setTint(t.primary);
+                    label.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, arrow, null);
+                } else if (selected) label.setBackground(rounded(ctx, t.primaryCont, 14));
+                return label;
+            }
+            @Override public View getView(int i, View v, ViewGroup p) { return item(i, false); }
+            @Override public View getDropDownView(int i, View v, ViewGroup p) { return item(i, true); }
+        });
+        return spinner;
     }
 
     static LinearLayout pillButton(Context ctx, String label, int iconRes, int bg, int fg, int ripple, Runnable onClick) {

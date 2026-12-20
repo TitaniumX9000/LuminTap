@@ -1,0 +1,38 @@
+package net.stellafield.lumintap;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+public class ToolboxFilesTest {
+    static byte[] read(String value) throws IOException {
+        return ToolboxFiles.read(new ByteArrayInputStream(value.getBytes(StandardCharsets.UTF_8)), false);
+    }
+    public static void main(String[] args) throws IOException {
+        byte[] bytes = new byte[1024];
+        for (int i = 0; i < bytes.length; i++) bytes[i] = (byte)i;
+        String hex = ToolboxProtocols.hex(bytes);
+        for (int i = 0; i < 16; i++) {
+            String raw = ToolboxFiles.PREFIX + hex.substring(i * 128, i * 128 + 128);
+            if (!ToolboxFiles.fromText(raw, ToolboxFiles.display(raw)).equals(raw)) throw new AssertionError();
+        }
+        String prior = ToolboxFiles.PREFIX + hex.substring(0, 128);
+        String edited = ToolboxFiles.fromText(prior, "你好😀");
+        if (!ToolboxFiles.display(edited).equals("你好😀") || !edited.endsWith(hex.substring(96, 128)))
+            throw new AssertionError();
+        StringBuilder mct = new StringBuilder();
+        for (int i = 0; i < 64; i++) {
+            if (i % 4 == 0) mct.append("+Sector ").append(i / 4).append('\n');
+            mct.append(hex, i * 32, i * 32 + 32).append('\n');
+        }
+        for (byte[] actual : new byte[][]{read(mct.toString()), read("\uFEFF" + hex),
+                ToolboxFiles.read(new ByteArrayInputStream(bytes), true)})
+            if (!Arrays.equals(actual, bytes)) throw new AssertionError();
+        for (String invalid : new String[]{hex.substring(1), mct.toString().replace("+Sector 9", "+Sector 8")}) {
+            try { read(invalid); throw new AssertionError(); } catch (IOException expected) {}
+        }
+        if (ReleaseVersion.compareVersions("v1.10.0", "1.9.9") <= 0 ||
+            ReleaseVersion.compareVersions("1.4", "v1.4.0") != 0) throw new AssertionError();
+        System.out.println("Import and version checks passed");
+    }
+}

@@ -6,7 +6,6 @@ import java.util.Locale;
 /**
  * Immutable NFC-A public identity (UID / ATQA / SAK) with visual metadata.
  * Delegates validation, formatting, and chip classification to `NativeCore` (Rust).
- * Never stores or copies encrypted MIFARE Classic sectors or keys.
  */
 final class AccessIdentity {
     final String id;

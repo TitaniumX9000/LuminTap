@@ -3,6 +3,7 @@ package net.stellafield.lumintap;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,10 +25,11 @@ final class CardStore {
     private static final String KEY_AUTO_SCAN_ON_LAUNCH = "auto_scan_on_launch";
     private static final String KEY_LAUNCH_NFC_PROMPTED = "launch_nfc_prompted";
     private static final String KEY_NDEF_TEXT = "ndef_text";
-    private static final String KEY_TOY_KEY = "toy_key";
-    private static final String KEY_TOY_SECTOR = "toy_sector";
-    private static final String KEY_TOY_PAYLOAD = "toy_payload";
-    private static final String KEY_TOY_READER_KEY = "toy_reader_key";
+    private static final String KEY_DIY_TOOLBOX_CONFIG = "diy_toolbox_config";
+    private static final String KEY_DIY_TOOLBOX_READER_KEY = "diy_toolbox_reader_key";
+    private static final String DIY_TOOLBOX_PROFILE_PREFIX = "diy_toolbox_profile_";
+    private static final int DIY_TOOLBOX_SECTOR_COUNT = DiyToolboxProfile.SECTOR_COUNT;
+    private static final String DEFAULT_DIY_TOOLBOX_KEY = "lumintap-demo-key";
     private static final String KEY_SCHED_ENABLED = "sched_enabled";
     private static final String KEY_SCHED_OFF_MIN = "sched_off_min";
     private static final String KEY_SCHED_ON_MIN = "sched_on_min";
@@ -135,40 +137,119 @@ final class CardStore {
             setAutoCardId("");
         }
         if (id != null) {
-            prefs.edit().remove("toy_profile_" + id).apply();
+            prefs.edit().remove(DIY_TOOLBOX_PROFILE_PREFIX + id).apply();
         }
         persist(all);
     }
 
-    static final class ToyProfile {
-        final String key;
-        final int sector;
-        final String payload;
+    static final class DiyToolboxProfile {
+        static final int SECTOR_COUNT = 16;
+        final boolean perSectorKeys;
+        final int selectedSector;
+        final String sharedKey;
+        final String[] sectorKeys;
+        final String[] payloads;
 
-        ToyProfile(String key, int sector, String payload) {
-            this.key = key == null || key.isEmpty() ? "lumintap-demo-key" : key;
-            this.sector = Math.max(0, Math.min(15, sector));
-            this.payload = payload == null ? "" : payload;
+        DiyToolboxProfile(
+                boolean perSectorKeys,
+                int selectedSector,
+                String sharedKey,
+                String[] sectorKeys,
+                String[] payloads) {
+            this.perSectorKeys = perSectorKeys;
+            this.selectedSector = Math.max(0, Math.min(DIY_TOOLBOX_SECTOR_COUNT - 1, selectedSector));
+            this.sharedKey = sharedKey == null ? DEFAULT_DIY_TOOLBOX_KEY : sharedKey;
+            this.sectorKeys = normalizeValues(sectorKeys, this.sharedKey);
+            this.payloads = normalizeValues(payloads, "");
+        }
+
+        String[] effectiveSectorKeys() {
+            if (perSectorKeys) return sectorKeys.clone();
+            String[] keys = new String[SECTOR_COUNT];
+            Arrays.fill(keys, sharedKey);
+            return keys;
+        }
+
+        static DiyToolboxProfile defaults() {
+            String[] keys = new String[DIY_TOOLBOX_SECTOR_COUNT];
+            Arrays.fill(keys, DEFAULT_DIY_TOOLBOX_KEY);
+            String[] payloads = new String[DIY_TOOLBOX_SECTOR_COUNT];
+            Arrays.fill(payloads, "");
+            payloads[1] = "Hello Encrypted Card!";
+            return new DiyToolboxProfile(false, 1, DEFAULT_DIY_TOOLBOX_KEY, keys, payloads);
+        }
+
+        private static String[] normalizeValues(String[] values, String fallback) {
+            String[] normalized = new String[DIY_TOOLBOX_SECTOR_COUNT];
+            for (int i = 0; i < normalized.length; i++) {
+                normalized[i] = values != null && i < values.length && values[i] != null ? values[i] : fallback;
+            }
+            return normalized;
         }
     }
 
-    void setToyProfile(String cardId, String key, int sector, String payload) {
-        if (cardId == null || cardId.isEmpty()) return;
-        String encoded = escape(key) + SEP + Math.max(0, Math.min(15, sector)) + SEP + escape(payload);
-        prefs.edit().putString("toy_profile_" + cardId, encoded).apply();
+    void setDiyToolboxProfile(String cardId, DiyToolboxProfile profile) {
+        if (cardId == null || cardId.isEmpty() || profile == null) return;
+        prefs.edit().putString(DIY_TOOLBOX_PROFILE_PREFIX + cardId, encodeDiyToolboxProfile(profile)).apply();
     }
 
-    ToyProfile getToyProfile(String cardId) {
+    DiyToolboxProfile getDiyToolboxProfile(String cardId) {
         if (cardId == null || cardId.isEmpty()) return null;
-        String raw = prefs.getString("toy_profile_" + cardId, null);
+        String raw = prefs.getString(DIY_TOOLBOX_PROFILE_PREFIX + cardId, null);
         if (raw == null || raw.isEmpty()) return null;
         String[] p = raw.split(SEP, -1);
-        if (p.length < 3) return null;
-        return new ToyProfile(unescape(p[0]), parseIntSafe(p[1], 1), unescape(p[2]));
+        if (p.length != 3 + DIY_TOOLBOX_SECTOR_COUNT * 2) return null;
+        String[] keys = new String[DIY_TOOLBOX_SECTOR_COUNT];
+        String[] payloads = new String[DIY_TOOLBOX_SECTOR_COUNT];
+        for (int i = 0; i < DIY_TOOLBOX_SECTOR_COUNT; i++) {
+            keys[i] = unescape(p[3 + i * 2]);
+            payloads[i] = unescape(p[4 + i * 2]);
+        }
+        return new DiyToolboxProfile(
+                "1".equals(p[0]), parseIntSafe(p[1], 1), unescape(p[2]), keys, payloads);
     }
 
-    boolean hasToyProfile(String cardId) {
-        return cardId != null && !cardId.isEmpty() && prefs.contains("toy_profile_" + cardId);
+    DiyToolboxProfile getDiyToolboxConfig() {
+        String raw = prefs.getString(KEY_DIY_TOOLBOX_CONFIG, null);
+        if (raw == null || raw.isEmpty()) return DiyToolboxProfile.defaults();
+        DiyToolboxProfile config = decodeDiyToolboxProfile(raw);
+        if (config == null) throw new IllegalStateException("Stored DIY Toolbox configuration is invalid");
+        return config;
+    }
+
+    void setDiyToolboxConfig(DiyToolboxProfile profile) {
+        if (profile != null) {
+            prefs.edit().putString(KEY_DIY_TOOLBOX_CONFIG, encodeDiyToolboxProfile(profile)).apply();
+        }
+    }
+
+    private static String encodeDiyToolboxProfile(DiyToolboxProfile profile) {
+        StringBuilder encoded = new StringBuilder();
+        encoded.append(profile.perSectorKeys ? "1" : "0").append(SEP)
+                .append(profile.selectedSector).append(SEP)
+                .append(escape(profile.sharedKey));
+        for (int i = 0; i < DIY_TOOLBOX_SECTOR_COUNT; i++) {
+            encoded.append(SEP).append(escape(profile.sectorKeys[i]))
+                    .append(SEP).append(escape(profile.payloads[i]));
+        }
+        return encoded.toString();
+    }
+
+    private static DiyToolboxProfile decodeDiyToolboxProfile(String raw) {
+        String[] p = raw.split(SEP, -1);
+        if (p.length != 3 + DIY_TOOLBOX_SECTOR_COUNT * 2) return null;
+        String[] keys = new String[DIY_TOOLBOX_SECTOR_COUNT];
+        String[] payloads = new String[DIY_TOOLBOX_SECTOR_COUNT];
+        for (int i = 0; i < DIY_TOOLBOX_SECTOR_COUNT; i++) {
+            keys[i] = unescape(p[3 + i * 2]);
+            payloads[i] = unescape(p[4 + i * 2]);
+        }
+        return new DiyToolboxProfile(
+                "1".equals(p[0]), parseIntSafe(p[1], 1), unescape(p[2]), keys, payloads);
+    }
+
+    boolean hasDiyToolboxProfile(String cardId) {
+        return cardId != null && !cardId.isEmpty() && prefs.contains(DIY_TOOLBOX_PROFILE_PREFIX + cardId);
     }
 
     // Settings & state
@@ -206,18 +287,9 @@ final class CardStore {
         prefs.edit().putString(KEY_NDEF_TEXT, clean).apply();
     }
 
-    // Toy Encrypted Card Sandbox config
-    String getToyKey() { return prefs.getString(KEY_TOY_KEY, "lumintap-demo-key"); }
-    void setToyKey(String key) { prefs.edit().putString(KEY_TOY_KEY, key == null || key.isEmpty() ? "lumintap-demo-key" : key).apply(); }
-
-    int getToySector() { return prefs.getInt(KEY_TOY_SECTOR, 1) & 0x0F; }
-    void setToySector(int sector) { prefs.edit().putInt(KEY_TOY_SECTOR, Math.max(0, Math.min(15, sector))).apply(); }
-
-    String getToyPayload() { return prefs.getString(KEY_TOY_PAYLOAD, "Hello Encrypted Card!"); }
-    void setToyPayload(String payload) { prefs.edit().putString(KEY_TOY_PAYLOAD, payload == null ? "" : payload).apply(); }
-
-    String getToyReaderKey() { return prefs.getString(KEY_TOY_READER_KEY, "lumintap-demo-key"); }
-    void setToyReaderKey(String key) { prefs.edit().putString(KEY_TOY_READER_KEY, key == null ? "" : key).apply(); }
+    // DIY Toolbox encrypted card configuration.
+    String getDiyToolboxReaderKey() { return prefs.getString(KEY_DIY_TOOLBOX_READER_KEY, "lumintap-demo-key"); }
+    void setDiyToolboxReaderKey(String key) { prefs.edit().putString(KEY_DIY_TOOLBOX_READER_KEY, key == null ? "" : key).apply(); }
 
     // NFC Auto Schedule (defaults: off at 23:00, on at 07:00)
     boolean isScheduleEnabled() { return prefs.getBoolean(KEY_SCHED_ENABLED, false); }

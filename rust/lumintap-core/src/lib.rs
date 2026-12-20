@@ -8,7 +8,7 @@
 //! - Passive RF field wake debouncing & auto-revert policy
 //! - MD3-harmonized virtual card visual presets
 
-pub mod cipher_toy;
+pub mod diy_toolbox;
 pub mod field_policy;
 pub mod identity;
 pub mod jni_min;
@@ -24,7 +24,7 @@ pub const ENGINE_VERSION: &str = "1.2.0";
 
 static TYPE4_STATE: OnceLock<Mutex<type4::Type4Engine>> = OnceLock::new();
 static FIELD_STATE: OnceLock<Mutex<field_policy::FieldDetector>> = OnceLock::new();
-static TOY_STATE: OnceLock<Mutex<cipher_toy::ToyCardEngine>> = OnceLock::new();
+static DIY_TOOLBOX_STATE: OnceLock<Mutex<diy_toolbox::DiyToolboxCardEngine>> = OnceLock::new();
 
 fn type4_mutex() -> &'static Mutex<type4::Type4Engine> {
     TYPE4_STATE.get_or_init(|| Mutex::new(type4::Type4Engine::new()))
@@ -34,8 +34,8 @@ fn field_mutex() -> &'static Mutex<field_policy::FieldDetector> {
     FIELD_STATE.get_or_init(|| Mutex::new(field_policy::FieldDetector::new(field_policy::DEFAULT_COOLDOWN_MS)))
 }
 
-fn toy_mutex() -> &'static Mutex<cipher_toy::ToyCardEngine> {
-    TOY_STATE.get_or_init(|| Mutex::new(cipher_toy::ToyCardEngine::new()))
+fn diy_toolbox_mutex() -> &'static Mutex<diy_toolbox::DiyToolboxCardEngine> {
+    DIY_TOOLBOX_STATE.get_or_init(|| Mutex::new(diy_toolbox::DiyToolboxCardEngine::new()))
 }
 
 // ---------------------------------------------------------------------------
@@ -74,13 +74,15 @@ pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_selfTest(
     )
     .is_ok();
 
-    let toy_ok = cipher_toy::sha256(b"abc")[0] == 0xBA
-        && cipher_toy::run_virtual_tap_trace("k", "k", 1, "hi", 42).contains("DECRYPTED: hi");
+    let keys = std::array::from_fn(|_| "k".to_string());
+    let payloads = std::array::from_fn(|_| "hi".to_string());
+    let diy_toolbox_ok = diy_toolbox::sha256(b"abc")[0] == 0xBA
+        && diy_toolbox::run_virtual_tap_trace(&keys, &payloads, "k", 1, 42).contains("DECRYPTED: hi");
 
     let sched_ok = schedule::is_in_off_window(23 * 60 + 30, 23 * 60, 7 * 60)
         && !schedule::is_in_off_window(12 * 60, 23 * 60, 7 * 60);
 
-    if id_ok && t4_ok && json_ok && toy_ok && sched_ok { 1 } else { 0 }
+    if id_ok && t4_ok && json_ok && diy_toolbox_ok && sched_ok { 1 } else { 0 }
 }
 
 /// Returns empty string when valid, or an error description when invalid.
@@ -402,33 +404,38 @@ pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_themeLabe
 }
 
 // ---------------------------------------------------------------------------
-// Toy Encrypted Card Sandbox (SHA-256 + HMAC-SHA256 + CTR) JNI Exports
+// DIY Toolbox encrypted card engine JNI exports (SHA-256 + HMAC-SHA256 + CTR)
 // ---------------------------------------------------------------------------
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyConfigure(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_diyToolboxConfigureEncoded(
     env: JEnv,
     _cls: JClass,
-    passphrase: JString,
-    sector: JInt,
-    plaintext: JString,
-) {
-    let key = jstring_to_string(env, passphrase);
-    let body = jstring_to_string(env, plaintext);
-    if let Ok(mut eng) = toy_mutex().lock() {
-        eng.configure(&key, (sector & 0x0F) as u8, &body);
+    encoded_keys: JString,
+    encoded_payloads: JString,
+) -> JBoolean {
+    let keys = jstring_to_string(env, encoded_keys);
+    let payloads = jstring_to_string(env, encoded_payloads);
+    let Some(keys) = diy_toolbox::decode_sector_values(&keys) else { return 0 };
+    let Some(payloads) = diy_toolbox::decode_sector_values(&payloads) else { return 0 };
+    match diy_toolbox_mutex().lock() {
+        Ok(mut eng) => {
+            eng.configure(&keys, &payloads);
+            1
+        }
+        Err(_) => 0,
     }
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyExchange(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_diyToolboxExchange(
     env: JEnv,
     _cls: JClass,
     apdu: JByteArray,
     seed_ms: JLong,
 ) -> JByteArray {
     let cmd = jbytes_to_vec(env, apdu);
-    let resp = match toy_mutex().lock() {
+    let resp = match diy_toolbox_mutex().lock() {
         Ok(mut eng) => eng.exchange(&cmd, seed_ms as u64),
         Err(_) => vec![0x6F, 0x00],
     };
@@ -436,52 +443,74 @@ pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyExchan
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyReset(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_diyToolboxReset(
     _env: JEnv,
     _cls: JClass,
 ) {
-    if let Ok(mut eng) = toy_mutex().lock() {
+    if let Ok(mut eng) = diy_toolbox_mutex().lock() {
         eng.reset();
     }
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyStats(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_diyToolboxStats(
     _env: JEnv,
     _cls: JClass,
 ) -> JLong {
-    match toy_mutex().lock() {
+    match diy_toolbox_mutex().lock() {
         Ok(eng) => (((eng.commands as u64) & 0xFFFF_FFFF) << 32 | ((eng.auth_ok_count as u64) & 0xFFFF_FFFF)) as JLong,
         Err(_) => 0,
     }
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyCiphertextHex(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_diyPreviewHex(
+    env: JEnv, _cls: JClass, key: JString, payload: JString, sector: JInt,
+) -> JString {
+    let key = jstring_to_string(env, key);
+    let payload = jstring_to_string(env, payload);
+    string_to_jstring(env, &diy_toolbox::preview_hex(&key, &payload, (sector & 15) as u8))
+}
+
+#[no_mangle]
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_diyToolboxCiphertextHex(
     env: JEnv,
     _cls: JClass,
+    sector: JInt,
 ) -> JString {
-    let hex = match toy_mutex().lock() {
-        Ok(eng) => identity::hex_encode(eng.ciphertext()),
+    let hex = match diy_toolbox_mutex().lock() {
+        Ok(eng) => identity::hex_encode(eng.ciphertext((sector & 0x0F) as u8)),
         Err(_) => String::new(),
     };
     string_to_jstring(env, &hex)
 }
 
 #[no_mangle]
-pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_toyVirtualTap(
+pub unsafe extern "system" fn Java_net_stellafield_lumintap_NativeCore_diyToolboxVirtualTapEncoded(
     env: JEnv,
     _cls: JClass,
-    card_key: JString,
+    encoded_keys: JString,
+    encoded_payloads: JString,
     reader_key: JString,
     sector: JInt,
-    plaintext: JString,
     seed_ms: JLong,
 ) -> JString {
-    let ck = jstring_to_string(env, card_key);
+    let encoded_keys = jstring_to_string(env, encoded_keys);
+    let encoded_payloads = jstring_to_string(env, encoded_payloads);
     let rk = jstring_to_string(env, reader_key);
-    let pt = jstring_to_string(env, plaintext);
-    let trace = cipher_toy::run_virtual_tap_trace(&ck, &rk, (sector & 0x0F) as u8, &pt, seed_ms as u64);
+    let Some(keys) = diy_toolbox::decode_sector_values(&encoded_keys) else {
+        return string_to_jstring(env, "Invalid 16-sector key configuration");
+    };
+    let Some(payloads) = diy_toolbox::decode_sector_values(&encoded_payloads) else {
+        return string_to_jstring(env, "Invalid 16-sector payload configuration");
+    };
+    let trace = diy_toolbox::run_virtual_tap_trace(
+        &keys,
+        &payloads,
+        &rk,
+        (sector & 0x0F) as u8,
+        seed_ms as u64,
+    );
     string_to_jstring(env, &trace)
 }
 
