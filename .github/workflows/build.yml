@@ -37,12 +37,14 @@ jobs:
         with:
           targets: aarch64-linux-android
 
-      - name: Install Android SDK & NDK
-        uses: android-actions/setup-android@v3
-
       - name: Install platform-35, build-tools & NDK r28c
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMGR" ]]; then
+            SDKMGR="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | sort -V | tail -n1)"
+          fi
+          yes | "$SDKMGR" --licenses > /dev/null || true
+          "$SDKMGR" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
 
       - name: Decode release keystore (if configured)
