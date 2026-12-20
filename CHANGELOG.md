@@ -1,5 +1,13 @@
 # TapLab 更新日志
 
+## 1.3.0 · 2026-12-20
+
+Android `versionCode` 15，`versionName` `1.3.0`。
+
+- **轻量 Shizuku 状态探测与入口 (`ShizukuGrant.java`)**：零第三方 AAR 依赖，通过标准 `ContentProvider` 探测 `moe.shizuku.privileged.api` 安装与运行状态，支持从「设置 → NFC 与权限」一键唤起 Shizuku。
+- **一键复制设备兼容性报告**：在「设置 → 关于 TapLab」新增「复制设备兼容性报告」，输出脱敏的机型、Android 版本、命中的 `emulateNfcTechnologyATag` 参数数量（7/6/5）与权限状态，便于社区提交新机型适配 Issue（不含任何卡号或隐私信息）。
+- **关于页显示 API 参数个数 (`arity`)**，方便跨 ROM 排查反射签名差异。
+
 ## 1.2.2 · 2026-12-20
 
 Android `versionCode` 14，`versionName` `1.2.2`。

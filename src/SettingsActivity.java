@@ -152,6 +152,27 @@ public class SettingsActivity extends Activity {
                     toast(getString(R.string.toast_adb_copied));
                 });
 
+        boolean shizukuInst = ShizukuGrant.isInstalled(this);
+        boolean shizukuRun = shizukuInst && ShizukuGrant.isRunning(this);
+        addNavRow(g1, R.drawable.ic_bolt, getString(R.string.set_shizuku),
+                getString(shizukuRun ? R.string.set_shizuku_running
+                        : (shizukuInst ? R.string.set_shizuku_stopped : R.string.set_shizuku_missing)),
+                getString(shizukuRun ? R.string.badge_running
+                        : (shizukuInst ? R.string.badge_stopped : R.string.badge_unsupported)),
+                shizukuRun ? t.okCont : t.surfaceHigh,
+                shizukuRun ? t.onOkCont : t.onSurfaceVar,
+                true, () -> {
+                    if (shizukuInst) {
+                        if (!ShizukuGrant.openShizuku(this)) {
+                            copy("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD);
+                            toast(getString(R.string.toast_adb_copied));
+                        }
+                    } else {
+                        copy("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD);
+                        toast(getString(R.string.toast_adb_copied));
+                    }
+                });
+
         boolean notifOk = Build.VERSION.SDK_INT < 33
                 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
         addNavRow(g1, R.drawable.ic_bell, getString(R.string.set_notif),
@@ -367,7 +388,14 @@ public class SettingsActivity extends Activity {
         } catch (Throwable ignored) {}
         addInfoRow(g6, R.drawable.ic_info, "TapLab " + appVer, coreDesc, true);
         addInfoRow(g6, R.drawable.ic_shield, getString(R.string.set_about_api),
-                backend.apiFlavorLabel() + "  ·  " + Build.DEVICE + " (Android " + Build.VERSION.RELEASE + ")", true);
+                backend.apiFlavorLabel() + " (arity=" + backend.getEmulateArity() + ")  ·  "
+                        + Build.DEVICE + " (Android " + Build.VERSION.RELEASE + ")", true);
+        addNavRow(g6, R.drawable.ic_copy, getString(R.string.set_compat_report),
+                getString(R.string.set_compat_report_sub),
+                null, 0, 0, true, () -> {
+                    copy("TapLab Compatibility Report", backend.buildCompatibilityReport());
+                    toast(getString(R.string.toast_compat_copied));
+                });
         addInfoRow(g6, R.drawable.ic_code, getString(R.string.set_about_license),
                 getString(R.string.set_about_license_sub), false);
     }

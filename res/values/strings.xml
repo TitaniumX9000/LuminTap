@@ -244,6 +244,15 @@
     <string name="hint_random_rid_08">Heads up: 4-byte UIDs starting with 08 are reserved for random IDs in the NFC spec, so the chip may not hold this value fixed.</string>
     <string name="hint_m1_encrypted">This card has encrypted sectors. TapLab can only emulate its public ID, which works on doors that check the UID alone, but not on readers that verify encrypted sector data.</string>
     <string name="hint_m1_default_key">This MIFARE Classic card still uses default keys on the sectors we checked, though TapLab itself only emulates the public card ID.</string>
+    <string name="set_shizuku">Shizuku Status</string>
+    <string name="set_shizuku_running">Running · Ready for wireless ADB / Shizuku tools</string>
+    <string name="set_shizuku_stopped">Installed · Tap to open Shizuku</string>
+    <string name="set_shizuku_missing">Not installed · Optional alternative to PC ADB</string>
+    <string name="badge_running">Running</string>
+    <string name="badge_stopped">Stopped</string>
+    <string name="set_compat_report">Copy Compatibility Report</string>
+    <string name="set_compat_report_sub">Share device &amp; API info on GitHub (no card UIDs included)</string>
+    <string name="toast_compat_copied">Copied compatibility report</string>
 
     <!-- NFC Auto Schedule -->
     <string name="set_sec_schedule">NFC Schedule</string>

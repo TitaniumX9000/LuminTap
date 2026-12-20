@@ -140,6 +140,30 @@ final class AccessBackend {
         return initError;
     }
 
+    int getEmulateArity() {
+        return emulateArity;
+    }
+
+    String buildCompatibilityReport() {
+        String appVer = "1.3.0";
+        try {
+            appVer = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
+        } catch (Throwable ignored) {}
+        return "TapLab Compatibility Report\n"
+                + "App: " + appVer + " (Rust core " + NativeCore.safeVersion()
+                + ", loaded=" + NativeCore.isLoaded() + ")\n"
+                + "Device: " + Build.DEVICE + " (" + Build.MODEL + ")\n"
+                + "Android: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
+                + "Capability: " + checkCapability().name() + "\n"
+                + "OEM API: " + apiFlavorLabel() + " (arity=" + emulateArity + ")\n"
+                + "DerpFest State API: " + hasDerpFestStateApi() + "\n"
+                + "WRITE_SECURE_SETTINGS: " + hasWriteSecureSettings() + "\n"
+                + "Launch via NFC: " + checkTagLaunchState().name() + "\n"
+                + "Exact Alarm: " + NfcScheduler.canScheduleExactAlarms(ctx) + "\n"
+                + "Shizuku: installed=" + ShizukuGrant.isInstalled(ctx)
+                + ", running=" + ShizukuGrant.isRunning(ctx);
+    }
+
     Capability checkCapability() {
         if (adapter == null) return Capability.NO_NFC;
         if (!adapter.isEnabled()) return Capability.NFC_OFF;
