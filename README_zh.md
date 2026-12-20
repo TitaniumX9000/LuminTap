@@ -1,6 +1,6 @@
 # TapLab（简体中文）
 
-面向 **LineageOS 24.0 / AOSP Android 17 / DerpFest 17** 的免 Root NFC-A 门禁卡包与 UID 模拟器，由零依赖 **Rust 核心** 与 **Material Design 3** 驱动。
+面向 **LineageOS 24.0 / DerpFest 17 / crDroid / Evolution X / AOSP（Android 15 / 16 / 17）** 的**免 Root NFC-A 智能卡与门禁卡模拟器**（支持 **Redmi K70 / `vermeer` / POCO F6 Pro** 等支持 `CORE_SET_CONFIG` 写 `LA_NFCID1` 的机型），由零依赖 **Rust 核心** 与 **Material Design 3** 驱动。
 
 [English README](README.md) · [更新日志](CHANGELOG.md) · [下载最新版本](https://github.com/TitaniumX9000/TapLab/releases/latest)
 
@@ -9,34 +9,49 @@
 ## 安装与授权
 
 1. 前往 **[Releases](https://github.com/TitaniumX9000/TapLab/releases/latest)** 下载并安装 `TapLab-*.apk`。
-2. 通过 ADB 执行一次授权即可使用（**无需 Root、无需刷机**）：
+2. 通过 ADB 执行一次授权即可使用（**无需 Root、无需 Magisk、无需刷机或重编 ROM**）：
 
 ```bash
 adb shell pm grant net.stellafield.taplab android.permission.WRITE_SECURE_SETTINGS
 ```
 
-3. *（可选）* 在应用内打开 **设置 → 通过 NFC 启动应用** 并允许，贴近实体卡时即可直接唤起 TapLab。
+3. *（可选）* 在应用内打开 **设置 → 通过 NFC 启动应用（Launch via NFC）** 并允许，贴近实体卡时即可直接唤起 TapLab。
+
+---
+
+## 已验证机型与 ROM 兼容性
+
+| 机型 / 芯片 | 系统 ROM | 支持状态 |
+|---|---|---|
+| **Redmi K70**（`vermeer` / POCO F6 Pro）· NXP SN100 | **LineageOS 24.0**（Android 17） | 已实测（`CORE_SET_CONFIG` 写 `LA_NFCID1` + 自动恢复基线） |
+| 小米 / 红米 / 一加 / 索尼 / Pixel（NXP / ST） | **DerpFest 17**、**crDroid**、**Evolution X**、**AOSP 15–17** | 系统内置 `NfcOemExtension.emulateNfcTechnologyATag` 时完整可用 |
+| 普通零售版 Android 12–16（无扩展接口） | 原厂 ROM | 仅读卡、卡包 UI 与 HCE 沙盒 |
 
 ---
 
 ## 核心特性
 
-- **硬件级 NFC-A 身份模拟**：调用 AOSP `NfcOemExtension.emulateNfcTechnologyATag` 模拟公开 `UID`（4/7/10 字节）、`ATQA`、`SAK`，内置 7/6/5 参数多签名反射兼容。
-- **Rust 核心引擎（`libtaplab_core.so`，16KB 页对齐）**：零外部依赖，负责身份校验、芯片分类、只读 Type 4 NDEF APDU、跨机型基线表（`DEVICE_BASELINES`）、射频防抖、JSON 备份编解码、定时窗口计算与加密卡沙盒。
+- **硬件级 NFC-A 身份模拟**：调用 `NfcOemExtension.emulateNfcTechnologyATag` 模拟公开 `UID`（4 / 7 / 10 字节）、`ATQA`、`SAK`，内置 7 / 6 / 5 参数多签名反射兼容。
+- **Rust 核心引擎（`libtaplab_core.so`，16KB 页对齐）**：零外部依赖，负责身份校验、`0x08` 随机 RID 检测、芯片分类、只读 Type 4 NDEF APDU、跨机型基线表（`DEVICE_BASELINES`）、射频防抖、JSON 备份编解码、定时窗口计算与加密卡沙盒。
 - **Material Design 3 卡包体验**：动态取色、完整深/浅色适配、8 套渐变配色、4 种卡面纹理（波纹/极简/网格/斜纹）、8 类分类图标、UID 隐私遮罩与中英双语自动跟随系统。
-- **快捷设置磁贴一键启停**：模拟中点击立即停止并把 NFC 路由让位给 Google Wallet / 支付宝等移动支付；待机时点击一键激活默认卡片。
+- **快捷设置磁贴一键启停**：模拟中点击立即停止并把 NFC 路由让位给 **Google Wallet / 支付宝**等移动支付；待机时点击一键激活默认卡片。
 - **感应自动模拟与 NFC 定时开关**：支持被动监听射频场自动启用卡片，以及设定每日自动关闭/开启时间段（如夜间 `23:00 → 07:00`）。
-- **加密卡玩具实验室**：基于纯 Rust `SHA-256 / HMAC-SHA256 / CTR` 的教学沙盒，支持应用内 Virtual Tap 报文模拟、私有 HCE AID（`F05441504C414254`）以及加入卡包。
+- **MIFARE Classic 扇区只读探测**：读卡时仅用标准默认密钥做轻量探测（不破解密钥），用通顺自然的语言说明卡片是否带有加密保护及适用范围。
+- **加密卡玩具实验室**：基于纯 Rust `SHA-256 / HMAC-SHA256 / CTR` 的教学沙盒，支持应用内 Virtual Tap 报文模拟、私有 HCE AID（`F05441504C414254`）以及一键加入卡包。
 - **隐私优先**：免 Root、无联网权限、无外部存储权限，仅支持纯本地 JSON 备份与恢复。
 
-## 兼容性与限制
+## 限制说明
 
-- **完整可用**：内置 `NfcOemExtension.emulateNfcTechnologyATag` 的 LineageOS 24.0 / AOSP Android 17 / DerpFest 17 等系统 + 支持 `CORE_SET_CONFIG` 写入 `LA_NFCID1` 的 NFC 芯片（如 NXP SN100/SN110/SN220）+ ADB 授予 `WRITE_SECURE_SETTINGS`。
-- **仅读卡与卡包 UI**：未开放该接口的零售版 Android 12–16 系统。
 - **MIFARE Classic 加密扇区**：TapLab 仅模拟公开的 NFC-A 身份参数，不会读取、破解或模拟 `Crypto-1` 加密扇区。仅核对卡号的门禁通常可刷开；校验扇区密文的门禁无法通过普通手机模拟。
 - **`0x08` 开头的 4 字节卡号**：按 ISO/IEC 14443-3 与 NCI 2.0 规范，首字节 `08` 保留给动态随机 ID，大多数 NFC 控制器无法将其固定输出。
 - **移动支付让位与息屏刷卡**：付款前点一下下拉快捷设置磁贴或主页「停止」即可交回支付路由。息屏刷卡依赖机型 `/vendor/etc/libnfc-*.conf` 中开启 `CE_ON_SCREEN_OFF_STATE=1` 且 `SCREEN_OFF_POWER_STATE` 不为 `0`。
 - **单回调独占**：AOSP `NfcService` 全局只允许一个特权 `NfcOemExtension` 回调，若 ROM 预装了常驻独占该接口的厂商钱包，可能出现冲突。
+
+## 后续规划
+
+- 支持通过 **Shizuku** 免电脑一键授权 `WRITE_SECURE_SETTINGS`。
+- 评估可选 **Raw NCI** 回退后端与自定义 `ATS Historical Bytes`（`0x59`）。
+- 设置页新增一键导出设备兼容性报告，方便社区提交新机型适配 PR。
 
 ## 构建与测试
 
