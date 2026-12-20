@@ -1,0 +1,26 @@
+# Build outputs
+out/
+ui-check/
+rust/taplab-core/target/
+*.apk
+*.idsig
+*.aab
+*.zip
+
+# Local SDK / tools / signing keys (NEVER commit keystores or passwords)
+tools/
+*.jks
+*.keystore
+*.p12
+*.pk8
+*.pem
+key.properties
+*.env
+*.env.txt
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

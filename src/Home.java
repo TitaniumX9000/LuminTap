@@ -1,0 +1,925 @@
+package net.stellafield.taplab;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.nfc.NdefMessage;
+import android.nfc.NdefRecord;
+import android.nfc.NfcAdapter;
+import android.nfc.Tag;
+import android.nfc.cardemulation.CardEmulation;
+import android.nfc.tech.Ndef;
+import android.nfc.tech.NfcA;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * TapLab 1.1.0 — Material Design 3 Expressive NFC-A Access Card Wallet.
+ *
+ * - Powered by Rust core (`libtaplab_core.so` v1.1.0)
+ * - Full Light/Dark dynamic theming (recreates cleanly on `uiMode` / `locale` change)
+ * - System-following English (default) & Simplified Chinese (`values-zh`)
+ * - Tap any saved card to open `CardDetailActivity` for full appearance customization
+ * - Quick 1-tap Emulate/Stop pill directly on every card
+ * - Built-in `ToyLabActivity` encrypted smartcard sandbox (SHA-256 · HMAC · CTR)
+ * - Calm Standby launch by default (never auto-enters reader mode on restart)
+ * - First-use prompt & Settings jump for Android's "Launch via NFC"
+ */
+public class Home extends Activity {
+    static final String ACTION_STATE_CHANGED = "net.stellafield.taplab.STATE_CHANGED";
+    static final String ACTION_START_TYPE4 = "net.stellafield.taplab.START_TYPE4";
+
+    Theme t;
+    NfcAdapter nfc;
+    CardEmulation ce;
+    ComponentName service;
+    AccessBackend backend;
+    CardStore store;
+
+    FrameLayout frame;
+    ScrollView scroll;
+    LinearLayout root, heroCard, heroActions, bannerBox, scannedBox, walletList;
+    PulseHeroView heroPulse;
+    TextView statusPill, heroTitle, heroSub, heroMeta, sectionCount, snackbarText;
+    LinearLayout snackbar;
+    ImageView eyeIcon;
+
+    boolean scanning, ready, hceActive;
+    volatile boolean nfcBusy;
+    int generation;
+    AccessIdentity lastScanned;
+    final ExecutorService nfcExec = Executors.newSingleThreadExecutor();
+
+    final Runnable hideSnack = () -> {
+        if (snackbar != null) {
+            snackbar.animate().alpha(0f).translationY(Theme.dp(this, 24)).setDuration(180)
+                    .withEndAction(() -> snackbar.setVisibility(View.GONE)).start();
+        }
+    };
+
+    final BroadcastReceiver stateRx = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            refreshUi();
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        NativeCore.ensureLoaded();
+        t = Theme.of(this);
+        Theme.applyEdgeToEdge(this, t);
+
+        backend = new AccessBackend(this);
+        store = new CardStore(this);
+        Card.setCustomPayload(Type4.encodeTextFile("en", store.getNdefText()));
+        nfc = NfcAdapter.getDefaultAdapter(this);
+        if (nfc != null) {
+            try { ce = CardEmulation.getInstance(nfc); } catch (UnsupportedOperationException | IllegalStateException ignored) { ce = null; }
+            service = new ComponentName(this, Card.class);
+        }
+        ready = NativeCore.isLoaded() ? NativeCore.safeSelfTest() : Type4.test();
+
+        buildLayout();
+
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3001);
+        }
+
+        IntentFilter filter = new IntentFilter(ACTION_STATE_CHANGED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateRx, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(stateRx, filter);
+
+        handleIncomingIntent(getIntent());
+        refreshUi();
+        maybePromptFirstRunPermissions();
+
+        if (store.isAutoScanOnLaunch() && !backend.isActiveLocally() && !hceActive) {
+            startReader();
+        }
+    }
+
+    private void buildLayout() {
+        frame = new FrameLayout(this);
+        frame.setBackgroundColor(t.bg);
+
+        scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(Theme.dp(this, 20), Theme.dp(this, 48), Theme.dp(this, 20), Theme.dp(this, 96));
+        scroll.addView(root);
+        frame.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        frame.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top = insets.getSystemWindowInsetTop();
+            int bot = insets.getSystemWindowInsetBottom();
+            root.setPadding(Theme.dp(this, 20), top + Theme.dp(this, 14),
+                    Theme.dp(this, 20), bot + Theme.dp(this, 40));
+            FrameLayout.LayoutParams snLp = (FrameLayout.LayoutParams) snackbar.getLayoutParams();
+            snLp.bottomMargin = bot + Theme.dp(this, 20);
+            snackbar.setLayoutParams(snLp);
+            return insets;
+        });
+
+        // Top App Bar
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tLp.bottomMargin = Theme.dp(this, 18);
+        root.addView(top, tLp);
+
+        LinearLayout brandCol = new LinearLayout(this);
+        brandCol.setOrientation(LinearLayout.VERTICAL);
+        brandCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(brandCol);
+
+        TextView title = Theme.text(this, "TapLab", 30, t.onSurface, true);
+        title.setLetterSpacing(-0.02f);
+        brandCol.addView(title);
+
+        statusPill = Theme.text(this, getString(R.string.status_idle), 11.5f, t.onSurfaceVar, true);
+        statusPill.setPadding(Theme.dp(this, 11), Theme.dp(this, 5), Theme.dp(this, 11), Theme.dp(this, 5));
+        statusPill.setOnClickListener(v -> showStatusDetail());
+        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        spLp.rightMargin = Theme.dp(this, 6);
+        top.addView(statusPill, spLp);
+
+        LinearLayout eyeBtn = new LinearLayout(this);
+        eyeBtn.setGravity(Gravity.CENTER);
+        eyeBtn.setBackground(Theme.rippleRounded(this, t.surface, Theme.withAlpha(t.primary, 0x22), 100));
+        eyeBtn.setContentDescription("Toggle UID mask");
+        eyeBtn.setClickable(true);
+        eyeBtn.setOnClickListener(v -> {
+            boolean next = !store.isUidHidden();
+            store.setUidHidden(next);
+            updateEyeIcon();
+            refreshUi();
+            showSnack(getString(next ? R.string.toast_uid_hidden : R.string.toast_uid_shown));
+        });
+        eyeIcon = new ImageView(this);
+        eyeIcon.setColorFilter(t.onSurfaceVar);
+        eyeBtn.addView(eyeIcon, new LinearLayout.LayoutParams(Theme.dp(this, 20), Theme.dp(this, 20)));
+        LinearLayout.LayoutParams ebLp = new LinearLayout.LayoutParams(Theme.dp(this, 40), Theme.dp(this, 40));
+        ebLp.rightMargin = Theme.dp(this, 6);
+        top.addView(eyeBtn, ebLp);
+        updateEyeIcon();
+
+        top.addView(Theme.iconCircleButton(
+                this, R.drawable.ic_settings, t.surface, t.onSurface, 40, "Settings",
+                () -> startActivity(new Intent(this, SettingsActivity.class))));
+
+        // Hero Status Card
+        heroCard = new LinearLayout(this);
+        heroCard.setOrientation(LinearLayout.VERTICAL);
+        heroCard.setPadding(Theme.dp(this, 22), Theme.dp(this, 20), Theme.dp(this, 20), Theme.dp(this, 20));
+        heroCard.setElevation(Theme.dp(this, 1));
+        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hLp.bottomMargin = Theme.dp(this, 16);
+        root.addView(heroCard, hLp);
+
+        LinearLayout heroTop = new LinearLayout(this);
+        heroTop.setOrientation(LinearLayout.HORIZONTAL);
+        heroTop.setGravity(Gravity.CENTER_VERTICAL);
+        heroCard.addView(heroTop);
+
+        LinearLayout heroTextCol = new LinearLayout(this);
+        heroTextCol.setOrientation(LinearLayout.VERTICAL);
+        heroTextCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        heroTop.addView(heroTextCol);
+
+        heroTitle = Theme.text(this, getString(R.string.hero_ready_title), 24, t.onSurface, true);
+        heroTextCol.addView(heroTitle);
+
+        heroSub = Theme.text(this, getString(R.string.hero_ready_sub), 13.5f, t.onSurfaceVar, false);
+        heroSub.setPadding(0, Theme.dp(this, 4), Theme.dp(this, 8), Theme.dp(this, 2));
+        heroTextCol.addView(heroSub);
+
+        heroMeta = Theme.text(this, "", 11.5f, t.onSurfaceVar, true);
+        heroMeta.setTypeface(Theme.mono());
+        heroMeta.setSingleLine(true);
+        heroMeta.setEllipsize(TextUtils.TruncateAt.END);
+        heroMeta.setPadding(0, Theme.dp(this, 4), Theme.dp(this, 8), 0);
+        heroMeta.setVisibility(View.GONE);
+        heroTextCol.addView(heroMeta);
+
+        heroPulse = new PulseHeroView(this);
+        heroTop.addView(heroPulse, new LinearLayout.LayoutParams(Theme.dp(this, 76), Theme.dp(this, 76)));
+
+        heroActions = new LinearLayout(this);
+        heroActions.setOrientation(LinearLayout.HORIZONTAL);
+        heroActions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams haLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        haLp.topMargin = Theme.dp(this, 16);
+        heroCard.addView(heroActions, haLp);
+
+        // Contextual banner (Launch via NFC)
+        bannerBox = new LinearLayout(this);
+        bannerBox.setOrientation(LinearLayout.VERTICAL);
+        bannerBox.setVisibility(View.GONE);
+        LinearLayout.LayoutParams bnLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bnLp.bottomMargin = Theme.dp(this, 14);
+        root.addView(bannerBox, bnLp);
+
+        // Scanned card prompt
+        scannedBox = new LinearLayout(this);
+        scannedBox.setOrientation(LinearLayout.VERTICAL);
+        scannedBox.setVisibility(View.GONE);
+        LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        scLp.bottomMargin = Theme.dp(this, 18);
+        root.addView(scannedBox, scLp);
+
+        // Section header: My Cards
+        LinearLayout secRow = new LinearLayout(this);
+        secRow.setOrientation(LinearLayout.HORIZONTAL);
+        secRow.setGravity(Gravity.CENTER_VERTICAL);
+        secRow.setPadding(Theme.dp(this, 4), Theme.dp(this, 6), Theme.dp(this, 4), Theme.dp(this, 10));
+        root.addView(secRow);
+
+        TextView secTitle = Theme.text(this, getString(R.string.section_my_cards), 13.5f, t.primary, true);
+        secRow.addView(secTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        sectionCount = Theme.text(this, "", 12, t.onSurfaceVar, true);
+        secRow.addView(sectionCount);
+
+        walletList = new LinearLayout(this);
+        walletList.setOrientation(LinearLayout.VERTICAL);
+        root.addView(walletList);
+
+        // Cipher Card Lab (Toy Sandbox) shortcut card
+        LinearLayout toyRow = new LinearLayout(this);
+        toyRow.setOrientation(LinearLayout.HORIZONTAL);
+        toyRow.setGravity(Gravity.CENTER_VERTICAL);
+        toyRow.setBackground(Theme.rippleBordered(this, t.surfaceLow, Theme.withAlpha(t.outlineVar, 120), 0.9f,
+                Theme.withAlpha(t.primary, 0x22), 20));
+        toyRow.setPadding(Theme.dp(this, 16), Theme.dp(this, 14), Theme.dp(this, 14), Theme.dp(this, 14));
+        LinearLayout.LayoutParams toyLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        toyLp.topMargin = Theme.dp(this, 6);
+        toyRow.setOnClickListener(v -> startActivity(new Intent(this, ToyLabActivity.class)));
+
+        FrameLayout toyIconWrap = new FrameLayout(this);
+        toyIconWrap.setBackground(Theme.rounded(this, t.tertiaryCont, 14));
+        LinearLayout.LayoutParams tiwLp = new LinearLayout.LayoutParams(Theme.dp(this, 40), Theme.dp(this, 40));
+        tiwLp.rightMargin = Theme.dp(this, 12);
+        toyIconWrap.setLayoutParams(tiwLp);
+        ImageView toyIv = new ImageView(this);
+        toyIv.setImageResource(R.drawable.ic_lock);
+        toyIv.setColorFilter(t.onTertiaryCont);
+        toyIconWrap.addView(toyIv, new FrameLayout.LayoutParams(Theme.dp(this, 20), Theme.dp(this, 20), Gravity.CENTER));
+        toyRow.addView(toyIconWrap);
+
+        LinearLayout toyCol = new LinearLayout(this);
+        toyCol.setOrientation(LinearLayout.VERTICAL);
+        toyCol.addView(Theme.text(this, getString(R.string.toy_banner_title), 14.5f, t.onSurface, true));
+        toyCol.addView(Theme.text(this, getString(R.string.toy_banner_sub), 11.5f, t.onSurfaceVar, false));
+        toyRow.addView(toyCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView toyChev = new ImageView(this);
+        toyChev.setImageResource(R.drawable.ic_chevron);
+        toyChev.setColorFilter(t.onSurfaceVar);
+        toyRow.addView(toyChev, new LinearLayout.LayoutParams(Theme.dp(this, 20), Theme.dp(this, 20)));
+        root.addView(toyRow, toyLp);
+
+        // Footer
+        TextView footer = Theme.text(this, getString(R.string.footer_privacy),
+                11, Theme.withAlpha(t.onSurfaceVar, 165), false);
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, Theme.dp(this, 22), 0, Theme.dp(this, 8));
+        root.addView(footer);
+
+        // Floating Snackbar
+        snackbar = new LinearLayout(this);
+        snackbar.setOrientation(LinearLayout.HORIZONTAL);
+        snackbar.setGravity(Gravity.CENTER_VERTICAL);
+        snackbar.setBackground(Theme.rounded(this, t.snackBg, 16));
+        snackbar.setPadding(Theme.dp(this, 18), Theme.dp(this, 13), Theme.dp(this, 18), Theme.dp(this, 13));
+        snackbar.setElevation(Theme.dp(this, 8));
+        FrameLayout.LayoutParams snLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        snLp.setMargins(Theme.dp(this, 16), 0, Theme.dp(this, 16), Theme.dp(this, 24));
+        snackbar.setVisibility(View.GONE);
+        snackbarText = Theme.text(this, "", 13.5f, t.snackFg, true);
+        snackbar.addView(snackbarText);
+        frame.addView(snackbar, snLp);
+
+        setContentView(frame);
+    }
+
+    private void updateEyeIcon() {
+        if (eyeIcon != null) {
+            eyeIcon.setImageResource(store.isUidHidden() ? R.drawable.ic_eye_off : R.drawable.ic_eye);
+        }
+    }
+
+    private void showSnack(String msg) {
+        if (snackbar == null) return;
+        snackbar.removeCallbacks(hideSnack);
+        snackbarText.setText(msg);
+        snackbar.setVisibility(View.VISIBLE);
+        snackbar.setAlpha(0f);
+        snackbar.setTranslationY(Theme.dp(this, 24));
+        snackbar.animate().alpha(1f).translationY(0f).setDuration(190).start();
+        snackbar.postDelayed(hideSnack, 2600);
+    }
+
+    private void copyToClipboard(String label, String text, String toastMsg) {
+        ClipboardManager cm = getSystemService(ClipboardManager.class);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText(label, text));
+            showSnack(toastMsg);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingIntent(intent);
+    }
+
+    private void handleIncomingIntent(Intent intent) {
+        if (intent == null) return;
+        if (ACTION_START_TYPE4.equals(intent.getAction())) {
+            Card.setCustomPayload(Type4.encodeTextFile("en", store.getNdefText()));
+            startType4Hce();
+            return;
+        }
+        if (!NfcAdapter.ACTION_TECH_DISCOVERED.equals(intent.getAction())) return;
+        Tag tag = intent.getParcelableExtra(NfcAdapter.EXTRA_TAG);
+        if (tag != null) processTag(tag);
+    }
+
+    private void maybePromptFirstRunPermissions() {
+        if (!store.hasPromptedLaunchNfc()) {
+            AccessBackend.TagLaunchState state = backend.checkTagLaunchState();
+            if (state != AccessBackend.TagLaunchState.UNSUPPORTED
+                    && (state == AccessBackend.TagLaunchState.DENIED || AccessBackend.canOpenLaunchViaNfcSettings(this))) {
+                store.setPromptedLaunchNfc(true);
+                if (state != AccessBackend.TagLaunchState.ALLOWED) {
+                    new AlertDialog.Builder(this)
+                            .setTitle(getString(R.string.dialog_launch_nfc_title))
+                            .setMessage(getString(R.string.dialog_launch_nfc_msg))
+                            .setPositiveButton(getString(R.string.btn_go_settings), (d, w) -> {
+                                if (!AccessBackend.openLaunchViaNfcSettings(this)) {
+                                    showSnack(getString(R.string.toast_no_settings_page));
+                                }
+                            })
+                            .setNegativeButton(getString(R.string.btn_not_now), (d, w) -> maybePromptSchedulePerm())
+                            .show();
+                    return;
+                }
+            }
+        }
+        maybePromptSchedulePerm();
+    }
+
+    private void maybePromptSchedulePerm() {
+        if (store.hasPromptedSchedulePerm()) return;
+        if (NfcScheduler.canScheduleExactAlarms(this) && backend.hasWriteSecureSettings()) {
+            store.setPromptedSchedulePerm(true);
+            return;
+        }
+        store.setPromptedSchedulePerm(true);
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_sched_perm_title))
+                .setMessage(backend.hasWriteSecureSettings() ? R.string.ui_exact_only
+                        : NfcScheduler.canScheduleExactAlarms(this) ? R.string.ui_secure_only
+                        : R.string.dialog_sched_perm_msg)
+                .setPositiveButton(getString(R.string.btn_go_settings), (d, w) -> {
+                    if (!NfcScheduler.canScheduleExactAlarms(this)) {
+                        NfcScheduler.openExactAlarmSettings(this);
+                    } else {
+                        startActivity(new Intent(this, SettingsActivity.class));
+                    }
+                })
+                .setNegativeButton(getString(R.string.btn_not_now), null)
+                .show();
+    }
+
+    private void processTag(Tag tag) {
+        Set<String> techSet = new LinkedHashSet<>();
+        for (String n : tag.getTechList()) techSet.add(n.substring(n.lastIndexOf('.') + 1));
+        byte[] uid = tag.getId();
+        NfcA nfcA = NfcA.get(tag);
+        byte[] atqa = nfcA != null ? nfcA.getAtqa() : null;
+        int sak = nfcA != null ? (nfcA.getSak() & 0xFFFF) : -1;
+        Ndef ndef = Ndef.get(tag);
+        String text = decodeNdef(ndef == null ? null : ndef.getCachedNdefMessage());
+        if (text != null) {
+            byte[] msg = new NdefMessage(NdefRecord.createTextRecord("en", text)).toByteArray();
+            byte[] bytes = new byte[msg.length + 2];
+            bytes[1] = (byte) msg.length;
+            System.arraycopy(msg, 0, bytes, 2, msg.length);
+            Card.setCustomPayload(bytes);
+        }
+        if (uid != null && atqa != null && atqa.length == 2 && sak >= 0 && sak <= 255
+                && (uid.length == 4 || uid.length == 7 || uid.length == 10)) {
+            int autoStyle = Math.abs(uid[0]) % 8;
+            lastScanned = new AccessIdentity("scan", "NFC-A Card", uid, atqa, sak,
+                    String.join(" · ", techSet), System.currentTimeMillis(), autoStyle, 0, 0);
+            stopReader();
+            renderScanned(lastScanned);
+            refreshUi();
+            showSnack(getString(R.string.scanned_header, lastScanned.chipLabel()));
+        }
+    }
+
+    private void renderScanned(AccessIdentity id) {
+        scannedBox.removeAllViews();
+        scannedBox.setVisibility(View.VISIBLE);
+        scannedBox.setBackground(Theme.roundedStroke(this, t.surfaceHigh, Theme.withAlpha(t.primary, 90), 1.2f, 24));
+        scannedBox.setPadding(Theme.dp(this, 18), Theme.dp(this, 16), Theme.dp(this, 18), Theme.dp(this, 16));
+
+        LinearLayout hdr = new LinearLayout(this);
+        hdr.setOrientation(LinearLayout.HORIZONTAL);
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        scannedBox.addView(hdr);
+
+        TextView badge = Theme.text(this, getString(R.string.scanned_header, id.chipLabel()), 12, t.primary, true);
+        hdr.addView(badge, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView dismiss = Theme.text(this, getString(R.string.btn_close), 12, t.onSurfaceVar, true);
+        dismiss.setPadding(Theme.dp(this, 8), Theme.dp(this, 2), 0, Theme.dp(this, 2));
+        dismiss.setOnClickListener(v -> {
+            scannedBox.setVisibility(View.GONE);
+            lastScanned = null;
+        });
+        hdr.addView(dismiss);
+
+        TextView spec = Theme.text(this, id.summaryLine(), 14.5f, t.onSurface, true);
+        spec.setTypeface(Theme.mono());
+        spec.setPadding(0, Theme.dp(this, 8), 0, Theme.dp(this, 2));
+        scannedBox.addView(spec);
+
+        if (!id.note.isEmpty()) {
+            scannedBox.addView(Theme.text(this, id.note, 12, t.onSurfaceVar, false));
+        }
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rLp.topMargin = Theme.dp(this, 14);
+        scannedBox.addView(row, rLp);
+
+        View save = Theme.pillButton(this, getString(R.string.btn_save_card), R.drawable.ic_check,
+                t.primary, t.onPrimary, 0x33FFFFFF, () ->
+                        CardEditorDialog.show(this, getString(R.string.editor_save_title), id, false, saved -> {
+                            store.save(saved.name, saved.uid, saved.atqa, saved.sak, saved.note,
+                                    saved.styleId, saved.iconId, saved.patternId);
+                            scannedBox.setVisibility(View.GONE);
+                            lastScanned = null;
+                            refreshUi();
+                            showSnack(getString(R.string.toast_saved, saved.name));
+                        }));
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        sLp.rightMargin = Theme.dp(this, 8);
+        row.addView(save, sLp);
+
+        View emu = Theme.pillButton(this, getString(R.string.btn_emulate_now), R.drawable.ic_nfc,
+                t.primaryCont, t.onPrimaryCont, Theme.withAlpha(t.primary, 0x26), () -> applyAccessCard(id));
+        row.addView(emu, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+    }
+
+    private void onHeroAction() {
+        if (backend.isActiveLocally()) {
+            stopAccessEmulation();
+        } else if (Card.toyActive) {
+            Card.toyActive = false;
+            if (ce != null && service != null) {
+                try { ce.removeAidsForService(service, "other"); } catch (Throwable ignored) {}
+            }
+            refreshUi();
+        } else if (hceActive) {
+            stopType4Hce();
+            refreshUi();
+        } else if (scanning) {
+            stopReader();
+            refreshUi();
+        } else {
+            startReader();
+        }
+    }
+
+    private void showStatusDetail() {
+        AccessBackend.Capability cap = backend.checkCapability();
+        String engine = NativeCore.isLoaded() ? ("Rust Core " + NativeCore.safeVersion()) : "Java fallback";
+        if (cap == AccessBackend.Capability.READY) {
+            showSnack(backend.apiFlavorLabel() + " · " + engine);
+        } else if (cap == AccessBackend.Capability.NO_PERMISSION) {
+            showSnack(getString(R.string.hero_no_perm_sub));
+        } else if (cap == AccessBackend.Capability.NFC_OFF) {
+            showSnack(getString(R.string.hero_nfc_off_title));
+        } else {
+            showSnack(getString(R.string.hero_readonly_hint));
+        }
+    }
+
+    private void refreshUi() {
+        AccessBackend.Capability cap = backend.checkCapability();
+        AccessIdentity active = backend.getActiveIdentity();
+        boolean hideUid = store.isUidHidden();
+        heroActions.removeAllViews();
+        bannerBox.removeAllViews();
+        bannerBox.setVisibility(View.GONE);
+
+        if (active != null) {
+            int cStart = NativeCore.safeThemeStart(active.styleId);
+            int cAccent = NativeCore.safeThemeAccent(active.styleId);
+            statusPill.setText(getString(R.string.status_emulating));
+            statusPill.setTextColor(Theme.blend(cStart, Color.BLACK, 0.4f));
+            statusPill.setBackground(Theme.rounded(this, cAccent, 100));
+
+            heroCard.setBackground(Theme.rounded(this, Theme.blend(cStart, 0xFF0A1412, 0.25f), 28));
+            heroTitle.setText(active.name);
+            heroTitle.setTextColor(Color.WHITE);
+            heroSub.setText(getString(R.string.hero_emu_sub));
+            heroSub.setTextColor(0xDDFFFFFF);
+            heroMeta.setVisibility(View.VISIBLE);
+            heroMeta.setText(active.uidDisplay(hideUid) + " · " + active.chipLabel());
+            heroMeta.setTextColor(cAccent);
+            heroPulse.setState(PulseHeroView.Mode.EMULATING, cAccent);
+
+            heroActions.addView(Theme.pillButton(this, getString(R.string.btn_stop_emu), R.drawable.ic_stop,
+                    cAccent, Theme.blend(cStart, Color.BLACK, 0.45f), 0x33000000, this::stopAccessEmulation));
+        } else if (Card.toyActive) {
+            statusPill.setText(getString(R.string.status_toy));
+            statusPill.setTextColor(t.onTertiaryCont);
+            statusPill.setBackground(Theme.rounded(this, t.tertiaryCont, 100));
+
+            heroCard.setBackground(Theme.rounded(this, t.tertiaryCont, 28));
+            heroTitle.setText(getString(R.string.hero_toy_title));
+            heroTitle.setTextColor(t.onTertiaryCont);
+            heroSub.setText("AID " + Card.TOY_AID);
+            heroSub.setTextColor(Theme.withAlpha(t.onTertiaryCont, 210));
+            heroMeta.setVisibility(View.GONE);
+            heroPulse.setState(PulseHeroView.Mode.EMULATING, t.onTertiaryCont);
+
+            heroActions.addView(Theme.pillButton(this, getString(R.string.toy_btn_hce_stop), R.drawable.ic_stop,
+                    t.onTertiaryCont, t.tertiaryCont, 0x33000000, this::onHeroAction));
+        } else if (hceActive) {
+            statusPill.setText(getString(R.string.status_type4));
+            statusPill.setTextColor(t.onPrimaryCont);
+            statusPill.setBackground(Theme.rounded(this, t.primaryCont, 100));
+
+            heroCard.setBackground(Theme.rounded(this, t.surfaceHigh, 28));
+            heroTitle.setText(getString(R.string.hero_type4_title));
+            heroTitle.setTextColor(t.onSurface);
+            heroSub.setText("APDU " + Card.commands + "  ·  Reads " + Card.reads);
+            heroSub.setTextColor(t.onSurfaceVar);
+            heroMeta.setVisibility(View.VISIBLE);
+            heroMeta.setText("AID " + Type4.AID + " · " + store.getNdefText());
+            heroMeta.setTextColor(t.primary);
+            heroPulse.setState(PulseHeroView.Mode.EMULATING, t.primary);
+
+            heroActions.addView(Theme.pillButton(this, getString(R.string.btn_exit_test), R.drawable.ic_stop,
+                    t.primary, t.onPrimary, 0x33FFFFFF, this::onHeroAction));
+        } else if (cap == AccessBackend.Capability.NFC_OFF || cap == AccessBackend.Capability.NO_PERMISSION) {
+            boolean nfcOff = cap == AccessBackend.Capability.NFC_OFF;
+            statusPill.setText(getString(nfcOff ? R.string.status_nfc_off : R.string.status_no_perm));
+            statusPill.setTextColor(t.onWarnCont);
+            statusPill.setBackground(Theme.rounded(this, t.warnCont, 100));
+
+            heroCard.setBackground(Theme.rounded(this, t.warnCont, 28));
+            heroTitle.setText(getString(nfcOff ? R.string.hero_nfc_off_title : R.string.hero_no_perm_title));
+            heroTitle.setTextColor(t.onWarnCont);
+            heroSub.setText(getString(nfcOff ? R.string.hero_nfc_off_sub : R.string.hero_no_perm_sub));
+            heroSub.setTextColor(t.onWarnCont);
+            heroMeta.setVisibility(View.GONE);
+            heroPulse.setState(PulseHeroView.Mode.WARNING, t.onWarnCont);
+
+            if (nfcOff) {
+                heroActions.addView(Theme.pillButton(this, getString(R.string.btn_open_nfc), R.drawable.ic_settings,
+                        t.onWarnCont, t.warnCont, 0x22FFFFFF,
+                        () -> NfcPages.open(this)));
+            } else {
+                View copy = Theme.pillButton(this, getString(R.string.btn_copy_adb), R.drawable.ic_copy,
+                        t.onWarnCont, t.warnCont, 0x22FFFFFF,
+                        () -> copyToClipboard("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD,
+                                getString(R.string.toast_adb_copied)));
+                LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                cLp.rightMargin = Theme.dp(this, 8);
+                heroActions.addView(copy, cLp);
+                heroActions.addView(Theme.pillButton(this, getString(R.string.btn_recheck), R.drawable.ic_restore,
+                        Theme.withAlpha(t.onWarnCont, 32), t.onWarnCont, 0x22FFFFFF, this::refreshUi));
+            }
+        } else {
+            statusPill.setText(getString(scanning ? R.string.status_reading : R.string.status_idle));
+            statusPill.setTextColor(scanning ? t.onPrimaryCont : t.onSurfaceVar);
+            statusPill.setBackground(Theme.rounded(this, scanning ? t.primaryCont : t.surfaceHigh, 100));
+
+            heroCard.setBackground(Theme.rounded(this, scanning ? t.primaryCont : t.surface, 28));
+            heroTitle.setText(getString(scanning ? R.string.hero_scanning_title : R.string.hero_ready_title));
+            heroTitle.setTextColor(scanning ? t.onPrimaryCont : t.onSurface);
+            heroSub.setText(getString(scanning ? R.string.hero_scanning_sub : R.string.hero_ready_sub));
+            heroSub.setTextColor(scanning ? t.onPrimaryCont : t.onSurfaceVar);
+            if (cap != AccessBackend.Capability.READY) {
+                heroMeta.setVisibility(View.VISIBLE);
+                heroMeta.setText(getString(R.string.hero_readonly_hint));
+                heroMeta.setTextColor(t.error);
+            } else if (FieldMonitorSvc.running) {
+                heroMeta.setVisibility(View.VISIBLE);
+                heroMeta.setText(getString(R.string.hero_auto_hint, store.getAutoRevertSeconds()));
+                heroMeta.setTextColor(scanning ? t.onPrimaryCont : t.primary);
+            } else {
+                heroMeta.setVisibility(View.GONE);
+            }
+            heroPulse.setState(scanning ? PulseHeroView.Mode.SCANNING : PulseHeroView.Mode.IDLE, t.primary);
+
+            View primaryBtn = Theme.pillButton(this,
+                    getString(scanning ? R.string.btn_stop_read : R.string.btn_start_read),
+                    scanning ? R.drawable.ic_stop : R.drawable.ic_nfc,
+                    scanning ? t.surfaceLow : t.primary,
+                    scanning ? t.onSurface : t.onPrimary,
+                    scanning ? Theme.withAlpha(t.onSurface, 0x1F) : 0x33FFFFFF,
+                    this::onHeroAction);
+            LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            pLp.rightMargin = Theme.dp(this, 10);
+            heroActions.addView(primaryBtn, pLp);
+
+            if (!scanning) {
+                heroActions.addView(Theme.pillButton(this, getString(R.string.btn_add_manual), R.drawable.ic_add,
+                        t.surfaceLow, t.onSurface, Theme.withAlpha(t.primary, 0x22),
+                        () -> CardEditorDialog.show(this, getString(R.string.editor_new_title), null, true, saved -> {
+                            store.save(saved.name, saved.uid, saved.atqa, saved.sak, saved.note,
+                                    saved.styleId, saved.iconId, saved.patternId);
+                            refreshUi();
+                            showSnack(getString(R.string.toast_saved, saved.name));
+                        })));
+            }
+        }
+
+        if (backend.checkTagLaunchState() == AccessBackend.TagLaunchState.DENIED) {
+            bannerBox.setVisibility(View.VISIBLE);
+            bannerBox.setBackground(Theme.rounded(this, t.tertiaryCont, 20));
+            bannerBox.setPadding(Theme.dp(this, 16), Theme.dp(this, 12), Theme.dp(this, 14), Theme.dp(this, 12));
+            LinearLayout bRow = new LinearLayout(this);
+            bRow.setOrientation(LinearLayout.HORIZONTAL);
+            bRow.setGravity(Gravity.CENTER_VERTICAL);
+            bannerBox.addView(bRow);
+
+            LinearLayout bText = new LinearLayout(this);
+            bText.setOrientation(LinearLayout.VERTICAL);
+            bText.addView(Theme.text(this, getString(R.string.banner_launch_nfc_title), 13.5f, t.onTertiaryCont, true));
+            bText.addView(Theme.text(this, getString(R.string.banner_launch_nfc_sub), 11.5f,
+                    Theme.withAlpha(t.onTertiaryCont, 200), false));
+            bRow.addView(bText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView go = Theme.text(this, getString(R.string.btn_enable), 13, t.tertiaryCont, true);
+            go.setBackground(Theme.rippleRounded(this, t.onTertiaryCont, 0x22FFFFFF, 100));
+            go.setPadding(Theme.dp(this, 14), Theme.dp(this, 7), Theme.dp(this, 14), Theme.dp(this, 7));
+            go.setOnClickListener(v -> AccessBackend.openLaunchViaNfcSettings(this));
+            bRow.addView(go);
+        }
+
+        renderWallet();
+    }
+
+    private void renderWallet() {
+        walletList.removeAllViews();
+        List<AccessIdentity> cards = store.list();
+        AccessIdentity active = backend.getActiveIdentity();
+        String autoId = store.getAutoCardId();
+        boolean hideUid = store.isUidHidden();
+
+        sectionCount.setText(cards.isEmpty() ? "" : getString(R.string.card_count_fmt, cards.size()));
+
+        if (cards.isEmpty()) {
+            LinearLayout empty = new LinearLayout(this);
+            empty.setOrientation(LinearLayout.VERTICAL);
+            empty.setGravity(Gravity.CENTER_HORIZONTAL);
+            empty.setBackground(Theme.roundedStroke(this, t.surfaceLow, t.outlineVar, 1f, 24));
+            empty.setPadding(Theme.dp(this, 24), Theme.dp(this, 30), Theme.dp(this, 24), Theme.dp(this, 28));
+
+            ImageView iv = new ImageView(this);
+            iv.setImageResource(R.drawable.ic_cat_card);
+            iv.setColorFilter(Theme.withAlpha(t.primary, 180));
+            empty.addView(iv, new LinearLayout.LayoutParams(Theme.dp(this, 36), Theme.dp(this, 36)));
+
+            TextView et = Theme.text(this, getString(R.string.empty_title), 16, t.onSurface, true);
+            et.setPadding(0, Theme.dp(this, 10), 0, Theme.dp(this, 4));
+            empty.addView(et);
+            empty.addView(Theme.text(this, getString(R.string.empty_sub), 12.5f, t.onSurfaceVar, false));
+            walletList.addView(empty);
+            return;
+        }
+
+        for (AccessIdentity c : cards) {
+            boolean isCurrent = active != null && active.sameHardware(c);
+            boolean isAuto = c.id.equals(autoId);
+            boolean isCipher = store.hasToyProfile(c.id);
+            VirtualCardView vcv = new VirtualCardView(
+                    this, c, isCurrent, isAuto, hideUid, isCipher,
+                    // Tapping card body opens full CardDetailActivity for customization!
+                    () -> {
+                        Intent i = new Intent(this, CardDetailActivity.class)
+                                .putExtra(CardDetailActivity.EXTRA_CARD_ID, c.id);
+                        startActivity(i);
+                    },
+                    null,
+                    () -> copyToClipboard("TapLab UID", c.uidFormatted(),
+                            getString(R.string.toast_uid_copied, c.uidFormatted())),
+                    // Right-side mini pill gives instant 1-tap Emulate / Stop!
+                    () -> {
+                        if (isCurrent) stopAccessEmulation();
+                        else applyAccessCard(c);
+                    }
+            );
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = Theme.dp(this, 14);
+            walletList.addView(vcv, lp);
+        }
+    }
+
+    private void stopReader() {
+        generation++;
+        if (scanning && nfc != null) {
+            try { nfc.disableReaderMode(this); } catch (Throwable ignored) {}
+            scanning = false;
+        }
+    }
+
+    private void stopType4Hce() {
+        hceActive = false;
+        Card.active = false;
+        if (ce != null && service != null) {
+            try { ce.removeAidsForService(service, "other"); } catch (Throwable ignored) {}
+        }
+    }
+
+    private void startReader() {
+        stopType4Hce();
+        stopReader();
+        if (nfc == null || !nfc.isEnabled()) {
+            refreshUi();
+            return;
+        }
+        int current = generation;
+        scanning = true;
+        nfc.enableReaderMode(this, tag -> runOnUiThread(() -> {
+            if (!scanning || generation != current) return;
+            processTag(tag);
+        }), NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B
+                | NfcAdapter.FLAG_READER_NFC_F | NfcAdapter.FLAG_READER_NFC_V, null);
+        refreshUi();
+    }
+
+    private void applyAccessCard(AccessIdentity id) {
+        if (nfcBusy) return;
+        nfcBusy = true;
+        stopReader();
+        stopType4Hce();
+        scannedBox.setVisibility(View.GONE);
+        showSnack(getString(R.string.toast_starting, id.name));
+        nfcExec.execute(() -> {
+            AccessBackend.Result res = backend.apply(id);
+            // If this card carries a multi-protocol encrypted toy profile, activate its HCE AID too!
+            CardStore.ToyProfile tp = store.getToyProfile(id.id);
+            if (res.ok && tp != null && ce != null && service != null) {
+                if (NativeCore.isLoaded()) NativeCore.toyConfigure(tp.key, tp.sector, tp.payload);
+                try {
+                    ce.registerAidsForService(service, "other", Collections.singletonList(Card.TOY_AID));
+                    Card.toyActive = true;
+                } catch (Throwable ignored) {}
+            } else if (res.ok && Card.toyActive && ce != null && service != null) {
+                Card.toyActive = false;
+                try { ce.removeAidsForService(service, "other"); } catch (Throwable ignored) {}
+            }
+            runOnUiThread(() -> {
+                nfcBusy = false;
+                if (isFinishing() || isDestroyed()) return;
+                showSnack(res.message);
+                refreshUi();
+            });
+        });
+    }
+
+    private void stopAccessEmulation() {
+        if (nfcBusy) return;
+        nfcBusy = true;
+        stopReader();
+        stopType4Hce();
+        showSnack(getString(R.string.toast_restoring));
+        nfcExec.execute(() -> {
+            Card.toyActive = false;
+            if (ce != null && service != null) {
+                try { ce.removeAidsForService(service, "other"); } catch (Throwable ignored) {}
+            }
+            AccessBackend.Result res = backend.stopAndRestore();
+            runOnUiThread(() -> {
+                nfcBusy = false;
+                if (isFinishing() || isDestroyed()) return;
+                showSnack(res.message);
+                refreshUi();
+            });
+        });
+    }
+
+    private void startType4Hce() {
+        if (ce == null) { showSnack(getString(R.string.toast_type4_fail)); return; }
+        if (!ready || nfc == null || !nfc.isEnabled() || nfcBusy) return;
+        stopReader();
+        Runnable register = () -> {
+            hceActive = ce.registerAidsForService(service, "other", Collections.singletonList(Type4.AID));
+            if (!hceActive) {
+                showSnack(getString(R.string.toast_type4_fail));
+                refreshUi();
+                return;
+            }
+            Card.active = true;
+            showSnack(getString(R.string.toast_type4_on));
+            refreshUi();
+        };
+        if (backend.isActiveLocally()) {
+            nfcBusy = true;
+            nfcExec.execute(() -> {
+                backend.stopAndRestore();
+                runOnUiThread(() -> {
+                    nfcBusy = false;
+                    if (!isFinishing() && !isDestroyed()) register.run();
+                });
+            });
+        } else {
+            register.run();
+        }
+    }
+
+    static String decodeNdef(NdefMessage m) {
+        if (m == null || m.getRecords().length != 1) return null;
+        NdefRecord r = m.getRecords()[0];
+        byte[] p = r.getPayload();
+        if (r.getTnf() != 1 || !Arrays.equals(r.getType(), NdefRecord.RTD_TEXT) || p.length < 2) return null;
+        if (NativeCore.isLoaded()) {
+            String s = NativeCore.decodeNdefText(p);
+            return s == null || s.isEmpty() ? null : s;
+        }
+        int start = 1 + (p[0] & 63);
+        if (start >= p.length) return null;
+        return new String(p, start, p.length - start,
+                (p[0] & 128) == 0 ? java.nio.charset.StandardCharsets.UTF_8 : java.nio.charset.StandardCharsets.UTF_16);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updateEyeIcon();
+        refreshUi();
+    }
+
+    @Override
+    protected void onPause() {
+        stopReader();
+        if (hceActive) stopType4Hce();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(stateRx); } catch (Throwable ignored) {}
+        nfcExec.shutdown();
+        super.onDestroy();
+    }
+}

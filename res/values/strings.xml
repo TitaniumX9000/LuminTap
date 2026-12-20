@@ -1,0 +1,279 @@
+<resources>
+    <string name="app_name">TapLab</string>
+    <string name="title">TapLab</string>
+    <string name="settings_title">Settings</string>
+    <string name="card_detail_title">Card Details</string>
+    <string name="toy_title">Cipher Card Lab</string>
+    <string name="wallet_desc">TapLab Access Wallet</string>
+    <string name="wallet_short">TapLab</string>
+    <string name="wallet_long">Open TapLab to switch cards</string>
+    <string name="tile_label">TapLab</string>
+
+    <!-- Status pills & hero -->
+    <string name="status_idle">● Standby</string>
+    <string name="status_reading">● Reading</string>
+    <string name="status_emulating">● Active</string>
+    <string name="status_type4">● Type 4</string>
+    <string name="status_toy">● Cipher Toy</string>
+    <string name="status_nfc_off">● NFC Off</string>
+    <string name="status_no_perm">● Grant Req.</string>
+
+    <string name="hero_ready_title">Ready</string>
+    <string name="hero_ready_sub">Tap Scan Card or choose a card below to emulate</string>
+    <string name="hero_scanning_title">Hold Card Near</string>
+    <string name="hero_scanning_sub">Listening for NFC-A tags (auto-stops after read)</string>
+    <string name="hero_emu_sub">Emulating · Works with screen off</string>
+    <string name="hero_type4_title">Type 4 NDEF Active</string>
+    <string name="hero_toy_title">Cipher Card HCE Active</string>
+    <string name="hero_nfc_off_title">NFC is Off</string>
+    <string name="hero_nfc_off_sub">Enable NFC in Settings to read and emulate cards</string>
+    <string name="hero_no_perm_title">Permission Needed</string>
+    <string name="hero_no_perm_sub">System access enables NFC automation</string>
+    <string name="hero_readonly_hint">Read-only mode (no hardware emulation API)</string>
+    <string name="hero_auto_hint">⚡ Auto-wake on · %1$ds revert</string>
+
+    <!-- Buttons -->
+    <string name="btn_start_read">Scan Card</string>
+    <string name="btn_stop_read">Stop Scan</string>
+    <string name="btn_stop_emu">Stop</string>
+    <string name="btn_start_emu">Emulate</string>
+    <string name="btn_add_manual">Add</string>
+    <string name="btn_save_card">Save Card</string>
+    <string name="btn_emulate_now">Emulate Now</string>
+    <string name="btn_open_nfc">NFC Settings</string>
+    <string name="btn_copy_adb">Copy ADB</string>
+    <string name="btn_recheck">Recheck</string>
+    <string name="btn_exit_test">Exit Test</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_close">Close</string>
+    <string name="btn_enable">Enable</string>
+    <string name="btn_not_now">Not Now</string>
+    <string name="btn_ok">OK</string>
+    <string name="btn_go_settings">Open Settings</string>
+
+    <!-- Home -->
+    <string name="section_my_cards">My Cards</string>
+    <string name="card_count_fmt">%1$d</string>
+    <string name="badge_auto">Auto</string>
+    <string name="badge_active">● Active</string>
+    <string name="badge_tap_emu">Tap to emulate</string>
+    <string name="empty_title">No cards yet</string>
+    <string name="empty_sub">Tap Scan Card and hold a tag near, or add one manually</string>
+    <string name="footer_privacy">Local private storage · No internet · Public NFC-A identity only</string>
+    <string name="scanned_header">Card Detected · %1$s</string>
+    <string name="banner_launch_nfc_title">Launch via NFC disabled</string>
+    <string name="banner_launch_nfc_sub">Allow it so tapping a card opens TapLab directly</string>
+    <string name="dialog_launch_nfc_title">Open TapLab with NFC</string>
+    <string name="dialog_launch_nfc_msg">Tap a compatible tag to open TapLab.</string>
+    <string name="toy_banner_title">Cipher Card Lab</string>
+    <string name="toy_banner_sub">Custom encrypted smartcard toy · Virtual tap &amp; HCE</string>
+
+    <!-- Card Details & Customization -->
+    <string name="detail_customize">Appearance</string>
+    <string name="detail_name">Card Name</string>
+    <string name="detail_theme">Color Theme</string>
+    <string name="detail_pattern">Card Finish</string>
+    <string name="detail_icon">Category Icon</string>
+    <string name="detail_note">Note</string>
+    <string name="detail_note_hint">Optional note or location</string>
+    <string name="detail_params">NFC-A Parameters</string>
+    <string name="detail_edit_hex">Edit Hex Parameters</string>
+    <string name="detail_auto_wake">Auto-Wake Card</string>
+    <string name="detail_auto_wake_sub">Automatically emulate when an external reader field is detected</string>
+    <string name="detail_copy_params">Copy Summary</string>
+    <string name="detail_delete_card">Delete Card</string>
+    <string name="detail_delete_confirm_title">Delete Card?</string>
+    <string name="detail_delete_confirm_msg">Remove “%1$s” from your wallet? This cannot be undone.</string>
+    <string name="pattern_waves">Waves</string>
+    <string name="pattern_minimal">Minimal</string>
+    <string name="pattern_grid">Grid</string>
+    <string name="pattern_diagonal">Lines</string>
+    <string name="editor_new_title">Add Card Manually</string>
+    <string name="editor_save_title">Save Scanned Card</string>
+    <string name="editor_edit_title">Edit Parameters</string>
+    <string name="editor_uid">UID (Hex)</string>
+    <string name="editor_atqa">ATQA (2 bytes)</string>
+    <string name="editor_sak">SAK (1 byte)</string>
+    <string name="editor_name_hint">e.g. Campus / Front Door</string>
+    <string name="editor_uid_hint">04 A1 B2 C3 (4 / 7 / 10 bytes)</string>
+    <string name="editor_bad_hex">Enter valid hexadecimal parameters</string>
+
+    <!-- Categories -->
+    <string name="cat_door">Door</string>
+    <string name="cat_campus">Campus</string>
+    <string name="cat_transit">Transit</string>
+    <string name="cat_home">Home</string>
+    <string name="cat_work">Work</string>
+    <string name="cat_park">Parking</string>
+    <string name="cat_key">Key</string>
+    <string name="cat_card">Card</string>
+
+    <!-- Settings -->
+    <string name="set_sec_nfc">NFC &amp; Permissions</string>
+    <string name="set_launch_nfc">Launch via NFC</string>
+    <string name="set_launch_nfc_sub">Control whether tapping a card opens TapLab</string>
+    <string name="set_write_secure">WRITE_SECURE_SETTINGS</string>
+    <string name="set_write_secure_ok">Granted</string>
+    <string name="set_write_secure_no">Copy ADB command</string>
+    <string name="set_notif">Notifications</string>
+    <string name="set_notif_sub">Shows silent status card &amp; quick Stop action</string>
+    <string name="set_sys_nfc">System NFC Settings</string>
+    <string name="set_sys_nfc_sub">Manage NFC toggle and default reader behavior</string>
+
+    <string name="set_sec_quick">Quick Access</string>
+    <string name="set_wallet_role">Default Wallet App</string>
+    <string name="set_wallet_role_sub">Switch cards directly from lock screen wallet</string>
+    <string name="set_qs_tile">Add Quick Settings Tile</string>
+    <string name="set_qs_tile_sub">Quickly view and switch cards from shade</string>
+
+    <string name="set_sec_auto">Auto-Wake on Reader Field</string>
+    <string name="set_auto_toggle">Passive Auto-Emulate</string>
+    <string name="set_auto_sub_card">Watches RF field · Auto-activates “%1$s”</string>
+    <string name="set_auto_sub_empty">Pick an auto-wake card first</string>
+    <string name="set_auto_timeout">Auto-Revert Delay</string>
+    <string name="set_auto_timeout_sub">Wait time before restoring random UID</string>
+    <string name="set_auto_haptic">Haptic Feedback</string>
+    <string name="set_auto_haptic_sub">Light vibration when a reader field triggers a card</string>
+
+    <string name="set_sec_privacy">Privacy &amp; Startup</string>
+    <string name="set_hide_uid">Mask Partial UID</string>
+    <string name="set_hide_uid_sub">Hide middle bytes in UI, notifications &amp; wallet</string>
+    <string name="set_auto_scan">Scan on Launch</string>
+    <string name="set_auto_scan_sub">Off by default · Opens in calm standby mode</string>
+
+    <string name="set_sec_tools">Data &amp; Sandbox Tools</string>
+    <string name="set_toy_lab">Cipher Card Lab (Toy)</string>
+    <string name="set_toy_lab_sub">Create &amp; test custom encrypted virtual smartcards</string>
+    <string name="set_export">Export Backup (JSON)</string>
+    <string name="set_export_sub">Generate local JSON backup via Rust &amp; copy</string>
+    <string name="set_import">Import Backup (JSON)</string>
+    <string name="set_import_sub">Paste a previously exported TapLab JSON backup</string>
+    <string name="set_type4">Type 4 NDEF Text Test</string>
+    <string name="set_type4_sub">Current text: %1$s</string>
+    <string name="set_force_restore">Force Restore Default NFC</string>
+    <string name="set_force_restore_sub">Clear custom UID and ATQA/SAK controller state</string>
+
+    <string name="set_sec_about">About TapLab</string>
+    <string name="set_about_api">Hardware API &amp; Device</string>
+    <string name="set_about_license">Open Source &amp; Privacy</string>
+    <string name="set_about_license_sub">Apache-2.0 · No root, no internet, no encrypted sector cloning</string>
+
+    <string name="badge_allowed">Allowed</string>
+    <string name="badge_denied">Denied</string>
+    <string name="badge_unsupported">N/A</string>
+    <string name="badge_granted">Granted</string>
+    <string name="badge_needed">Needed</string>
+    <string name="badge_on">On</string>
+    <string name="badge_off">Off</string>
+    <string name="badge_starting">Starting</string>
+    <string name="badge_set">Set</string>
+    <string name="badge_unset">Unset</string>
+    <string name="seconds_fmt">%1$d s</string>
+    <string name="seconds_rec_fmt">%1$d s (Recommended)</string>
+
+    <!-- Toy Lab -->
+    <string name="toy_disclaimer">Educational sandbox powered by Rust (SHA-256 · HMAC · CTR). Simulates encrypted challenge-response over in-app Virtual Tap and private HCE AID — does not clone real third-party MIFARE encrypted sectors.</string>
+    <string name="toy_card_key">Card Secret Key</string>
+    <string name="toy_sector">Virtual Sector (0–15)</string>
+    <string name="toy_payload">Secret Plaintext Payload</string>
+    <string name="toy_ciphertext">Encrypted Ciphertext (Hex)</string>
+    <string name="toy_reader_key">Virtual Reader Key (test right vs wrong!)</string>
+    <string name="toy_btn_tap">Run Virtual Tap</string>
+    <string name="toy_btn_hce_start">Start HCE Toy Emulation</string>
+    <string name="toy_btn_hce_stop">Stop HCE Toy</string>
+    <string name="toy_btn_wrong_key">Wrong Key</string>
+    <string name="toy_trace_title">Live APDU Challenge-Response Trace</string>
+    <string name="toy_aid_label">Private HCE AID: %1$s</string>
+    <string name="toy_saved">Toy card config applied &amp; encrypted in Rust</string>
+    <string name="toy_hce_started">Cipher Card HCE active · Ready for reader APDUs</string>
+    <string name="toy_hce_stopped">Cipher Card HCE stopped</string>
+    <string name="toy_btn_add_wallet">Add to Wallet</string>
+    <string name="toy_btn_update_wallet">Save to Card</string>
+    <string name="toy_wallet_name">Wallet Card Name</string>
+    <string name="toy_wallet_uid">Custom UID (4 / 7 / 10B Hex)</string>
+    <string name="toy_wallet_proto">Protocol Preset</string>
+    <string name="toy_wallet_added">Added to wallet · %1$s</string>
+    <string name="toy_wallet_updated">Updated encrypted card · %1$s</string>
+    <string name="badge_cipher">Cipher</string>
+    <string name="detail_open_cipher">Open in Cipher Lab</string>
+    <string name="detail_cipher_sub">Multi-protocol toy profile · Sector S%1$02d · HCE %2$s</string>
+
+    <!-- Toasts / Snackbars -->
+    <string name="toast_adb_copied">Copied ADB grant command</string>
+    <string name="toast_uid_copied">Copied UID · %1$s</string>
+    <string name="toast_params_copied">Copied card parameters</string>
+    <string name="toast_uid_hidden">Partial UID masked</string>
+    <string name="toast_uid_shown">Full UID visible</string>
+    <string name="toast_saved">Saved · %1$s</string>
+    <string name="toast_updated">Updated · %1$s</string>
+    <string name="toast_deleted">Deleted · %1$s</string>
+    <string name="toast_auto_on">Auto-wake enabled</string>
+    <string name="toast_auto_off">Auto-wake disabled</string>
+    <string name="toast_auto_set">Set as auto-wake card · %1$s</string>
+    <string name="toast_auto_clear">Auto-wake card cleared</string>
+    <string name="toast_need_card">Save a card first</string>
+    <string name="toast_need_nfc_perm">Enable NFC and grant permission first</string>
+    <string name="toast_no_settings_page">System settings page unavailable</string>
+    <string name="toast_wallet_set">Set as default wallet app</string>
+    <string name="toast_wallet_unchanged">Default wallet unchanged</string>
+    <string name="toast_tile_ready">Quick Settings tile ready</string>
+    <string name="toast_tile_manual">Add TapLab from Quick Settings edit panel</string>
+    <string name="toast_export_title">Backup JSON Copied</string>
+    <string name="toast_export_msg">Backed up %1$d cards (public UID/ATQA/SAK &amp; style metadata only).</string>
+    <string name="toast_import_title">Import Backup JSON</string>
+    <string name="toast_import_hint">Paste TapLab JSON backup here</string>
+    <string name="toast_import_ok">Imported / updated %1$d cards</string>
+    <string name="toast_import_err">Invalid JSON or native engine unavailable</string>
+    <string name="toast_type4_msg">Enter custom NDEF text to start ISO 7816-4 emulation.</string>
+    <string name="toast_type4_start">Start Test</string>
+    <string name="toast_type4_on">Type 4 NDEF test active</string>
+    <string name="toast_type4_fail">Failed to register Type 4 AID</string>
+    <string name="toast_starting">Starting · %1$s</string>
+    <string name="toast_restoring">Restoring default NFC…</string>
+    <string name="toast_stopped">Emulation stopped</string>
+    <string name="toast_timeout_set">Auto-revert set to %1$d s</string>
+    <string name="notif_active_title">Emulating · %1$s</string>
+    <string name="notif_active_stop">Stop</string>
+    <string name="notif_mon_title">TapLab Auto-Wake</string>
+    <string name="notif_mon_idle">Standby · Assign an auto-wake card first</string>
+    <string name="notif_mon_ready">Standby · Auto-emulates “%1$s” (%2$ds revert)</string>
+    <string name="tile_active_sub">Emulating</string>
+    <string name="tile_idle_sub">Access Wallet</string>
+
+    <!-- NFC Auto Schedule -->
+    <string name="set_sec_schedule">NFC Schedule</string>
+    <string name="set_sched_enable">Scheduled NFC On / Off</string>
+    <string name="set_sched_sub_off">Auto-disable NFC during quiet hours (e.g. night)</string>
+    <string name="set_sched_next_off">Next: Turn NFC off at %1$s</string>
+    <string name="set_sched_next_on">Next: Turn NFC on at %1$s</string>
+    <string name="set_sched_off_time">Turn Off Time</string>
+    <string name="set_sched_on_time">Turn On Time</string>
+    <string name="set_sched_time_sub">Daily automatic transition</string>
+    <string name="set_sched_alarm_perm">Alarms &amp; Reminders Permission</string>
+    <string name="set_sched_alarm_ok">Exact timing enabled</string>
+    <string name="set_sched_alarm_no">Allow exact timing</string>
+    <string name="dialog_sched_perm_title">NFC automation</string>
+    <string name="dialog_sched_perm_msg">System access enables NFC switching and field detection on supported devices. Exact alarms keep schedules on time.</string>
+    <string name="toast_sched_on">NFC schedule enabled</string>
+    <string name="toast_sched_off">NFC schedule disabled</string>
+    <string name="toast_sched_same">Start and stop times cannot be identical</string>
+    <string name="ui_no_api">Hardware interface unavailable</string>
+    <string name="ui_ext">DerpFest extension</string>
+    <string name="ui_base">NFC OEM extension</string>
+    <string name="ui_active">Active · %1$s</string>
+    <string name="ui_fail">NFC error %1$d</string>
+    <string name="ui_call">NFC error · %1$s</string>
+    <string name="ui_off">NFC is off</string>
+    <string name="ui_need">System permission required</string>
+    <string name="ui_stopped">Emulation stopped</string>
+    <string name="ui_missing">NFC unavailable</string>
+    <string name="ui_card">Access card</string>
+    <string name="ui_chan">Card status</string>
+    <string name="ui_field">Field detection</string>
+    <string name="ui_no_page">Settings unavailable</string>
+    <string name="ui_named_stop">Stopped %1$s</string>
+    <string name="ui_exact_only">Run NFC schedules on time.</string>
+    <string name="ui_secure_only">Enable automatic NFC switching and field detection on supported devices.</string>
+</resources>

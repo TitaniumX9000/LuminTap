@@ -1,0 +1,4 @@
+<quickaccesswallet-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="net.stellafield.taplab.Home"
+    android:shortcutShortLabel="@string/wallet_short"
+    android:shortcutLongLabel="@string/wallet_long"/>

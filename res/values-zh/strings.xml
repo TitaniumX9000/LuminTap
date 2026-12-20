@@ -1,0 +1,279 @@
+<resources>
+    <string name="app_name">TapLab</string>
+    <string name="title">TapLab</string>
+    <string name="settings_title">设置</string>
+    <string name="card_detail_title">卡片详情</string>
+    <string name="toy_title">加密卡玩具实验室</string>
+    <string name="wallet_desc">TapLab 门禁卡包</string>
+    <string name="wallet_short">TapLab</string>
+    <string name="wallet_long">打开 TapLab 切换卡片</string>
+    <string name="tile_label">TapLab</string>
+
+    <!-- Status pills & hero -->
+    <string name="status_idle">● 待机</string>
+    <string name="status_reading">● 读卡中</string>
+    <string name="status_emulating">● 模拟中</string>
+    <string name="status_type4">● Type 4</string>
+    <string name="status_toy">● 加密玩具</string>
+    <string name="status_nfc_off">● NFC 关闭</string>
+    <string name="status_no_perm">● 需授权</string>
+
+    <string name="hero_ready_title">准备就绪</string>
+    <string name="hero_ready_sub">轻点开始读卡，或点选下方卡片定制与模拟</string>
+    <string name="hero_scanning_title">请贴近实体卡</string>
+    <string name="hero_scanning_sub">正在监听 NFC-A 卡片，读到后自动停止</string>
+    <string name="hero_emu_sub">正在模拟 · 可息屏直接刷卡</string>
+    <string name="hero_type4_title">Type 4 测试中</string>
+    <string name="hero_toy_title">加密卡 HCE 模拟中</string>
+    <string name="hero_nfc_off_title">NFC 未开启</string>
+    <string name="hero_nfc_off_sub">开启系统 NFC 后即可读卡与模拟</string>
+    <string name="hero_no_perm_title">需要系统授权</string>
+    <string name="hero_no_perm_sub">系统权限可启用 NFC 自动化</string>
+    <string name="hero_readonly_hint">当前系统仅支持读卡与卡包 UI（无硬件模拟接口）</string>
+    <string name="hero_auto_hint">⚡ 感应自动模拟已开启 · %1$ds 恢复</string>
+
+    <!-- Buttons -->
+    <string name="btn_start_read">开始读卡</string>
+    <string name="btn_stop_read">停止读卡</string>
+    <string name="btn_stop_emu">停止模拟</string>
+    <string name="btn_start_emu">开始模拟</string>
+    <string name="btn_add_manual">手动添加</string>
+    <string name="btn_save_card">保存卡片</string>
+    <string name="btn_emulate_now">立即模拟</string>
+    <string name="btn_open_nfc">NFC 设置</string>
+    <string name="btn_copy_adb">复制 ADB</string>
+    <string name="btn_recheck">重新检测</string>
+    <string name="btn_exit_test">退出测试</string>
+    <string name="btn_cancel">取消</string>
+    <string name="btn_delete">删除</string>
+    <string name="btn_save">保存</string>
+    <string name="btn_close">关闭</string>
+    <string name="btn_enable">去开启</string>
+    <string name="btn_not_now">暂不</string>
+    <string name="btn_ok">确定</string>
+    <string name="btn_go_settings">前往设置</string>
+
+    <!-- Home -->
+    <string name="section_my_cards">我的卡片</string>
+    <string name="card_count_fmt">%1$d 张</string>
+    <string name="badge_auto">自动</string>
+    <string name="badge_active">● 模拟中</string>
+    <string name="badge_tap_emu">点按模拟</string>
+    <string name="empty_title">卡包还是空的</string>
+    <string name="empty_sub">轻点上方「开始读卡」贴近实体卡，或手动添加卡片参数</string>
+    <string name="footer_privacy">仅本地私有存储 · 无联网权限 · 仅模拟公开 NFC-A 身份</string>
+    <string name="scanned_header">已识别卡片 · %1$s</string>
+    <string name="banner_launch_nfc_title">未开启「通过 NFC 启动应用」</string>
+    <string name="banner_launch_nfc_sub">开启后贴卡可直接唤起 TapLab</string>
+    <string name="dialog_launch_nfc_title">碰卡打开 TapLab</string>
+    <string name="dialog_launch_nfc_msg">贴近支持的标签即可打开 TapLab。</string>
+    <string name="toy_banner_title">加密卡玩具实验室</string>
+    <string name="toy_banner_sub">自定义加密智能卡挑战-应答模拟 · 虚拟刷卡与 HCE</string>
+
+    <!-- Card Details & Customization -->
+    <string name="detail_customize">卡面自定义</string>
+    <string name="detail_name">卡片名称</string>
+    <string name="detail_theme">卡面配色</string>
+    <string name="detail_pattern">卡面纹理</string>
+    <string name="detail_icon">分类图标</string>
+    <string name="detail_note">备注</string>
+    <string name="detail_note_hint">备注（可选，如楼栋或用途）</string>
+    <string name="detail_params">NFC-A 公开参数</string>
+    <string name="detail_edit_hex">编辑十六进制参数</string>
+    <string name="detail_auto_wake">设为感应自动卡</string>
+    <string name="detail_auto_wake_sub">检测到外部读卡器射频场时自动激活此卡</string>
+    <string name="detail_copy_params">复制完整参数</string>
+    <string name="detail_delete_card">删除卡片</string>
+    <string name="detail_delete_confirm_title">删除卡片？</string>
+    <string name="detail_delete_confirm_msg">确定要从卡包中移除「%1$s」吗？此操作不可撤销。</string>
+    <string name="pattern_waves">波纹</string>
+    <string name="pattern_minimal">极简</string>
+    <string name="pattern_grid">网格</string>
+    <string name="pattern_diagonal">斜纹</string>
+    <string name="editor_new_title">手动添加卡片</string>
+    <string name="editor_save_title">保存新卡片</string>
+    <string name="editor_edit_title">编辑参数</string>
+    <string name="editor_uid">UID（十六进制）</string>
+    <string name="editor_atqa">ATQA（2 字节）</string>
+    <string name="editor_sak">SAK（1 字节）</string>
+    <string name="editor_name_hint">卡片名称（例如：校园卡 / 单元门）</string>
+    <string name="editor_uid_hint">04 A1 B2 C3（4 / 7 / 10 字节）</string>
+    <string name="editor_bad_hex">请输入合法的十六进制参数</string>
+
+    <!-- Categories -->
+    <string name="cat_door">门禁</string>
+    <string name="cat_campus">校园</string>
+    <string name="cat_transit">交通</string>
+    <string name="cat_home">家庭</string>
+    <string name="cat_work">办公</string>
+    <string name="cat_park">停车</string>
+    <string name="cat_key">钥匙</string>
+    <string name="cat_card">通用</string>
+
+    <!-- Settings -->
+    <string name="set_sec_nfc">NFC 与权限</string>
+    <string name="set_launch_nfc">通过 NFC 启动应用</string>
+    <string name="set_launch_nfc_sub">Launch via NFC · 控制贴卡时是否唤起 TapLab</string>
+    <string name="set_write_secure">WRITE_SECURE_SETTINGS</string>
+    <string name="set_write_secure_ok">已授权</string>
+    <string name="set_write_secure_no">复制 ADB 命令</string>
+    <string name="set_notif">通知权限</string>
+    <string name="set_notif_sub">用于显示常驻模拟状态通知与一键停止按钮</string>
+    <string name="set_sys_nfc">系统 NFC 设置</string>
+    <string name="set_sys_nfc_sub">管理 NFC 开关与系统默认读卡行为</string>
+
+    <string name="set_sec_quick">快捷入口</string>
+    <string name="set_wallet_role">默认钱包应用</string>
+    <string name="set_wallet_role_sub">在锁屏与快捷钱包中直接切换门禁卡</string>
+    <string name="set_qs_tile">添加快捷设置磁贴</string>
+    <string name="set_qs_tile_sub">在下拉控制中心一键查看与管理卡片</string>
+
+    <string name="set_sec_auto">感应自动模拟</string>
+    <string name="set_auto_toggle">感应自动模拟</string>
+    <string name="set_auto_sub_card">被动监听射频场 · 自动启用「%1$s」</string>
+    <string name="set_auto_sub_empty">需先指定一张感应自动卡</string>
+    <string name="set_auto_timeout">自动恢复延迟</string>
+    <string name="set_auto_timeout_sub">感应触发后自动恢复随机 UID 的等待时间</string>
+    <string name="set_auto_haptic">感应触发震动</string>
+    <string name="set_auto_haptic_sub">检测到外部读卡器并切换卡片时轻微震动</string>
+
+    <string name="set_sec_privacy">隐私与启动</string>
+    <string name="set_hide_uid">隐藏部分 UID</string>
+    <string name="set_hide_uid_sub">在界面、通知与快捷钱包中遮罩中间字节</string>
+    <string name="set_auto_scan">启动时自动进入读卡模式</string>
+    <string name="set_auto_scan_sub">默认关闭 · 保持待机更省电、避免误读</string>
+
+    <string name="set_sec_tools">数据与工具</string>
+    <string name="set_toy_lab">加密卡玩具实验室</string>
+    <string name="set_toy_lab_sub">自定义虚拟加密卡片并体验认证与 HCE 模拟</string>
+    <string name="set_export">导出卡片备份 (JSON)</string>
+    <string name="set_export_sub">通过 Rust 引擎生成纯本地 JSON 备份并复制</string>
+    <string name="set_import">导入卡片备份 (JSON)</string>
+    <string name="set_import_sub">粘贴此前导出的 JSON 恢复卡包</string>
+    <string name="set_type4">Type 4 NDEF 文本测试</string>
+    <string name="set_type4_sub">当前文本：%1$s</string>
+    <string name="set_force_restore">强制恢复默认 NFC</string>
+    <string name="set_force_restore_sub">清除自定义 UID 与 ATQA/SAK 寄存器状态</string>
+
+    <string name="set_sec_about">关于 TapLab</string>
+    <string name="set_about_api">硬件接口与设备</string>
+    <string name="set_about_license">开源与隐私声明</string>
+    <string name="set_about_license_sub">Apache-2.0 · 免 Root、无联网、无外部存储权限、不复制加密扇区</string>
+
+    <string name="badge_allowed">已允许</string>
+    <string name="badge_denied">未允许</string>
+    <string name="badge_unsupported">不支持</string>
+    <string name="badge_granted">已授权</string>
+    <string name="badge_needed">需授权</string>
+    <string name="badge_on">已开启</string>
+    <string name="badge_off">已关闭</string>
+    <string name="badge_starting">启动中</string>
+    <string name="badge_set">已设置</string>
+    <string name="badge_unset">未设置</string>
+    <string name="seconds_fmt">%1$d 秒</string>
+    <string name="seconds_rec_fmt">%1$d 秒（推荐）</string>
+
+    <!-- Toy Lab -->
+    <string name="toy_disclaimer">基于 Rust (SHA-256 · HMAC · CTR) 的开源教学玩具沙盒：可在应用内模拟挑战-应答鉴权流程，也可通过私有 HCE AID 与另一台 NFC 手机交互，不读取或复制真实第三方 MIFARE 加密扇区。</string>
+    <string name="toy_card_key">卡片密钥（Passphrase）</string>
+    <string name="toy_sector">虚拟扇区号（0–15）</string>
+    <string name="toy_payload">加密明文内容</string>
+    <string name="toy_ciphertext">当前密文（Hex）</string>
+    <string name="toy_reader_key">模拟读卡器密钥（可故意输错测试拒绝！）</string>
+    <string name="toy_btn_tap">模拟刷卡测试</string>
+    <string name="toy_btn_hce_start">开启加密卡 HCE 模拟</string>
+    <string name="toy_btn_hce_stop">停止 HCE 模拟</string>
+    <string name="toy_btn_wrong_key">试错密钥</string>
+    <string name="toy_trace_title">实时 APDU 挑战-应答报文</string>
+    <string name="toy_aid_label">私有 HCE AID：%1$s</string>
+    <string name="toy_saved">已使用 Rust 加密并更新玩具卡配置</string>
+    <string name="toy_hce_started">加密卡 HCE 已启动 · 等待外部读卡器指令</string>
+    <string name="toy_hce_stopped">已停止加密卡 HCE 模拟</string>
+    <string name="toy_btn_add_wallet">加入卡包</string>
+    <string name="toy_btn_update_wallet">保存到该卡片</string>
+    <string name="toy_wallet_name">卡包中的名称</string>
+    <string name="toy_wallet_uid">自定义 UID（4 / 7 / 10 字节 Hex）</string>
+    <string name="toy_wallet_proto">多协议预设</string>
+    <string name="toy_wallet_added">已加入卡包 · %1$s</string>
+    <string name="toy_wallet_updated">已更新加密卡 · %1$s</string>
+    <string name="badge_cipher">加密</string>
+    <string name="detail_open_cipher">在加密卡实验室中编辑</string>
+    <string name="detail_cipher_sub">多协议加密玩具 · 扇区 S%1$02d · HCE %2$s</string>
+
+    <!-- Toasts / Snackbars -->
+    <string name="toast_adb_copied">已复制 ADB 授权命令</string>
+    <string name="toast_uid_copied">已复制 UID · %1$s</string>
+    <string name="toast_params_copied">已复制卡片参数</string>
+    <string name="toast_uid_hidden">已隐藏部分 UID</string>
+    <string name="toast_uid_shown">已显示完整 UID</string>
+    <string name="toast_saved">已保存 · %1$s</string>
+    <string name="toast_updated">已更新 · %1$s</string>
+    <string name="toast_deleted">已删除 · %1$s</string>
+    <string name="toast_auto_on">已开启感应自动模拟</string>
+    <string name="toast_auto_off">已关闭感应自动模拟</string>
+    <string name="toast_auto_set">已设为感应自动卡 · %1$s</string>
+    <string name="toast_auto_clear">已取消感应自动卡</string>
+    <string name="toast_need_card">请先保存一张卡片</string>
+    <string name="toast_need_nfc_perm">请先开启 NFC 并授予系统权限</string>
+    <string name="toast_no_settings_page">未找到对应系统设置页面</string>
+    <string name="toast_wallet_set">已设为默认钱包应用</string>
+    <string name="toast_wallet_unchanged">未更改默认钱包</string>
+    <string name="toast_tile_ready">快捷磁贴已就绪</string>
+    <string name="toast_tile_manual">可在下拉控制中心编辑中手动添加</string>
+    <string name="toast_export_title">已复制备份 JSON</string>
+    <string name="toast_export_msg">共 %1$d 张卡片，仅含公开 UID/ATQA/SAK 与外观元数据。</string>
+    <string name="toast_import_title">导入卡片备份</string>
+    <string name="toast_import_hint">在此粘贴 TapLab JSON 备份内容</string>
+    <string name="toast_import_ok">已导入 / 更新 %1$d 张卡片</string>
+    <string name="toast_import_err">JSON 格式无效或原生引擎未加载</string>
+    <string name="toast_type4_msg">保存自定义文本后，将返回主页并启动 ISO 7816-4 NDEF 模拟。</string>
+    <string name="toast_type4_start">启动测试</string>
+    <string name="toast_type4_on">已开启 Type 4 NDEF 文本测试</string>
+    <string name="toast_type4_fail">Type 4 注册失败</string>
+    <string name="toast_starting">正在启动 · %1$s</string>
+    <string name="toast_restoring">正在恢复默认 NFC…</string>
+    <string name="toast_stopped">已停止模拟</string>
+    <string name="toast_timeout_set">已设为 %1$d 秒后自动恢复</string>
+    <string name="notif_active_title">正在模拟 · %1$s</string>
+    <string name="notif_active_stop">停止模拟</string>
+    <string name="notif_mon_title">TapLab 感应自动模拟</string>
+    <string name="notif_mon_idle">待命中 · 请先在卡片菜单中指定自动感应卡</string>
+    <string name="notif_mon_ready">待命中 · 贴近读卡器自动启用「%1$s」(%2$ds 恢复)</string>
+    <string name="tile_active_sub">模拟中</string>
+    <string name="tile_idle_sub">门禁卡包</string>
+
+    <!-- NFC Auto Schedule -->
+    <string name="set_sec_schedule">NFC 定时开关</string>
+    <string name="set_sched_enable">定时自动开启 / 关闭 NFC</string>
+    <string name="set_sched_sub_off">如夜间自动关闭 NFC，早晨自动恢复开启</string>
+    <string name="set_sched_next_off">下次动作：%1$s 自动关闭 NFC</string>
+    <string name="set_sched_next_on">下次动作：%1$s 自动开启 NFC</string>
+    <string name="set_sched_off_time">自动关闭时间</string>
+    <string name="set_sched_on_time">自动开启时间</string>
+    <string name="set_sched_time_sub">每日定时执行</string>
+    <string name="set_sched_alarm_perm">闹钟与提醒权限</string>
+    <string name="set_sched_alarm_ok">已启用精确定时</string>
+    <string name="set_sched_alarm_no">允许精确定时</string>
+    <string name="dialog_sched_perm_title">NFC 自动化</string>
+    <string name="dialog_sched_perm_msg">系统权限可在支持的设备上启用 NFC 自动开关和感应检测。精确定时可让开关准点执行。</string>
+    <string name="toast_sched_on">已开启 NFC 定时开关</string>
+    <string name="toast_sched_off">已关闭 NFC 定时开关</string>
+    <string name="toast_sched_same">开启与关闭时间不能相同</string>
+    <string name="ui_no_api">未检测到硬件接口</string>
+    <string name="ui_ext">DerpFest 扩展</string>
+    <string name="ui_base">NFC 厂商扩展</string>
+    <string name="ui_active">模拟中 · %1$s</string>
+    <string name="ui_fail">NFC 错误 %1$d</string>
+    <string name="ui_call">NFC 错误 · %1$s</string>
+    <string name="ui_off">NFC 已关闭</string>
+    <string name="ui_need">需要系统权限</string>
+    <string name="ui_stopped">已停止模拟</string>
+    <string name="ui_missing">NFC 不可用</string>
+    <string name="ui_card">门禁卡</string>
+    <string name="ui_chan">卡片状态</string>
+    <string name="ui_field">感应检测</string>
+    <string name="ui_no_page">无法打开设置</string>
+    <string name="ui_named_stop">已停止 %1$s</string>
+    <string name="ui_exact_only">让 NFC 按设定时间准点开关。</string>
+    <string name="ui_secure_only">在支持的设备上启用 NFC 自动开关和感应检测。</string>
+</resources>
