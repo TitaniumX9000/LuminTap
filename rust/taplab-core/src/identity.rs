@@ -3,6 +3,13 @@
 //! Modeled after DerpFest AccessCard's `CardIdentity` / `TypeAIdentityCodec`
 //! (Apache-2.0). Never stores or copies encrypted MIFARE Classic sectors or keys.
 
+/// True when a 4-byte UID starts with `0x08`, which ISO/IEC 14443-3 & NCI 2.0
+/// reserve for dynamically generated random IDs (controllers may ignore pinning it).
+#[inline]
+pub fn is_random_rid_prefix(uid: &[u8]) -> bool {
+    uid.len() == 4 && uid[0] == 0x08
+}
+
 /// Valid NFC-A UID lengths per ISO/IEC 14443-3A.
 pub const VALID_UID_LENS: [usize; 3] = [4, 7, 10];
 
@@ -330,5 +337,12 @@ mod tests {
         assert!(validate_identity("01020304", "0400", 256).is_err());
         assert!(validate_identity("0102030G", "0400", 0x08).is_err());
         assert!(validate_identity("012", "0400", 0x08).is_err());
+    }
+
+    #[test]
+    fn test_random_rid_prefix() {
+        assert!(is_random_rid_prefix(&[0x08, 0x11, 0x22, 0x33]));
+        assert!(!is_random_rid_prefix(&[0x04, 0x11, 0x22, 0x33]));
+        assert!(!is_random_rid_prefix(&[0x08, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66]));
     }
 }

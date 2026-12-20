@@ -239,8 +239,11 @@
     <string name="notif_mon_title">TapLab Auto-Wake</string>
     <string name="notif_mon_idle">Standby · Assign an auto-wake card first</string>
     <string name="notif_mon_ready">Standby · Auto-emulates “%1$s” (%2$ds revert)</string>
-    <string name="tile_active_sub">Emulating</string>
-    <string name="tile_idle_sub">Access Wallet</string>
+    <string name="tile_active_sub">Tap to stop</string>
+    <string name="tile_idle_sub">Tap to emulate</string>
+    <string name="hint_random_rid_08">Heads up: 4-byte UIDs starting with 08 are reserved for random IDs in the NFC spec, so the chip may not hold this value fixed.</string>
+    <string name="hint_m1_encrypted">This card has encrypted sectors. TapLab can only emulate its public ID, which works on doors that check the UID alone, but not on readers that verify encrypted sector data.</string>
+    <string name="hint_m1_default_key">This MIFARE Classic card still uses default keys on the sectors we checked, though TapLab itself only emulates the public card ID.</string>
 
     <!-- NFC Auto Schedule -->
     <string name="set_sec_schedule">NFC Schedule</string>

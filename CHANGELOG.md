@@ -1,5 +1,19 @@
 # TapLab 更新日志
 
+## 1.2.2 · 2026-12-20
+
+Android `versionCode` 14，`versionName` `1.2.2`。
+
+- **快捷设置磁贴一键启停与让位移动支付**：点击下拉磁贴可直接停止当前门禁模拟并恢复默认 NFC 路由（把支付路由交回 Google Wallet / 支付宝等），待机时点击直接激活感应自动卡（或首张已保存卡片）。
+- **重绘快捷磁贴图标（`ic_tile.xml`）**：改为清晰的圆角门禁卡轮廓 + 磁条 + 右侧小波纹，不再与 Wi-Fi 图标混淆。
+- **精简并改为英文默认 README**：[README.md](README.md) 面向 GitHub 首页更简洁清晰、易于搜索，完整中文说明拆分至 [README_zh.md](README_zh.md)。
+- **修正 `0x08` 随机 RID 前缀限制**：
+  - 将加密卡玩具实验室默认演示 UID 从 `08 54 41 50` 改为 `04 54 41 50`。
+  - Rust 核心新增 `is_random_rid_prefix` 检测，并在读卡、手动编辑与加入卡包时给出自然清晰的提示，说明以 `08` 开头的 4 字节 UID 按规范可能无法固定输出。
+- **MIFARE Classic 扇区只读探测与自然语言提示**：读卡时使用标准默认密钥做轻量只读检测（不破解密钥），用通顺地道的语言说明卡片是否含加密扇区及实际适用范围。
+- 设置页「关于 TapLab」改为动态读取 APK `versionName`。
+- 补充跨机型底层限制与息屏供电配置（`CE_ON_SCREEN_OFF_STATE` / `SCREEN_OFF_POWER_STATE`）排查说明。
+
 ## 1.2.1 · 2026-12-20
 
 Android `versionCode` 13，`versionName` `1.2.1`，Rust 核心 `1.2.0`。

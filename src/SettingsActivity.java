@@ -361,7 +361,11 @@ public class SettingsActivity extends Activity {
         String coreDesc = nativeOk
                 ? ("libtaplab_core.so v" + NativeCore.safeVersion() + " · " + (NativeCore.safeSelfTest() ? "OK" : "ERR"))
                 : "Java fallback mode";
-        addInfoRow(g6, R.drawable.ic_info, "TapLab 1.2.1", coreDesc, true);
+        String appVer = "1.2.2";
+        try {
+            appVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable ignored) {}
+        addInfoRow(g6, R.drawable.ic_info, "TapLab " + appVer, coreDesc, true);
         addInfoRow(g6, R.drawable.ic_shield, getString(R.string.set_about_api),
                 backend.apiFlavorLabel() + "  ·  " + Build.DEVICE + " (Android " + Build.VERSION.RELEASE + ")", true);
         addInfoRow(g6, R.drawable.ic_code, getString(R.string.set_about_license),

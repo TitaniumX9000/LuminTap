@@ -115,6 +115,16 @@ pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_classifyChi
 }
 
 #[no_mangle]
+pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_isRandomRidPrefix(
+    env: JEnv,
+    _cls: JClass,
+    uid: JByteArray,
+) -> JBoolean {
+    let v = jbytes_to_vec(env, uid);
+    if identity::is_random_rid_prefix(&v) { 1 } else { 0 }
+}
+
+#[no_mangle]
 pub unsafe extern "system" fn Java_net_stellafield_taplab_NativeCore_formatUidSpaced(
     env: JEnv,
     _cls: JClass,

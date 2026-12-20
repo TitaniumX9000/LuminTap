@@ -158,9 +158,17 @@ final class CardEditorDialog {
                         uid = AccessIdentity.parseHexFallback(u);
                         atqa = AccessIdentity.parseHexFallback(a);
                         sak = parsedSak;
-                        errTv.setVisibility(View.GONE);
+                        if (NativeCore.safeIsRandomRidPrefix(uid)) {
+                            errTv.setText(ctx.getString(R.string.hint_random_rid_08));
+                            errTv.setTextColor(t.onWarnCont);
+                            errTv.setVisibility(View.VISIBLE);
+                        } else {
+                            errTv.setTextColor(t.error);
+                            errTv.setVisibility(View.GONE);
+                        }
                     } else {
                         errTv.setText(err);
+                        errTv.setTextColor(t.error);
                         errTv.setVisibility(View.VISIBLE);
                     }
                 } else if (seed != null) {

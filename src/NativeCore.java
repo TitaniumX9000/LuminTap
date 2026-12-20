@@ -36,6 +36,7 @@ final class NativeCore {
     static native String engineVersion();
     static native boolean selfTest();
     static native String validateIdentity(String uidHex, String atqaHex, int sak);
+    static native boolean isRandomRidPrefix(byte[] uid);
     static native String classifyChip(byte[] atqa, int sak, int uidLen);
     static native String formatUidSpaced(byte[] uid);
     static native String formatUidMasked(byte[] uid);
@@ -93,6 +94,11 @@ final class NativeCore {
         } catch (IllegalArgumentException e) {
             return e.getMessage() == null ? "Invalid hex" : e.getMessage();
         }
+    }
+
+    static boolean safeIsRandomRidPrefix(byte[] uid) {
+        if (uid == null || uid.length != 4) return false;
+        return isLoaded() ? isRandomRidPrefix(uid) : ((uid[0] & 0xFF) == 0x08);
     }
 
     static String safeClassify(byte[] atqa, int sak, int uidLen) {

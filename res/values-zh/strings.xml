@@ -239,8 +239,11 @@
     <string name="notif_mon_title">TapLab 感应自动模拟</string>
     <string name="notif_mon_idle">待命中 · 请先在卡片菜单中指定自动感应卡</string>
     <string name="notif_mon_ready">待命中 · 贴近读卡器自动启用「%1$s」(%2$ds 恢复)</string>
-    <string name="tile_active_sub">模拟中</string>
-    <string name="tile_idle_sub">门禁卡包</string>
+    <string name="tile_active_sub">点此停止并让位支付</string>
+    <string name="tile_idle_sub">点此快速模拟</string>
+    <string name="hint_random_rid_08">提示：按 NFC 规范，以 08 开头的 4 字节卡号会被保留作随机 ID，控制器可能无法将它固定输出。</string>
+    <string name="hint_m1_encrypted">这张卡的部分扇区带有加密保护。TapLab 只能模拟它的公开卡号：如果门禁只核对卡号，通常可以正常刷开；如果需要校验扇区里的加密数据，就无法通过手机模拟。</string>
+    <string name="hint_m1_default_key">这张 MIFARE Classic 卡在已检测的扇区上仍使用默认密钥，不过 TapLab 目前仅会模拟它的公开卡号。</string>
 
     <!-- NFC Auto Schedule -->
     <string name="set_sec_schedule">NFC 定时开关</string>

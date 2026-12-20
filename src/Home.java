@@ -18,6 +18,7 @@ import android.nfc.NdefRecord;
 import android.nfc.NfcAdapter;
 import android.nfc.Tag;
 import android.nfc.cardemulation.CardEmulation;
+import android.nfc.tech.MifareClassic;
 import android.nfc.tech.Ndef;
 import android.nfc.tech.NfcA;
 import android.os.Build;
@@ -76,6 +77,7 @@ public class Home extends Activity {
     volatile boolean nfcBusy;
     int generation;
     AccessIdentity lastScanned;
+    String lastScanHint = "";
     final ExecutorService nfcExec = Executors.newSingleThreadExecutor();
 
     final Runnable hideSnack = () -> {
@@ -455,13 +457,50 @@ public class Home extends Activity {
         if (uid != null && atqa != null && atqa.length == 2 && sak >= 0 && sak <= 255
                 && (uid.length == 4 || uid.length == 7 || uid.length == 10)) {
             int autoStyle = Math.abs(uid[0]) % 8;
+            String hint = buildScanHint(tag, uid);
             lastScanned = new AccessIdentity("scan", "NFC-A Card", uid, atqa, sak,
                     String.join(" · ", techSet), System.currentTimeMillis(), autoStyle, 0, 0);
+            lastScanHint = hint;
             stopReader();
             renderScanned(lastScanned);
             refreshUi();
             showSnack(getString(R.string.scanned_header, lastScanned.chipLabel()));
         }
+    }
+
+    /** Lightweight, read-only check using standard default key (never cracks keys). */
+    private String buildScanHint(Tag tag, byte[] uid) {
+        StringBuilder sb = new StringBuilder();
+        if (NativeCore.safeIsRandomRidPrefix(uid)) {
+            sb.append(getString(R.string.hint_random_rid_08));
+        }
+        MifareClassic mc = MifareClassic.get(tag);
+        if (mc != null) {
+            boolean anyLocked = false;
+            boolean checked = false;
+            try {
+                mc.connect();
+                int sectorsToCheck = Math.min(4, mc.getSectorCount());
+                for (int s = 0; s < sectorsToCheck; s++) {
+                    checked = true;
+                    boolean ok = mc.authenticateSectorWithKeyA(s, MifareClassic.KEY_DEFAULT)
+                            || mc.authenticateSectorWithKeyB(s, MifareClassic.KEY_DEFAULT);
+                    if (!ok) {
+                        anyLocked = true;
+                        break;
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Skip silently if tag moved away before probe finished
+            } finally {
+                try { mc.close(); } catch (Throwable ignored) {}
+            }
+            if (checked) {
+                if (sb.length() > 0) sb.append("\n\n");
+                sb.append(getString(anyLocked ? R.string.hint_m1_encrypted : R.string.hint_m1_default_key));
+            }
+        }
+        return sb.toString();
     }
 
     private void renderScanned(AccessIdentity id) {
@@ -493,6 +532,17 @@ public class Home extends Activity {
 
         if (!id.note.isEmpty()) {
             scannedBox.addView(Theme.text(this, id.note, 12, t.onSurfaceVar, false));
+        }
+
+        if (lastScanHint != null && !lastScanHint.isEmpty()) {
+            TextView hintTv = Theme.text(this, lastScanHint, 12, t.onWarnCont, false);
+            hintTv.setBackground(Theme.rounded(this, t.warnCont, 14));
+            hintTv.setPadding(Theme.dp(this, 12), Theme.dp(this, 10), Theme.dp(this, 12), Theme.dp(this, 10));
+            hintTv.setLineSpacing(Theme.dp(this, 2), 1f);
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            hlp.topMargin = Theme.dp(this, 10);
+            scannedBox.addView(hintTv, hlp);
         }
 
         LinearLayout row = new LinearLayout(this);

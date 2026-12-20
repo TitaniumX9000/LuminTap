@@ -153,7 +153,7 @@ public class ToyLabActivity extends Activity {
         walletCard.addView(walletNameIn, mb(12));
 
         walletCard.addView(fieldLabel(getString(R.string.toy_wallet_uid)));
-        walletUidIn = inputField(linkedCard != null ? linkedCard.uidFormatted() : "08 54 41 50", true);
+        walletUidIn = inputField(linkedCard != null ? linkedCard.uidFormatted() : "04 54 41 50", true);
         walletCard.addView(walletUidIn, mb(12));
 
         walletCard.addView(fieldLabel(getString(R.string.toy_wallet_proto)));
@@ -352,6 +352,9 @@ public class ToyLabActivity extends Activity {
             return;
         }
         byte[] uid = AccessIdentity.parseHexFallback(uidStr);
+        if (NativeCore.safeIsRandomRidPrefix(uid)) {
+            Toast.makeText(this, getString(R.string.hint_random_rid_08), Toast.LENGTH_LONG).show();
+        }
         byte[] atqa = AccessIdentity.parseHexFallback(atqaStr);
         String key = cardKeyIn.getText().toString();
         if (key.isEmpty()) key = "taplab-demo-key";
