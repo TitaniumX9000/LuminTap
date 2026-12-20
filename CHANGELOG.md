@@ -1,5 +1,17 @@
 # TapLab 更新日志
 
+## 1.3.1 · 2026-12-20
+
+Android `versionCode` 16，`versionName` `1.3.1`。
+
+- **修复 Shizuku 运行时误报「未启动」**：改为实现官方 Shizuku Binder 推送协议（导出受 `INTERACT_ACROSS_USERS_FULL` 保护的 `TapLabShizukuProvider` 接收 `sendBinder`，并补齐 `moe.shizuku.api.BinderContainer` 与 `moe.shizuku.client.V3_SUPPORT`）。
+- **零依赖接入 Shizuku 授权与自动执行 `pm grant`**：
+  - 在「设置 → NFC 与权限」支持直接向 Shizuku 发起授权申请，将 TapLab 加入 Shizuku 的「已授权应用」列表。
+  - 用户允许后，TapLab 自动通过 `IShizukuService.newProcess` 执行 `pm grant net.stellafield.taplab android.permission.WRITE_SECURE_SETTINGS`，全程无需电脑或手动复制命令。
+  - 首页缺少 `WRITE_SECURE_SETTINGS` 权限且检测到 Shizuku 运行时，直接显示「通过 Shizuku 授权」按钮。
+- **构建脚本支持递归编译 `src/`**：更新 `build.ps1` 与 `build.sh`，递归编译并打包 `net/` 与 `moe/` 字节码目录。
+- 兼容性报告新增 `shizukuAuthorized=` 字段。
+
 ## 1.3.0 · 2026-12-20
 
 Android `versionCode` 15，`versionName` `1.3.0`。

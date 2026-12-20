@@ -142,27 +142,66 @@ public class SettingsActivity extends Activity {
                 });
 
         boolean secureOk = backend.hasWriteSecureSettings();
+        boolean shizukuInst = ShizukuGrant.isInstalled(this);
+        boolean shizukuRun = shizukuInst && ShizukuGrant.isRunning(this);
+        boolean shizukuAuth = shizukuRun && ShizukuGrant.isPermissionGranted(this);
+
         addNavRow(g1, R.drawable.ic_shield, getString(R.string.set_write_secure),
-                getString(secureOk ? R.string.set_write_secure_ok : R.string.set_write_secure_no),
+                getString(secureOk ? R.string.set_write_secure_ok
+                        : (shizukuRun ? R.string.set_shizuku_grant_now : R.string.set_write_secure_no)),
                 getString(secureOk ? R.string.badge_granted : R.string.badge_needed),
                 secureOk ? t.okCont : t.warnCont,
                 secureOk ? t.onOkCont : t.onWarnCont,
                 true, () -> {
-                    copy("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD);
-                    toast(getString(R.string.toast_adb_copied));
+                    if (!secureOk && shizukuRun) {
+                        runShizukuGrant();
+                    } else {
+                        copy("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD);
+                        toast(getString(R.string.toast_adb_copied));
+                    }
                 });
 
-        boolean shizukuInst = ShizukuGrant.isInstalled(this);
-        boolean shizukuRun = shizukuInst && ShizukuGrant.isRunning(this);
+        String shizukuSub;
+        String shizukuBadge;
+        int shizukuBg;
+        int shizukuFg;
+        if (shizukuRun && shizukuAuth && !secureOk) {
+            shizukuSub = getString(R.string.set_shizuku_grant_now);
+            shizukuBadge = getString(R.string.badge_grant);
+            shizukuBg = t.primaryCont;
+            shizukuFg = t.onPrimaryCont;
+        } else if (shizukuRun && shizukuAuth) {
+            shizukuSub = getString(R.string.set_shizuku_authorized);
+            shizukuBadge = getString(R.string.badge_authorized);
+            shizukuBg = t.okCont;
+            shizukuFg = t.onOkCont;
+        } else if (shizukuRun) {
+            shizukuSub = getString(R.string.set_shizuku_need_auth);
+            shizukuBadge = getString(R.string.badge_authorize);
+            shizukuBg = t.warnCont;
+            shizukuFg = t.onWarnCont;
+        } else if (shizukuInst) {
+            shizukuSub = getString(R.string.set_shizuku_stopped);
+            shizukuBadge = getString(R.string.badge_stopped);
+            shizukuBg = t.surfaceHigh;
+            shizukuFg = t.onSurfaceVar;
+        } else {
+            shizukuSub = getString(R.string.set_shizuku_missing);
+            shizukuBadge = getString(R.string.badge_unsupported);
+            shizukuBg = t.surfaceHigh;
+            shizukuFg = t.onSurfaceVar;
+        }
         addNavRow(g1, R.drawable.ic_bolt, getString(R.string.set_shizuku),
-                getString(shizukuRun ? R.string.set_shizuku_running
-                        : (shizukuInst ? R.string.set_shizuku_stopped : R.string.set_shizuku_missing)),
-                getString(shizukuRun ? R.string.badge_running
-                        : (shizukuInst ? R.string.badge_stopped : R.string.badge_unsupported)),
-                shizukuRun ? t.okCont : t.surfaceHigh,
-                shizukuRun ? t.onOkCont : t.onSurfaceVar,
-                true, () -> {
-                    if (shizukuInst) {
+                shizukuSub, shizukuBadge, shizukuBg, shizukuFg, true, () -> {
+                    if (shizukuRun && !shizukuAuth) {
+                        if (ShizukuGrant.requestPermission(this, ShizukuGrant.REQ_CODE_SECURE_SETTINGS)) {
+                            toast(getString(R.string.toast_shizuku_requested));
+                        } else {
+                            toast(getString(R.string.toast_shizuku_failed, "IPC"));
+                        }
+                    } else if (shizukuRun && !secureOk) {
+                        runShizukuGrant();
+                    } else if (shizukuInst) {
                         if (!ShizukuGrant.openShizuku(this)) {
                             copy("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD);
                             toast(getString(R.string.toast_adb_copied));
@@ -382,7 +421,7 @@ public class SettingsActivity extends Activity {
         String coreDesc = nativeOk
                 ? ("libtaplab_core.so v" + NativeCore.safeVersion() + " · " + (NativeCore.safeSelfTest() ? "OK" : "ERR"))
                 : "Java fallback mode";
-        String appVer = "1.2.2";
+        String appVer = "1.3.1";
         try {
             appVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Throwable ignored) {}
@@ -663,6 +702,20 @@ public class SettingsActivity extends Activity {
     private void copy(String label, String text) {
         ClipboardManager cm = getSystemService(ClipboardManager.class);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, text));
+    }
+
+    private void runShizukuGrant() {
+        ShizukuGrant.grantWriteSecureSettings(this, (ok, detail) -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (ok) {
+                toast(getString(R.string.toast_shizuku_granted));
+            } else if ("Requested Shizuku permission".equals(detail)) {
+                toast(getString(R.string.toast_shizuku_requested));
+            } else {
+                toast(getString(R.string.toast_shizuku_failed, detail));
+            }
+            render();
+        }));
     }
 
     private void toast(String msg) {

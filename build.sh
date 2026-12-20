@@ -37,8 +37,13 @@ fi
 
 "$BUILD_TOOLS/aapt2" compile --dir res -o out/res.zip
 "$BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml --java out/gen -o out/base.apk out/res.zip
-javac -encoding UTF-8 --release 11 -classpath "$ANDROID_JAR" -d out out/gen/net/stellafield/taplab/R.java src/*.java
-jar cf out/program.jar -C out net
+mapfile -t JAVA_FILES < <(find src -name '*.java' | sort)
+javac -encoding UTF-8 --release 11 -classpath "$ANDROID_JAR" -d out out/gen/net/stellafield/taplab/R.java "${JAVA_FILES[@]}"
+JAR_ARGS=(cf out/program.jar -C out net)
+if [[ -d out/moe ]]; then
+  JAR_ARGS+=(-C out moe)
+fi
+jar "${JAR_ARGS[@]}"
 java -cp "$BUILD_TOOLS/lib/d8.jar" com.android.tools.r8.D8 --min-api 30 --lib "$ANDROID_JAR" --output out out/program.jar
 jar uf out/base.apk -C out classes.dex
 if [[ "$SO_BUILT" -eq 1 ]]; then

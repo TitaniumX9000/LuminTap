@@ -100,11 +100,13 @@ RunChecked aapt2 compile --dir res -o out/res.zip
 RunChecked aapt2 link -I $jar --manifest AndroidManifest.xml --java out/gen -o out/base.apk out/res.zip
 
 # 3. Compile Java shell + generated R.java
-$javaFiles = Get-ChildItem -Path "src" -Filter "*.java" | ForEach-Object { $_.FullName }
+$javaFiles = Get-ChildItem -Path "src" -Recurse -Filter "*.java" | ForEach-Object { $_.FullName }
 RunChecked javac -encoding UTF-8 --release 11 -classpath $jar -d out out/gen/net/stellafield/taplab/R.java @javaFiles
 
 # 4. Dex with D8
-RunChecked jar cf out/program.jar -C out net
+$jarArgs = @("cf", "out/program.jar", "-C", "out", "net")
+if (Test-Path "out\moe") { $jarArgs += @("-C", "out", "moe") }
+RunChecked jar @jarArgs
 RunChecked java -cp tools/android-15/lib/d8.jar com.android.tools.r8.D8 --min-api 30 --lib $jar --output out out/program.jar
 
 # 5. Add classes.dex and uncompressed 16KB-aligned native Rust library

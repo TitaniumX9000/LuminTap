@@ -683,14 +683,35 @@ public class Home extends Activity {
                         t.onWarnCont, t.warnCont, 0x22FFFFFF,
                         () -> NfcPages.open(this)));
             } else {
-                View copy = Theme.pillButton(this, getString(R.string.btn_copy_adb), R.drawable.ic_copy,
-                        t.onWarnCont, t.warnCont, 0x22FFFFFF,
-                        () -> copyToClipboard("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD,
-                                getString(R.string.toast_adb_copied)));
-                LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                cLp.rightMargin = Theme.dp(this, 8);
-                heroActions.addView(copy, cLp);
+                boolean shizukuRun = ShizukuGrant.isRunning(this);
+                if (shizukuRun) {
+                    View grantBtn = Theme.pillButton(this, getString(R.string.btn_grant_shizuku), R.drawable.ic_bolt,
+                            t.onWarnCont, t.warnCont, 0x22FFFFFF,
+                            () -> ShizukuGrant.grantWriteSecureSettings(this, (ok, detail) -> runOnUiThread(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                if (ok) {
+                                    showSnack(getString(R.string.toast_shizuku_granted));
+                                } else if ("Requested Shizuku permission".equals(detail)) {
+                                    showSnack(getString(R.string.toast_shizuku_requested));
+                                } else {
+                                    showSnack(getString(R.string.toast_shizuku_failed, detail));
+                                }
+                                refreshUi();
+                            })));
+                    LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    gLp.rightMargin = Theme.dp(this, 8);
+                    heroActions.addView(grantBtn, gLp);
+                } else {
+                    View copy = Theme.pillButton(this, getString(R.string.btn_copy_adb), R.drawable.ic_copy,
+                            t.onWarnCont, t.warnCont, 0x22FFFFFF,
+                            () -> copyToClipboard("TapLab ADB Grant", AccessBackend.ADB_GRANT_CMD,
+                                    getString(R.string.toast_adb_copied)));
+                    LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    cLp.rightMargin = Theme.dp(this, 8);
+                    heroActions.addView(copy, cLp);
+                }
                 heroActions.addView(Theme.pillButton(this, getString(R.string.btn_recheck), R.drawable.ic_restore,
                         Theme.withAlpha(t.onWarnCont, 32), t.onWarnCont, 0x22FFFFFF, this::refreshUi));
             }

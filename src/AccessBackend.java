@@ -145,7 +145,7 @@ final class AccessBackend {
     }
 
     String buildCompatibilityReport() {
-        String appVer = "1.3.0";
+        String appVer = "1.3.1";
         try {
             appVer = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
         } catch (Throwable ignored) {}
@@ -161,7 +161,8 @@ final class AccessBackend {
                 + "Launch via NFC: " + checkTagLaunchState().name() + "\n"
                 + "Exact Alarm: " + NfcScheduler.canScheduleExactAlarms(ctx) + "\n"
                 + "Shizuku: installed=" + ShizukuGrant.isInstalled(ctx)
-                + ", running=" + ShizukuGrant.isRunning(ctx);
+                + ", running=" + ShizukuGrant.isRunning(ctx)
+                + ", shizukuAuthorized=" + ShizukuGrant.isPermissionGranted(ctx);
     }
 
     Capability checkCapability() {
