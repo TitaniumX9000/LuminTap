@@ -11,9 +11,9 @@ pub const CC_FILE: [u8; 15] = [
 ];
 
 /// Default NDEF Text record: "LuminTap K70" (lang "en").
-pub const DEFAULT_NDEF_TEXT_FILE: [u8; 19] = [
-    0x00, 0x11, 0xD1, 0x01, 0x0D, 0x54, 0x02, b'e', b'n', b'T', b'a', b'p', b'L', b'a', b'b',
-    b' ', b'K', b'7', b'0',
+pub const DEFAULT_NDEF_TEXT_FILE: [u8; 21] = [
+    0x00, 0x13, 0xD1, 0x01, 0x0F, 0x54, 0x02, b'e', b'n', b'L', b'u', b'm', b'i', b'n', b'T',
+    b'a', b'p', b' ', b'K', b'7', b'0',
 ];
 
 const SW_OK: [u8; 2] = [0x90, 0x00];
