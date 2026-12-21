@@ -48,7 +48,7 @@ class FieldMonitorSvc : Service() {
         startForeground(NOTIF_ID, buildNotificationStatic(this))
         ensureWorker()
         if (!running) {
-            if (NativeCore.isLoaded()) NativeCore.fieldOnEvent(false, System.currentTimeMillis())
+            lastFieldActive = false
             workerHandler?.post(revertTask)
             if (registerOemCallback()) {
                 running = true
@@ -160,16 +160,11 @@ class FieldMonitorSvc : Service() {
     }
 
     private fun handleRfField(active: Boolean) {
-        val now = System.currentTimeMillis()
-        var trigger: Boolean
-        if (NativeCore.isLoaded()) {
-            trigger = NativeCore.fieldOnEvent(active, now)
-        } else {
-            val rising = active && !lastFieldActive
-            lastFieldActive = active
-            trigger = rising && (now - lastTriggerMs >= FALLBACK_COOLDOWN_MS)
-            if (trigger) lastTriggerMs = now
-        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        val rising = active && !lastFieldActive
+        lastFieldActive = active
+        val trigger = rising && (lastTriggerMs == 0L || now - lastTriggerMs >= COOLDOWN_MS)
+        if (trigger) lastTriggerMs = now
         if (!trigger || ApduService.session != null) return
         val store = CardStore(this)
         val card: AccessIdentity? = store.findById(store.getAutoCardId())
@@ -200,7 +195,7 @@ class FieldMonitorSvc : Service() {
     companion object {
         private const val CHANNEL_ID: String = "lumintap_monitor"
         private const val NOTIF_ID: Int = 1002
-        private const val FALLBACK_COOLDOWN_MS: Long = 3500L
+        private const val COOLDOWN_MS: Long = 3500L
         @Volatile var running: Boolean = false
         @Volatile var starting: Boolean = false
 

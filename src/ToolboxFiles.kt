@@ -68,7 +68,8 @@ object ToolboxFiles {
     @JvmStatic
     fun binary(value: String): Boolean {
         return value.startsWith(PREFIX) &&
-            value.substring(PREFIX.length).matches(Regex("[0-9A-Fa-f]{128}"))
+            value.length == PREFIX.length + 128 &&
+            (PREFIX.length until value.length).all { value[it] in "0123456789abcdefABCDEF" }
     }
 
     @JvmStatic

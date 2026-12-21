@@ -28,36 +28,6 @@ $jar = if ($env:ANDROID_JAR -and (Test-Path $env:ANDROID_JAR)) {
     "$PWD\tools\android-35\android.jar"
 }
 
-# Resolve Rust toolchain directly (avoids rustup wrapper friction in isolated shells)
-$rustTc = Join-Path $env:USERPROFILE ".rustup\toolchains\stable-x86_64-pc-windows-msvc\bin"
-if (Test-Path "$rustTc\rustc.exe") {
-    $env:RUSTC = "$rustTc\rustc.exe"
-    $cargoExe = "$rustTc\cargo.exe"
-} else {
-    $cargoExe = "cargo"
-}
-
-# Resolve Android NDK (supports ANDROID_NDK_HOME or default D:\dev\Android\ndk\android-ndk-r28c)
-$ndkCandidates = @(
-    $env:ANDROID_NDK_HOME,
-    $env:NDK_HOME,
-    "D:\dev\Android\ndk\android-ndk-r28c",
-    "$env:LOCALAPPDATA\Android\Sdk\ndk"
-) | Where-Object { $_ -and (Test-Path $_) }
-
-$ndkDir = $null
-foreach ($cand in $ndkCandidates) {
-    if (Test-Path "$cand\toolchains\llvm\prebuilt\windows-x86_64\bin\aarch64-linux-android30-clang.cmd") {
-        $ndkDir = $cand
-        break
-    }
-    $sub = Get-ChildItem $cand -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
-    if ($sub -and (Test-Path "$($sub.FullName)\toolchains\llvm\prebuilt\windows-x86_64\bin\aarch64-linux-android30-clang.cmd")) {
-        $ndkDir = $sub.FullName
-        break
-    }
-}
-
 function RunChecked {
     $exe, $rest = $args
     & $exe @rest
@@ -74,35 +44,7 @@ if (!(Test-Path "$kotlinLib/kotlin-compiler.jar")) {
 if (Test-Path out/build) { Remove-Item -Recurse -Force out/build }
 New-Item -ItemType Directory -Path out/build | Out-Null
 
-# 1. Build Rust core (liblumintap_core.so for arm64-v8a) with 16KB page alignment
-$soBuilt = $false
-if ($ndkDir) {
-    Write-Host "Building Rust core (aarch64-linux-android) using NDK: $ndkDir" -ForegroundColor Cyan
-    $clang = "$ndkDir\toolchains\llvm\prebuilt\windows-x86_64\bin\clang.exe"
-    $ar = "$ndkDir\toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-ar.exe"
-    $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = $clang
-    $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_AR = $ar
-    $env:RUSTFLAGS = "-C link-arg=--target=aarch64-linux-android30 -C link-arg=-Wl,-z,max-page-size=16384"
-
-    Push-Location "rust\lumintap-core"
-    try {
-        RunChecked $cargoExe build --release --target aarch64-linux-android
-    } finally {
-        Pop-Location
-    }
-
-    $soSrc = "rust\lumintap-core\target\aarch64-linux-android\release\liblumintap_core.so"
-    if (!(Test-Path $soSrc)) { throw "Missing compiled Rust library: $soSrc" }
-    New-Item -ItemType Directory -Force -Path "out/build/lib\arm64-v8a" | Out-Null
-    Copy-Item $soSrc "out/build/lib\arm64-v8a\liblumintap_core.so" -Force
-    $soSize = (Get-Item $soSrc).Length
-    Write-Host "Compiled liblumintap_core.so ($soSize bytes)" -ForegroundColor Green
-    $soBuilt = $true
-} else {
-    Write-Warning "Android NDK not found; packaging APK with Kotlin fallback (no liblumintap_core.so)."
-}
-
-# 2. Compile Android resources & link base APK
+# Compile Android resources & link base APK
 RunChecked aapt2 compile --dir res -o out/build/res.zip
 RunChecked aapt2 link -I $jar --manifest AndroidManifest.xml --java out/build/gen -o out/build/base.apk out/build/res.zip
 
@@ -114,21 +56,27 @@ RunChecked java -cp "$kotlinLib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -n
 $testClasspath = "out/build/classes;out/build/resources;$jar;$kotlinLib/kotlin-stdlib.jar"
 $testFiles = (Get-ChildItem tests -Filter "*.java").FullName
 RunChecked javac -encoding UTF-8 --release 11 -cp $testClasspath -d out/build/tests @testFiles
-foreach ($suite in 'ApduLabTest', 'NfcPlanTest', 'ToolboxFilesTest') {
+foreach ($suite in 'ApduLabTest', 'NfcPlanTest', 'ToolboxFilesTest','CoreParityTest') {
     RunChecked java -cp "out/build/tests;$testClasspath" "net.stellafield.lumintap.$suite"
 }
 
-# 4. Dex with D8
+# Shrink the application and Kotlin standard library
 RunChecked jar cf out/build/program.jar -C out/build/resources . -C out/build/classes .
-RunChecked java -cp tools/android-15/lib/d8.jar com.android.tools.r8.D8 --min-api 30 --lib $jar --output out/build out/build/program.jar "$kotlinLib/kotlin-stdlib.jar"
+RunChecked java -Xmx2G `
+    -cp tools/android-15/lib/d8.jar `
+    com.android.tools.r8.R8 `
+    --release `
+    --min-api 30 `
+    --lib $jar `
+    --lib "$kotlinLib/annotations-13.0.jar" `
+    --pg-conf proguard-rules.pro `
+    --output out/build `
+    out/build/program.jar `
+    "$kotlinLib/kotlin-stdlib.jar"
 
-# 5. Add classes.dex and uncompressed 16KB-aligned native Rust library
+# Package the optimized DEX
 RunChecked jar uf out/build/base.apk -C out/build classes.dex
-if ($soBuilt) {
-    RunChecked jar uf0 out/build/base.apk -C out/build lib/arm64-v8a/liblumintap_core.so
-}
-
-# 6. Zipalign (16KB page alignment when supported)
+# Zipalign (16KB page alignment when supported)
 $alignOk = $false
 try {
     & zipalign -P 16 -f 4 out/build/base.apk out/build/aligned.apk
@@ -138,7 +86,7 @@ if (-not $alignOk) {
     RunChecked zipalign -f 4 out/build/base.apk out/build/aligned.apk
 }
 
-# 7. Sign & verify (prefers independent release keystore via TAPLAB_* env vars)
+# Sign & verify (prefers independent release keystore via TAPLAB_* env vars)
 $outApk = if ($env:TAPLAB_OUT_APK) { $env:TAPLAB_OUT_APK } else { "LuminTap.apk" }
 if ($env:TAPLAB_KEYSTORE -and (Test-Path $env:TAPLAB_KEYSTORE)) {
     $alias = if ($env:TAPLAB_KEY_ALIAS) { $env:TAPLAB_KEY_ALIAS } else { "taplab-release" }

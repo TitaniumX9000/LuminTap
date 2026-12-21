@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import java.util.ArrayList
 import java.util.Arrays
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 
 class CardStore {
     private val app: Context
@@ -242,15 +244,21 @@ class CardStore {
         prefs.edit().putBoolean(KEY_AUTO_ENABLED, enabled).apply()
     }
 
+    private fun normalizeRevert(sec: Int) =
+        when {
+            sec <= 10 -> 10
+            sec <= 15 -> 15
+            sec <= 30 -> 30
+            else -> 60
+        }
+
     fun getAutoRevertSeconds(): Int {
         val raw = prefs.getInt(KEY_AUTO_REVERT_SEC, 15)
-        return (if (NativeCore.isLoaded()) NativeCore.normalizeRevertSeconds(raw) else raw)
+        return normalizeRevert(raw)
     }
 
     fun setAutoRevertSeconds(sec: Int) {
-        val norm =
-            (if (NativeCore.isLoaded()) NativeCore.normalizeRevertSeconds(sec)
-            else Math.max(10, Math.min(60, sec)))
+        val norm = normalizeRevert(sec)
         prefs.edit().putInt(KEY_AUTO_REVERT_SEC, norm).apply()
     }
 
@@ -334,42 +342,108 @@ class CardStore {
     }
 
     fun exportJson(): String {
-        val raw: String? = prefs.getString(KEY_INDEX, "")
-        val autoId = getAutoCardId()
-        if (NativeCore.isLoaded()) {
-            return NativeCore.exportJsonFromTsv((raw.orEmpty()), autoId)
+        val cards = JSONArray()
+        for (c in list()) {
+            cards.put(
+                JSONObject().apply {
+                    put("id", c.id)
+                    put("name", c.name)
+                    put("uid", c.uidHex())
+                    put("atqa", c.atqaHex())
+                    put("sak", c.sak)
+                    put("note", c.note)
+                    put("createdAt", c.createdAt)
+                    put("styleId", c.styleId)
+                    put("iconId", c.iconId)
+                    put("patternId", c.patternId)
+                }
+            )
         }
-        return "{\"schema\":1,\"app\":\"LuminTap\",\"autoCardId\":\"" + autoId + "\",\"cards\":[]}"
+        return JSONObject()
+            .put("schema", 1)
+            .put("app", "LuminTap")
+            .put("autoCardId", getAutoCardId())
+            .put("cards", cards)
+            .toString()
     }
 
     fun importJson(json: String?): Int {
-        if (!NativeCore.isLoaded() || json == null || json.trim().isEmpty()) return -1
-        val res: String? = NativeCore.importJsonToTsv(json)
-        if (res == null || res.isEmpty() || !res.startsWith("AUTO:")) return -1
-        val nl = res.indexOf('\n')
-        val autoId = (if (nl >= 5) res.substring(5, nl) else "")
-        val tsvBody = (if (nl >= 0 && nl + 1 < res.length) res.substring(nl + 1) else "")
-        val incoming = parseTsv(tsvBody)
-        val current = list()
-        var changed = 0
-        for (card in incoming) {
-            var dup = false
-            for (i in 0 until current.size) {
-                if (current.get(i).sameHardware(card)) {
-                    current.set(i, card)
-                    dup = true
-                    break
-                }
+        if (json.isNullOrBlank()) return -1
+        val root =
+            try {
+                JSONObject(json)
+            } catch (_: org.json.JSONException) {
+                return -1
             }
-            if (!dup) current.add(card)
-            changed++
+        val cards = root.optJSONArray("cards") ?: return -1
+        val autoId = root.optString("autoCardId", "")
+        val incoming = ArrayList<AccessIdentity>()
+        for (i in 0 until cards.length()) {
+            val c = cards.optJSONObject(i) ?: continue
+            try {
+                incoming.add(
+                    AccessIdentity(
+                        c.optString("id", "").ifBlank { UUID.randomUUID().toString().take(8) },
+                        c.optString("name", ""),
+                        AccessIdentity.parseHex(c.optString("uid", "")),
+                        AccessIdentity.parseHex(c.optString("atqa", "")),
+                        c.optInt("sak", -1),
+                        c.optString("note", ""),
+                        c.optLong("createdAt", 0L),
+                        c.optInt("styleId", 0).coerceIn(0, 7),
+                        c.optInt("iconId", 0).coerceIn(0, 7),
+                        c.optInt("patternId", 0).coerceIn(0, 3),
+                    )
+                )
+            } catch (_: IllegalArgumentException) {
+                continue
+            }
+        }
+        if (cards.length() > 0 && incoming.isEmpty()) return -1
+        val current = list()
+        // Local IDs link the identity to its DIY profile and Auto-Wake choice.
+        // Preserve those links when merging a backup from a different installation.
+        val used = current.mapTo(HashSet()) { it.id }
+        val positions = current.indices.associateBy { current[it].hardwareKey() }.toMutableMap()
+        var selected: String? = null
+        for (card in incoming) {
+            val key = card.hardwareKey()
+            val index = positions[key]
+            val id =
+                if (index != null) current[index].id
+                else {
+                    var candidate = card.id
+                    while (!used.add(candidate)) candidate = UUID.randomUUID().toString().take(8)
+                    candidate
+                }
+            if (card.id == autoId) selected = id
+            val merged =
+                if (id == card.id) card
+                else
+                    AccessIdentity(
+                        id,
+                        card.name,
+                        card.uid,
+                        card.atqa,
+                        card.sak,
+                        card.note,
+                        card.createdAt,
+                        card.styleId,
+                        card.iconId,
+                        card.patternId,
+                    )
+            if (index != null) current[index] = merged
+            else {
+                positions[key] = current.size
+                current.add(merged)
+            }
         }
         persist(current)
-        if (!autoId.isEmpty() && findById(autoId) != null) {
-            setAutoCardId(autoId)
-        }
-        return changed
+        selected?.let { setAutoCardId(it) }
+        return incoming.size
     }
+
+    private fun AccessIdentity.hardwareKey() = uidHex() + ":" + atqaHex() + ":" + sak
 
     private fun persist(all: MutableList<AccessIdentity>) {
         val sb = StringBuilder()

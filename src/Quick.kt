@@ -120,9 +120,7 @@ class Quick : TileService() {
                 if (nfc == null) return
                 val ce = CardEmulation.getInstance(nfc)
                 val svc = ComponentName(ctx, Card::class.java)
-                if (NativeCore.isLoaded()) {
-                    NativeCore.configureDiyToolbox(tp.effectiveSectorKeys(), tp.payloads)
-                }
+                DiyProtocol.configure(tp.effectiveSectorKeys(), tp.payloads)
                 ce.registerAidsForService(
                     svc,
                     "other",

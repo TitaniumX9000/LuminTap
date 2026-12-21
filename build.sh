@@ -27,22 +27,6 @@ fi
 rm -rf out/build
 mkdir -p out/build
 
-SO_BUILT=0
-if [[ -n "${ANDROID_NDK_HOME:-}" ]]; then
-  CLANG="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -name "aarch64-linux-android30-clang" | head -n1)"
-  AR="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -name "llvm-ar" | head -n1)"
-  if [[ -n "$CLANG" ]]; then
-    echo "Building Rust core (aarch64-linux-android)..."
-    CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CLANG" \
-    CARGO_TARGET_AARCH64_LINUX_ANDROID_AR="$AR" \
-    RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" \
-      cargo build --manifest-path rust/lumintap-core/Cargo.toml --release --target aarch64-linux-android
-    mkdir -p out/build/lib/arm64-v8a
-    cp rust/lumintap-core/target/aarch64-linux-android/release/liblumintap_core.so out/build/lib/arm64-v8a/
-    SO_BUILT=1
-  fi
-fi
-
 "$BUILD_TOOLS/aapt2" compile --dir res -o out/build/res.zip
 "$BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml --java out/build/gen -o out/build/base.apk out/build/res.zip
 javac -encoding UTF-8 --release 11 -classpath "$ANDROID_JAR" -d out/build/resources out/build/gen/net/stellafield/lumintap/R.java
@@ -50,15 +34,14 @@ java -cp "$KOTLIN_LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect 
 # Run the original JVM regression suites against the Kotlin classes.
 TEST_CP="out/build/classes:out/build/resources:$ANDROID_JAR:$KOTLIN_LIB/kotlin-stdlib.jar"
 javac -encoding UTF-8 --release 11 -cp "$TEST_CP" -d out/build/tests tests/*.java
-for suite in ApduLabTest NfcPlanTest ToolboxFilesTest; do
+for suite in ApduLabTest NfcPlanTest ToolboxFilesTest CoreParityTest; do
   java -cp "out/build/tests:$TEST_CP" "net.stellafield.lumintap.$suite"
 done
 jar cf out/build/program.jar -C out/build/resources . -C out/build/classes .
-java -cp "$BUILD_TOOLS/lib/d8.jar" com.android.tools.r8.D8 --min-api 30 --lib "$ANDROID_JAR" --output out/build out/build/program.jar "$KOTLIN_LIB/kotlin-stdlib.jar"
+java -Xmx2G -cp "$BUILD_TOOLS/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 30 \
+  --lib "$ANDROID_JAR" --lib "$KOTLIN_LIB/annotations-13.0.jar" --pg-conf proguard-rules.pro \
+  --output out/build out/build/program.jar "$KOTLIN_LIB/kotlin-stdlib.jar"
 jar uf out/build/base.apk -C out/build classes.dex
-if [[ "$SO_BUILT" -eq 1 ]]; then
-  jar uf0 out/build/base.apk -C out/build lib/arm64-v8a/liblumintap_core.so
-fi
 
 "$BUILD_TOOLS/zipalign" -P 16 -f 4 out/build/base.apk out/build/aligned.apk || "$BUILD_TOOLS/zipalign" -f 4 out/build/base.apk out/build/aligned.apk
 

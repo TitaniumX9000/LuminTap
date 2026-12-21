@@ -147,9 +147,9 @@
     <string name="set_diy_toolbox_lab">DIY 工具箱</string>
     <string name="set_diy_toolbox_lab_sub">实体卡读写与 HCE 模拟</string>
     <string name="set_export">导出卡片备份 (JSON)</string>
-    <string name="set_export_sub">通过 Rust 引擎生成纯本地 JSON 备份并复制</string>
+    <string name="set_export_sub">保存为文件或复制到剪贴板</string>
     <string name="set_import">导入卡片备份 (JSON)</string>
-    <string name="set_import_sub">粘贴此前导出的 JSON 恢复卡包</string>
+    <string name="set_import_sub">打开 JSON 文件或粘贴备份，确认后导入</string>
     <string name="set_type4">Type 4 NDEF 文本测试</string>
     <string name="set_type4_sub">当前文本：%1$s</string>
     <string name="set_force_restore">强制恢复默认 NFC</string>
@@ -174,7 +174,7 @@
     <string name="seconds_rec_fmt">%1$d 秒（推荐）</string>
 
     <!-- DIY 工具箱 -->
-    <string name="diy_toolbox_disclaimer">可一次配置 0–15 共 16 个扇区，为每个扇区分别设置数据，并选择共用密钥或每扇区独立密钥。Rust 可模拟挑战-应答流程与私有 HCE 交互。</string>
+    <string name="diy_toolbox_disclaimer">可一次配置 0–15 共 16 个扇区，为每个扇区分别设置数据，并选择共用密钥或每扇区独立密钥。可模拟挑战-应答流程与私有 HCE 交互。</string>
     <string name="diy_toolbox_key_mode">扇区密钥模式</string>
     <string-array name="diy_toolbox_key_modes">
         <item>共用密钥</item>
@@ -193,7 +193,7 @@
     <string name="diy_toolbox_btn_wrong_key">试错密钥</string>
     <string name="diy_toolbox_trace_title">实时 APDU 挑战-应答报文</string>
     <string name="diy_toolbox_aid_label">私有 HCE AID：%1$s</string>
-    <string name="diy_toolbox_saved">已使用 Rust 加密并更新 DIY 工具箱卡片配置</string>
+    <string name="diy_toolbox_saved">已加密并更新 DIY 工具箱卡片配置</string>
     <string name="diy_toolbox_hce_started">DIY 工具箱 HCE 已启动 · 等待外部读卡器指令</string>
     <string name="diy_toolbox_hce_stopped">DIY 工具箱 HCE 已停止</string>
     <string name="diy_toolbox_btn_add_wallet">加入卡包</string>
@@ -232,7 +232,7 @@
     <string name="toast_import_title">导入卡片备份</string>
     <string name="toast_import_hint">在此粘贴 LuminTap JSON 备份内容</string>
     <string name="toast_import_ok">已导入 / 更新 %1$d 张卡片</string>
-    <string name="toast_import_err">JSON 格式无效或原生引擎未加载</string>
+    <string name="toast_import_err">JSON 格式无效</string>
     <string name="toast_type4_msg">保存自定义文本后，将返回主页并启动 ISO 7816-4 NDEF 模拟。</string>
     <string name="toast_type4_start">启动测试</string>
     <string name="toast_type4_on">已开启 Type 4 NDEF 文本测试</string>
@@ -410,4 +410,8 @@
     <string name="ndef_note">只读 Type 4 标签。模拟时请保持解锁并停留在此页面。</string>
     <string name="add_uid">NFC-A · UID 卡片</string>
     <string name="uid_permission_hint">读卡和 HCE 可用 · 设置 UID 模拟权限 ›</string>
+    <string name="backup_contents">共 %1$d 张身份卡，含公开参数、备注和外观。不含密钥、扇区数据或 HCE 配置。</string>
+    <string name="backup_file">保存文件</string>
+    <string name="backup_open">打开文件</string>
+    <string name="backup_read_error">无法读取备份，请选择不超过 100 万字符的 JSON 文件。</string>
 </resources>

@@ -380,11 +380,11 @@ class DiyToolboxActivity : CardEditorActivity() {
                 override fun afterTextChanged(s: Editable) {
                     if (!identityUnlocked) return
                     val uid =
-                        runCatching { AccessIdentity.parseHexFallback(walletUidIn.text.toString()) }
+                        runCatching { AccessIdentity.parseHex(walletUidIn.text.toString()) }
                             .getOrNull() ?: return
                     val atqa =
-                        runCatching { AccessIdentity.parseHexFallback(atqaIn.text.toString()) }
-                            .getOrNull() ?: return
+                        runCatching { AccessIdentity.parseHex(atqaIn.text.toString()) }.getOrNull()
+                            ?: return
                     val sak = sakIn.text.toString().toIntOrNull(16) ?: return
                     if (uid.size in setOf(4, 7, 10) && atqa.size == 2 && sak in 0..255)
                         updateDraft(
@@ -492,7 +492,7 @@ class DiyToolboxActivity : CardEditorActivity() {
 
                 override fun afterTextChanged(s: Editable) {
                     profileEdited = true
-                    syncToRust()
+                    refreshCipherPreview()
                 }
             }
         sharedKeyIn.addTextChangedListener(watcher)
@@ -507,13 +507,13 @@ class DiyToolboxActivity : CardEditorActivity() {
                     id: Long,
                 ) {
                     updateKeyModeViews()
-                    syncToRust()
+                    refreshCipherPreview()
                 }
 
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>) {}
             }
         )
-        syncToRust()
+        refreshCipherPreview()
         renderHceButton()
     }
 
@@ -537,7 +537,7 @@ class DiyToolboxActivity : CardEditorActivity() {
         )
     }
 
-    private fun syncToRust() {
+    private fun refreshCipherPreview() {
         sectorSummary.setText(
             getString(R.string.diy_toolbox_sector_title, selectedSector) +
                 "  \u00b7  " +
@@ -550,29 +550,22 @@ class DiyToolboxActivity : CardEditorActivity() {
         )
         val config = currentConfiguration()
         if (toolbox) store.setDiyToolboxConfig(config)
-        if (NativeCore.isLoaded()) {
-            val ct =
-                NativeCore.diyPreviewHex(
-                    config.effectiveSectorKeys()[selectedSector],
-                    config.payloads[selectedSector],
-                    selectedSector,
-                )
-            cipherTv.setText((if (ct.isEmpty()) "\u2014" else spacedHex(ct)))
-        } else {
-            cipherTv.setText("Rust native core required")
-        }
+        val ct =
+            DiyProtocol.preview(
+                config.effectiveSectorKeys()[selectedSector],
+                config.payloads[selectedSector],
+                selectedSector,
+            )
+        cipherTv.setText((if (ct.isEmpty()) "\u2014" else spacedHex(ct)))
     }
 
     private fun runTrace(rKey: String) {
-        syncToRust()
+        refreshCipherPreview()
         if (toolbox) store.setDiyToolboxReaderKey(rKey)
-        if (!NativeCore.isLoaded()) {
-            traceTv.setText("liblumintap_core.so not loaded.")
-            return
-        }
+
         val config = currentConfiguration()
         val trace =
-            NativeCore.diyToolboxVirtualTap(
+            DiyProtocol.virtualTap(
                 config.effectiveSectorKeys(),
                 config.payloads,
                 rKey,
@@ -615,7 +608,7 @@ class DiyToolboxActivity : CardEditorActivity() {
             return
         }
         val config = currentConfiguration()
-        if (!NativeCore.configureDiyToolbox(config.effectiveSectorKeys(), config.payloads)) {
+        if (!DiyProtocol.configure(config.effectiveSectorKeys(), config.payloads)) {
             Toast.makeText(this, R.string.toast_type4_fail, Toast.LENGTH_SHORT).show()
             return
         }
@@ -1139,16 +1132,16 @@ class DiyToolboxActivity : CardEditorActivity() {
             atqaIn.setError(getString(R.string.editor_atqa))
             return
         }
-        val err = NativeCore.safeValidate(uidStr, atqaStr, sak)
+        val err = AccessIdentity.validate(uidStr, atqaStr, sak)
         if (!err.isEmpty()) {
             Toast.makeText(this, err, Toast.LENGTH_SHORT).show()
             return
         }
-        val uid = AccessIdentity.parseHexFallback(uidStr)
-        if (NativeCore.safeIsRandomRidPrefix(uid)) {
+        val uid = AccessIdentity.parseHex(uidStr)
+        if (AccessIdentity.randomRid(uid)) {
             Toast.makeText(this, getString(R.string.hint_random_rid_08), Toast.LENGTH_LONG).show()
         }
-        val atqa = AccessIdentity.parseHexFallback(atqaStr)
+        val atqa = AccessIdentity.parseHex(atqaStr)
         val config = currentConfiguration()
         val note = noteIn.text.toString().trim()
         for (other in store.list()) {
@@ -1188,7 +1181,7 @@ class DiyToolboxActivity : CardEditorActivity() {
         )
             store.setDiyToolboxProfile(saved.id, config)
         onCardSaved(saved)
-        syncToRust()
+        refreshCipherPreview()
         StopReceiver.sendRefresh(this)
         Toast.makeText(
                 this,

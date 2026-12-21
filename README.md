@@ -19,7 +19,7 @@ Scanning imports public identifiers only. UID emulation cannot reproduce encrypt
 
 ## Will my phone work?
 
-The APK targets ARM64 phones running Android 11 (API 30) or later. The manifest requires NFC and HCE. Reading a card, using a transit wallet or seeing “All granted” does not establish support for a specific UID.
+This branch builds an APK without native ABI dependencies for Android 11 (API 30) or later. The manifest requires NFC and HCE. Reading a card, using a transit wallet or seeing “All granted” does not establish support for a specific UID.
 
 | Feature | Requirements |
 |---|---|
@@ -68,12 +68,13 @@ adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETT
 ## Features
 
 - **Hardware NFC-A Identity Emulation**: Emulates public `UID` (4 / 7 / 10 bytes), `ATQA` (`SENS_RES`), and `SAK` (`SEL_RES`) via `NfcOemExtension.emulateNfcTechnologyATag` with multi-signature reflection fallback (7 / 6 / 5 args).
-- **Zero-Dependency Rust Core (`liblumintap_core.so`, 16KB page aligned)**: Identity validation, `0x08` random-RID detection, chip classification (MIFARE Classic / ISO-DEP / DESFire / NTAG), read-only Type 4 NDEF APDU engine, per-device NCI baseline table (`DEVICE_BASELINES`), RF debounce, JSON backup codec, and the DIY Toolbox encryption engine.
+- **Kotlin + Android cryptography** — The app uses system providers for SHA-256, HMAC and AES. The private v1 format retains its original counter encoding. Real HCE challenges use SecureRandom.
+- **UID backup** — Save JSON with the system file picker or copy it. Review files or pasted backups before importing. Backups contain card identifiers and notes. Store them privately.
 - **Material Design 3 Expressive Wallet**: Dynamic color, full Light/Dark mode, 8 card themes, 4 finishes (`Waves`, `Minimal`, `Grid`, `Lines`), 8 category icons, UID masking, and automatic English / Simplified Chinese localization.
 - **One-Tap Quick Settings Tile**: Tap while active to stop emulation and yield NFC routing back to **Google Wallet / Alipay / NFC Pay**; tap while idle to emulate your default card.
 - **Automation** Tap a switch to toggle or the row to configure it. Auto-Wake includes a default card, timeout and haptics. NFC Schedule turns the radio back on after each combined off window. Without exact alarm access, transitions may be delayed.
 - **MIFARE Classic Read-Only Encryption Check**: Checks standard default keys when scanning to explain clearly whether a card uses encrypted sectors.
-- **DIY Toolbox**: Pure-Rust SHA-256 / HMAC-SHA256 / CTR challenge-response simulator with live Virtual Tap APDU trace, private HCE AID (`F05441504C414254`), and one-tap **Add to Wallet**.
+- **DIY Toolbox**: SHA-256 / HMAC-SHA256 / CTR challenge-response simulator with live Virtual Tap APDU trace, private HCE AID (`F05441504C414254`), and one-tap **Add to Wallet**.
 - **Dump import** — Import a 1024-byte Classic 1K dump or 2048 hex digits via the system picker. Review all 64 blocks before saving. Key presets preserve the trailer access bytes. This edits local data only.
 - **Sector editor** — Pick a sector and switch between Text and Hex. Text edits the three data blocks of a binary sector while preserving the trailer. Hex exposes all four blocks. Save applies all pending edits together.
 - **Settings** — Auto-Wake, NFC Schedule and Scan on Launch are at the top. Open Permissions to review access and available features.
@@ -121,16 +122,13 @@ Set a 5–16 byte AID, the SELECT response and one exact `C-APDU => R-APDU` rule
 
 ## Build & Test
 
-The Android app uses Kotlin and a Rust core. Both build scripts download Kotlin 2.0.21 on first use and verify its SHA-256 checksum.
+The build uses R8 and runs JVM regression tests before packaging. Both build scripts download Kotlin 2.0.21 on first use and verify its SHA-256 checksum.
 
-Requires JDK 17+, Android SDK (`platforms/android-35` + `build-tools`), Rust (`aarch64-linux-android`), and Android NDK r27/r28 (optional; falls back to Kotlin only without NDK).
+Use JDK 21 and the Android SDK (platform 35 and build tools 35.0.0).
 
 ```bash
-# Rust unit tests
-cargo test --lib --manifest-path rust/lumintap-core/Cargo.toml
-
 # Build APK (Linux / macOS)
-ANDROID_HOME=/path/to/sdk ANDROID_NDK_HOME=/path/to/ndk ./build.sh
+ANDROID_HOME=/path/to/sdk ./build.sh
 
 # Build APK (Windows PowerShell)
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1

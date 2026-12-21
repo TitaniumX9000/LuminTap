@@ -86,7 +86,23 @@ class AccessIdentity {
     }
 
     fun chipLabel(): String {
-        return NativeCore.safeClassify(atqa, sak, uid.size)
+        fun matches(a: Int, b: Int) =
+            (atqa[0].toInt() == a && atqa[1].toInt() == b) ||
+                (atqa[0].toInt() == b && atqa[1].toInt() == a)
+        return when {
+            sak == 9 && matches(4, 0) -> "MIFARE Mini"
+            sak == 40 && matches(4, 0) -> "Classic 1K · ISO-DEP"
+            sak == 136 && matches(4, 0) -> "Classic 1K (INF)"
+            sak == 0 && matches(68, 0) -> "NTAG / UL"
+            sak == 32 && matches(68, 3) -> "DESFire"
+            sak and 32 != 0 -> if (sak and 8 != 0) "CPU / Dual" else "ISO-DEP / Type 4"
+            sak == 8 -> "Classic 1K"
+            sak == 24 -> "Classic 4K"
+            sak == 0 -> "Type 2 (NTAG/UL)"
+            uid.size == 7 -> "NFC-A 7B"
+            uid.size == 10 -> "NFC-A 10B"
+            else -> "NFC-A"
+        }
     }
 
     fun uidHex(): String {
@@ -94,18 +110,15 @@ class AccessIdentity {
     }
 
     fun uidFormatted(): String {
-        return (if (NativeCore.isLoaded()) NativeCore.formatUidSpaced(uid) else hexSpaced(uid))
+        return hexSpaced(uid)
     }
 
     fun uidMasked(): String {
-        if (NativeCore.isLoaded()) return NativeCore.formatUidMasked(uid)
         if (uid.size <= 2) return hexSpaced(uid)
         val sb = StringBuilder()
         for (i in 0 until uid.size) {
             if (i > 0) sb.append(' ')
-            if (i == 0 || i == uid.size - 1)
-                sb.append(String.format(Locale.ROOT, "%02X", (uid[i].toInt() and 255)))
-            else sb.append("\u2022\u2022")
+            if (i == 0 || i == uid.size - 1) appendByte(sb, uid[i]) else sb.append("\u2022\u2022")
         }
         return sb.toString()
     }
@@ -134,44 +147,39 @@ class AccessIdentity {
     }
 
     companion object {
-        fun hex(bytes: ByteArray): String {
-            if (NativeCore.isLoaded()) return NativeCore.hexEncode(bytes)
-            val sb = StringBuilder(bytes.size * 2)
-            for (b in bytes) {
-                sb.append(String.format(Locale.ROOT, "%02X", (b.toInt() and 255)))
-            }
-            return sb.toString()
+        private const val digits = "0123456789ABCDEF"
+
+        private fun appendByte(out: StringBuilder, b: Byte) {
+            val n = b.toInt() and 255
+            out.append(digits[n ushr 4]).append(digits[n and 15])
         }
 
-        fun hexSpaced(bytes: ByteArray): String {
-            val sb = StringBuilder(bytes.size * 3)
-            for (i in 0 until bytes.size) {
-                if (i > 0) sb.append(' ')
-                sb.append(String.format(Locale.ROOT, "%02X", (bytes[i].toInt() and 255)))
-            }
-            return sb.toString()
-        }
+        fun hex(bytes: ByteArray) = ToolboxProtocols.hex(bytes)
 
-        fun parseHex(s: String?): ByteArray {
-            if (NativeCore.isLoaded()) {
-                val res = NativeCore.parseHex((s.orEmpty()))
-                if (res.size == 0 && s != null && !s.trim().isEmpty()) {
-                    throw IllegalArgumentException("Invalid hex string")
+        fun hexSpaced(bytes: ByteArray) =
+            buildString(bytes.size * 3) {
+                for (b in bytes) {
+                    if (isNotEmpty()) append(' ')
+                    appendByte(this, b)
                 }
-                return res
             }
-            return parseHexFallback(s)
-        }
 
-        fun parseHexFallback(s: String?): ByteArray {
-            val clean = (if (s == null) "" else s.replace(Regex("[^0-9A-Fa-f]"), ""))
-            if (clean.length % 2 != 0) throw IllegalArgumentException("Odd hex length")
-            val out = ByteArray(clean.length / 2)
-            for (i in 0 until out.size) {
-                out[i] = Integer.parseInt(clean.substring(i * 2, i * 2 + 2), 16).toByte()
+        fun parseHex(s: String?) =
+            ToolboxProtocols.hex(s.orEmpty().replace("-", "").replace("_", ""))
+
+        fun randomRid(uid: ByteArray?) = uid?.size == 4 && uid[0].toInt() == 8
+
+        fun validate(uid: String, atqa: String, sak: Int): String =
+            try {
+                when {
+                    parseHex(uid).size !in listOf(4, 7, 10) -> "UID must contain 4, 7 or 10 bytes"
+                    parseHex(atqa).size != 2 -> "ATQA must contain 2 bytes"
+                    sak !in 0..255 -> "Invalid SAK"
+                    else -> ""
+                }
+            } catch (e: IllegalArgumentException) {
+                "Invalid hex"
             }
-            return out
-        }
 
         fun guessIconId(name: String?): Int {
             if (name == null) return 7

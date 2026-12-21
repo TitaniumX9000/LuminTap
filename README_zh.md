@@ -19,7 +19,7 @@
 
 ## 我的手机能用吗？
 
-**先看功能，再看 ROM。** 当前 APK 面向 ARM64 手机，最低 Android 11（API 30），清单要求 NFC 和 HCE。手机能读卡、能刷公交，或权限页显示「全部授予」，都不能单独证明能模拟指定 UID。
+**先看功能，再看 ROM。** 本分支 APK 不依赖原生 CPU 架构，最低 Android 11（API 30），清单要求 NFC 和 HCE。手机能读卡、能刷公交，或权限页显示「全部授予」，都不能单独证明能模拟指定 UID。
 
 | 功能 | 手机需要满足的条件 |
 |---|---|
@@ -68,12 +68,13 @@ adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETT
 ## 核心特性
 
 - **硬件级 NFC-A 身份模拟**：调用 `NfcOemExtension.emulateNfcTechnologyATag` 模拟公开 `UID`（4 / 7 / 10 字节）、`ATQA`、`SAK`，内置 7 / 6 / 5 参数多签名反射兼容。
-- **Rust 核心引擎（`liblumintap_core.so`，16KB 页对齐）**：零外部依赖，负责身份校验、`0x08` 随机 RID 检测、芯片分类、只读 Type 4 NDEF APDU、跨机型基线表（`DEVICE_BASELINES`）、射频防抖、JSON 备份编解码与 DIY 工具箱加密引擎。
+- **纯 Kotlin 与 Android 系统加密 API**。SHA-256、HMAC 和 AES 使用系统实现，私有 v1 协议保持原有计数器格式，真实 HCE 使用 SecureRandom 生成挑战。
+- **身份卡备份**。可在设置中保存 JSON 文件或复制到剪贴板，导入文件和粘贴内容均可先检查再确认。备份包含卡号和备注，请妥善保存。
 - **Material Design 3 卡包体验**：动态取色、完整深/浅色适配、8 套渐变配色、4 种卡面纹理（波纹/极简/网格/斜纹）、8 类分类图标、UID 隐私遮罩与中英双语自动跟随系统。
 - **快捷设置磁贴一键启停**：模拟中点击立即停止并把 NFC 路由让位给 **Google Wallet / 支付宝**等移动支付；待机时点击一键激活默认卡片。
 - **自动化** 在设置首页点开关可直接启停，点标题可进入详情。感应唤醒可选默认卡、延迟和震动。NFC 定时开关可独立使用，关闭时段结束后自动开启系统 NFC。未授予精确闹钟权限时，实际切换可能延迟。
 - **MIFARE Classic 扇区探测**：读卡时仅用标准默认密钥做轻量探测，说明卡片是否带有加密保护及适用范围。
-- **DIY 工具箱**：基于纯 Rust `SHA-256 / HMAC-SHA256 / CTR` 的加密卡挑战-应答模拟工具，支持应用内 Virtual Tap 报文模拟、私有 HCE AID（`F05441504C414254`）以及一键加入卡包。
+- **DIY 工具箱**：基于 `SHA-256 / HMAC-SHA256 / CTR` 的加密卡挑战-应答模拟工具，支持应用内 Virtual Tap 报文模拟、私有 HCE AID（`F05441504C414254`）以及一键加入卡包。
 - **文件导入** 支持通过系统文件选择器导入 1024 字节的 Classic 1K 文件或 2048 位十六进制文本。保存前可检查 64 个块，套用密钥模板会保留尾块访问控制字节。编辑仅作用于本地数据。
 - **扇区编辑器** 选中扇区后可切换 Text 和 Hex。对二进制扇区，Text 编辑前三个数据块并保留尾块，Hex 可编辑全部四块。切换扇区会保留草稿，保存时统一应用。
 - **设置** 首页顶部可直接切换感应唤醒、定时开关 NFC 和启动时读卡。权限一栏显示授权状态与可用功能，点入后可逐项管理。
@@ -121,15 +122,14 @@ ready -> start | 80CA000000 => 029000
 
 ## 构建与测试
 
-```bash
-# Rust 单元测试
-cargo test --lib --manifest-path rust/lumintap-core/Cargo.toml
+使用 JDK 21 和 Android SDK 35。脚本自动校验 Kotlin 2.0.21 编译器，运行 JVM 测试后使用 R8 打包。
 
+```bash
 # Windows 构建
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 
 # Linux / macOS 构建
-ANDROID_HOME=/path/to/sdk ANDROID_NDK_HOME=/path/to/ndk ./build.sh
+ANDROID_HOME=/path/to/sdk ./build.sh
 ```
 
 ## 开源许可

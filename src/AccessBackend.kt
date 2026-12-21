@@ -163,10 +163,7 @@ class AccessBackend {
         } catch (ignored: Throwable) {}
         return "LuminTap Compatibility Report\nApp: " +
             appVer +
-            " (Rust core " +
-            NativeCore.safeVersion() +
-            ", loaded=" +
-            NativeCore.isLoaded() +
+            " (Kotlin" +
             ")\nDevice: " +
             Build.DEVICE +
             " (" +
@@ -407,27 +404,9 @@ class AccessBackend {
             try {
                 val ext: Any? = requireNotNull(getOemExt).invoke(adapter)
                 if (ext == null) return Result(false, -4, msg(-4))
-                val preApply =
-                    (if (NativeCore.isLoaded())
-                        NativeCore.shouldPreApplyBaseline(Build.DEVICE, hasDerpFestStateApi())
-                    else
-                        (!hasDerpFestStateApi() &&
-                            "vermeer".equals(Build.DEVICE, ignoreCase = true)))
-                if (preApply) {
-                    val bp: ByteArray? =
-                        (if (NativeCore.isLoaded())
-                            NativeCore.baselineParams(Build.DEVICE, hasDerpFestStateApi())
-                        else byteArrayOf(4, 0, 96, 1, 2, 3, 4))
-                    if (bp != null && bp.size == 7) {
-                        invokeEmulate(
-                            ext,
-                            true,
-                            bp[0],
-                            bp[1],
-                            bp[2],
-                            byteArrayOf(bp[3], bp[4], bp[5], bp[6]),
-                        )
-                    }
+                // Only vermeer without the ROM state API needs its NXP baseline restored.
+                if (!hasDerpFestStateApi() && Build.DEVICE.equals("vermeer", ignoreCase = true)) {
+                    invokeEmulate(ext, true, 4, 0, 96, byteArrayOf(1, 2, 3, 4))
                 }
                 val ret =
                     invokeEmulate(ext, false, 0.toByte(), 0.toByte(), 0.toByte(), ByteArray(0))

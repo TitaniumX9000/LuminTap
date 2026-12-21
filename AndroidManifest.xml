@@ -24,13 +24,11 @@
     <uses-feature android:name="android.hardware.nfc.hce" android:required="true"/>
 
     <application
-        android:name=".LuminTapApp"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme"
-        android:allowBackup="false"
-        android:extractNativeLibs="false">
+        android:allowBackup="false">
 
         <provider
             android:name=".LuminTapShizukuProvider"

@@ -147,9 +147,9 @@
     <string name="set_diy_toolbox_lab">DIY Toolbox</string>
     <string name="set_diy_toolbox_lab_sub">Physical cards and HCE</string>
     <string name="set_export">Export Backup (JSON)</string>
-    <string name="set_export_sub">Generate local JSON backup via Rust &amp; copy</string>
+    <string name="set_export_sub">Save a file or copy to clipboard</string>
     <string name="set_import">Import Backup (JSON)</string>
-    <string name="set_import_sub">Paste a previously exported LuminTap JSON backup</string>
+    <string name="set_import_sub">Review a JSON file or pasted backup before importing</string>
     <string name="set_type4">Type 4 NDEF Text Test</string>
     <string name="set_type4_sub">Current text: %1$s</string>
     <string name="set_force_restore">Force Restore Default NFC</string>
@@ -174,7 +174,7 @@
     <string name="seconds_rec_fmt">%1$d s (Recommended)</string>
 
     <!-- DIY Toolbox -->
-    <string name="diy_toolbox_disclaimer">Configure all 16 sectors (0–15), each with its own data and either a shared key or an independent key. Rust simulates encrypted challenge-response over Virtual Tap and private HCE.</string>
+    <string name="diy_toolbox_disclaimer">Configure all 16 sectors (0–15), each with its own data and either a shared key or an independent key. Simulate encrypted challenge-response over Virtual Tap and private HCE.</string>
     <string name="diy_toolbox_key_mode">Sector key mode</string>
     <string-array name="diy_toolbox_key_modes">
         <item>Shared key</item>
@@ -193,7 +193,7 @@
     <string name="diy_toolbox_btn_wrong_key">Wrong Key</string>
     <string name="diy_toolbox_trace_title">Live APDU Challenge-Response Trace</string>
     <string name="diy_toolbox_aid_label">Private HCE AID: %1$s</string>
-    <string name="diy_toolbox_saved">DIY Toolbox card config applied &amp; encrypted in Rust</string>
+    <string name="diy_toolbox_saved">DIY Toolbox card config applied &amp; encrypted</string>
     <string name="diy_toolbox_hce_started">DIY Toolbox HCE active · Ready for reader APDUs</string>
     <string name="diy_toolbox_hce_stopped">DIY Toolbox HCE stopped</string>
     <string name="diy_toolbox_btn_add_wallet">Add to Wallet</string>
@@ -232,7 +232,7 @@
     <string name="toast_import_title">Import Backup JSON</string>
     <string name="toast_import_hint">Paste LuminTap JSON backup here</string>
     <string name="toast_import_ok">Imported / updated %1$d cards</string>
-    <string name="toast_import_err">Invalid JSON or native engine unavailable</string>
+    <string name="toast_import_err">Invalid JSON</string>
     <string name="toast_type4_msg">Enter custom NDEF text to start ISO 7816-4 emulation.</string>
     <string name="toast_type4_start">Start Test</string>
     <string name="toast_type4_on">Type 4 NDEF test active</string>
@@ -410,4 +410,8 @@
     <string name="ndef_note">Read-only Type 4 tag. Keep this screen open and unlocked.</string>
     <string name="add_uid">NFC-A · UID card</string>
     <string name="uid_permission_hint">Reader &amp; HCE ready · UID permissions ›</string>
+    <string name="backup_contents">%1$d identities with public parameters, notes and appearance. Keys, sector data and HCE profiles are excluded.</string>
+    <string name="backup_file">Save file</string>
+    <string name="backup_open">Open file</string>
+    <string name="backup_read_error">Cannot read backup. Choose a JSON file of up to 1 million characters.</string>
 </resources>

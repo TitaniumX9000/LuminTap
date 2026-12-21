@@ -715,12 +715,23 @@ class SettingsActivity : Activity() {
             0,
             true,
             Runnable {
-                val json = store.exportJson()
-                copy("LuminTap Backup JSON", json)
                 Theme.dialog(this)
-                    .setTitle(getString(R.string.toast_export_title))
-                    .setMessage(getString(R.string.toast_export_msg, store.list().size))
-                    .setPositiveButton(getString(R.string.btn_ok), null)
+                    .setTitle(R.string.set_export)
+                    .setMessage(getString(R.string.backup_contents, store.list().size))
+                    .setPositiveButton(R.string.backup_file) { _, _ ->
+                        startActivityForResult(
+                            Intent(Intent.ACTION_CREATE_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE)
+                                .setType("application/json")
+                                .putExtra(Intent.EXTRA_TITLE, "LuminTap-cards.json"),
+                            SAVE_BACKUP,
+                        )
+                    }
+                    .setNeutralButton(android.R.string.copy) { _, _ ->
+                        copy("LuminTap Backup JSON", store.exportJson())
+                        toast(getString(R.string.toast_export_title))
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
                     .show()
             },
         )
@@ -733,7 +744,7 @@ class SettingsActivity : Activity() {
             0,
             0,
             true,
-            this::showImportDialog,
+            Runnable { showImportDialog() },
         )
         addNavRow(
             g5,
@@ -771,14 +782,7 @@ class SettingsActivity : Activity() {
 
     private fun renderAbout() {
         val g6 = createGroupCard()
-        val nativeOk = NativeCore.isLoaded()
-        val coreDesc =
-            (if (nativeOk)
-                ("liblumintap_core.so v" +
-                    NativeCore.safeVersion() +
-                    " \u00b7 " +
-                    ((if (NativeCore.safeSelfTest()) "OK" else "ERR")))
-            else "Kotlin fallback mode")
+        val coreDesc = "Kotlin · Android JCA"
         val appVer = version()
         addInfoRow(g6, R.drawable.ic_info, "LuminTap " + appVer, coreDesc, true)
         addInfoRow(
@@ -1332,8 +1336,9 @@ class SettingsActivity : Activity() {
             .show()
     }
 
-    private fun showImportDialog() {
+    private fun showImportDialog(contents: String = "") {
         val input = EditText(this)
+        input.setText(contents)
         input.setHint(getString(R.string.toast_import_hint))
         input.setMinLines(4)
         input.setTextSize(13f)
@@ -1346,6 +1351,18 @@ class SettingsActivity : Activity() {
         )
         Theme.dialog(this)
             .setTitle(getString(R.string.toast_import_title))
+            .setNeutralButton(R.string.backup_open) { _, _ ->
+                startActivityForResult(
+                    Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("*/*")
+                        .putExtra(
+                            Intent.EXTRA_MIME_TYPES,
+                            arrayOf("application/json", "text/plain", "application/octet-stream"),
+                        ),
+                    OPEN_BACKUP,
+                )
+            }
             .setView(input)
             .setPositiveButton(
                 getString(R.string.btn_save),
@@ -1421,6 +1438,54 @@ class SettingsActivity : Activity() {
 
     protected override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
+        if (req == OPEN_BACKUP || req == SAVE_BACKUP) {
+            if (res != RESULT_OK) return
+            val uri = data?.data ?: return
+            val snapshot = if (req == SAVE_BACKUP) store.exportJson() else null
+            Thread {
+                    val result = runCatching {
+                        if (snapshot != null) {
+                            requireNotNull(contentResolver.openOutputStream(uri, "wt"))
+                                .bufferedWriter()
+                                .use { it.write(snapshot) }
+                            null
+                        } else {
+                            requireNotNull(contentResolver.openInputStream(uri))
+                                .bufferedReader()
+                                .use { reader ->
+                                    val chars = CharArray(8192)
+                                    val text = StringBuilder()
+                                    while (true) {
+                                        val n = reader.read(chars)
+                                        if (n < 0) break
+                                        require(text.length + n <= 1048576)
+                                        text.append(chars, 0, n)
+                                    }
+                                    text.toString().removePrefix("\uFEFF")
+                                }
+                        }
+                    }
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed)
+                            result.fold(
+                                onSuccess = { text ->
+                                    if (text == null) toast(getString(R.string.dump_done))
+                                    else showImportDialog(text)
+                                },
+                                onFailure = {
+                                    toast(
+                                        getString(
+                                            if (snapshot == null) R.string.backup_read_error
+                                            else R.string.dump_failed
+                                        )
+                                    )
+                                },
+                            )
+                    }
+                }
+                .start()
+            return
+        }
         if (req == 4001) {
             toast(
                 getString(
@@ -1492,3 +1557,6 @@ class SettingsActivity : Activity() {
         }
     }
 }
+
+private const val SAVE_BACKUP = 4101
+private const val OPEN_BACKUP = 4102

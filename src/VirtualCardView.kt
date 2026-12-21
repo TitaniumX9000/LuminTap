@@ -91,9 +91,9 @@ class VirtualCardView : FrameLayout {
         this.autoCard = autoCard
         this.hideUid = hideUid
         this.isCipher = isCipher
-        this.cStart = NativeCore.safeThemeStart(card.styleId)
-        this.cEnd = NativeCore.safeThemeEnd(card.styleId)
-        this.cAccent = NativeCore.safeThemeAccent(card.styleId)
+        this.cStart = CardPalette[card.styleId].start
+        this.cEnd = CardPalette[card.styleId].end
+        this.cAccent = CardPalette[card.styleId].accent
         this.radius = Theme.dp(ctx, 24f).toFloat()
         setWillNotDraw(false)
         setElevation(Theme.dp(ctx, (if (active) 6 else 2)).toFloat())

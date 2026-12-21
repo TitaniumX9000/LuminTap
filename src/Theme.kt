@@ -103,19 +103,6 @@ class Theme {
     }
 
     companion object {
-        val FALLBACK_THEMES: Array<IntArray> =
-            arrayOf(
-                intArrayOf(-16754096, -16044245, -7408156),
-                intArrayOf(-14725511, -15915715, -6305025),
-                intArrayOf(-12690900, -14996718, -3807070),
-                intArrayOf(-8570069, -12838124, -19040),
-                intArrayOf(-9744874, -13425912, -339332),
-                intArrayOf(-10865828, -14150359, -1197840),
-                intArrayOf(-13352594, -15262152, -4667649),
-                intArrayOf(-13682633, -15394535, -4731960),
-            )
-        val FALLBACK_THEME_NAMES: Array<String> =
-            arrayOf("Teal", "Blue", "Moss", "Clay", "Amber", "Violet", "Indigo", "Graphite")
         val ICON_RES: IntArray =
             intArrayOf(
                 R.drawable.ic_cat_door,

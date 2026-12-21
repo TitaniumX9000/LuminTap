@@ -20,12 +20,9 @@ class Card : HostApduService() {
             val aid = Arrays.copyOfRange(c, 5, 13)
             routingToDiyToolbox = Arrays.equals(aid, DIY_TOOLBOX_AID_BYTES)
         }
-        if (diyToolboxActive && routingToDiyToolbox && NativeCore.isLoaded()) {
+        if (diyToolboxActive && routingToDiyToolbox) {
             commands++
-            return NativeCore.diyToolboxExchange(
-                (if (c == null) ByteArray(0) else c),
-                System.currentTimeMillis(),
-            )
+            return DiyProtocol.exchange(c ?: ByteArray(0))
         }
         if (!active) {
             t.clear()
@@ -33,12 +30,6 @@ class Card : HostApduService() {
         }
         t.payload = payload
         commands++
-        if (NativeCore.isLoaded()) {
-            val resp = NativeCore.type4Exchange((if (c == null) ByteArray(0) else c))
-            val stats = NativeCore.type4Stats()
-            reads = ((stats and 4294967295L)).toInt()
-            return resp
-        }
         val before = t.read
         val result = t.exchange(c)
         if (t.read && !before) reads++
@@ -48,7 +39,7 @@ class Card : HostApduService() {
     override fun onDeactivated(reason: Int) {
         routingToDiyToolbox = false
         t.clear()
-        if (NativeCore.isLoaded()) NativeCore.diyToolboxReset()
+        DiyProtocol.reset()
     }
 
     companion object {
@@ -63,7 +54,6 @@ class Card : HostApduService() {
         fun setCustomPayload(data: ByteArray?) {
             if (data != null && data.size > 0) {
                 payload = data
-                if (NativeCore.isLoaded()) NativeCore.type4SetPayload(data)
             }
         }
     }

@@ -58,7 +58,7 @@ object Notifier {
             b.setSmallIcon(R.drawable.ic_tile)
                 .setContentTitle(ctx.getString(R.string.notif_active_title, card.name))
                 .setContentText(uidText + "  \u00b7  " + card.chipLabel())
-                .setColor(NativeCore.safeThemeStart(card.styleId))
+                .setColor(CardPalette[card.styleId].start)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(openPi)

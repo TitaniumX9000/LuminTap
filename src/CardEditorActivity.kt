@@ -104,7 +104,7 @@ abstract class CardEditorActivity : Activity() {
                 val idx = i
                 val sel = card.styleId == i
                 val sw = FrameLayout(this)
-                val cStart = NativeCore.safeThemeStart(i)
+                val cStart = CardPalette[i].start
                 sw.setBackground(
                     (if (sel) Theme.roundedStroke(this, cStart, t.onSurface, 2.5F, 100f)
                     else Theme.rounded(this, cStart, 100f))
@@ -488,9 +488,7 @@ abstract class CardEditorActivity : Activity() {
                     res = backend.apply(card)
                     val tp: CardStore.DiyToolboxProfile? = store.getDiyToolboxProfile(card.id)
                     if (res.ok && tp != null && ce != null) {
-                        if (NativeCore.isLoaded()) {
-                            NativeCore.configureDiyToolbox(tp.effectiveSectorKeys(), tp.payloads)
-                        }
+                        DiyProtocol.configure(tp.effectiveSectorKeys(), tp.payloads)
                         try {
                             ce.registerAidsForService(
                                 svc,

@@ -140,9 +140,9 @@ class WalletSvc : QuickAccessWalletService() {
             patternId: Int,
             active: Boolean,
         ): Bitmap {
-            val cStart = NativeCore.safeThemeStart(styleId)
-            val cEnd = NativeCore.safeThemeEnd(styleId)
-            val cAccent = NativeCore.safeThemeAccent(styleId)
+            val cStart = CardPalette[styleId].start
+            val cEnd = CardPalette[styleId].end
+            val cAccent = CardPalette[styleId].accent
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             val p = Paint(Paint.ANTI_ALIAS_FLAG)

@@ -23,7 +23,7 @@ object ToolboxProtocols {
 
     @JvmStatic
     fun hex(data: ByteArray): String {
-        val chars = "0123456789ABCDEF".toCharArray()
+        val chars = "0123456789ABCDEF"
         val out = StringBuilder(data.size * 2)
         for (b in data) {
             out.append(chars[(((b.toInt() ushr 4)) and 15)])

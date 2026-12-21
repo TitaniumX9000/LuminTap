@@ -88,7 +88,6 @@ class Home : Activity() {
 
     protected override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        NativeCore.ensureLoaded()
         t = Theme.of(this)
         Theme.applyEdgeToEdge(this, t)
         backend = AccessBackend(this)
@@ -103,7 +102,7 @@ class Home : Activity() {
             }
             service = ComponentName(this, Card::class.java)
         }
-        ready = (if (NativeCore.isLoaded()) NativeCore.safeSelfTest() else Type4.test())
+        ready = Type4.test()
         buildLayout()
         if (
             Build.VERSION.SDK_INT >= 33 &&
@@ -584,7 +583,7 @@ class Home : Activity() {
 
     private fun buildScanHint(tag: Tag, uid: ByteArray?): String {
         val sb = StringBuilder()
-        if (NativeCore.safeIsRandomRidPrefix(uid)) {
+        if (AccessIdentity.randomRid(uid)) {
             sb.append(getString(R.string.hint_random_rid_08))
         }
         val mc: MifareClassic? = MifareClassic.get(tag)
@@ -747,9 +746,7 @@ class Home : Activity() {
 
     private fun showStatusDetail() {
         val cap = backend.checkCapability()
-        val engine =
-            (if (NativeCore.isLoaded()) ("Rust Core " + NativeCore.safeVersion())
-            else "Kotlin fallback")
+        val engine = "Kotlin · Android JCA"
         if (cap == AccessBackend.Capability.READY) {
             showSnack(backend.apiFlavorLabel() + " \u00b7 " + engine)
         } else if (cap == AccessBackend.Capability.NO_PERMISSION) {
@@ -772,8 +769,8 @@ class Home : Activity() {
         bannerBox.removeAllViews()
         bannerBox.visibility = View.GONE
         if (active != null) {
-            val cStart = NativeCore.safeThemeStart(active.styleId)
-            val cAccent = NativeCore.safeThemeAccent(active.styleId)
+            val cStart = CardPalette[active.styleId].start
+            val cAccent = CardPalette[active.styleId].accent
             statusPill.setText(getString(R.string.status_emulating))
             statusPill.setTextColor(Theme.blend(cStart, Color.BLACK, 0.4F))
             statusPill.setBackground(Theme.rounded(this, cAccent, 100f))
@@ -1225,9 +1222,7 @@ class Home : Activity() {
                 val res = backend.apply(id)
                 val tp: CardStore.DiyToolboxProfile? = store.getDiyToolboxProfile(id.id)
                 if (res.ok && tp != null && ce != null && service != null) {
-                    if (NativeCore.isLoaded()) {
-                        NativeCore.configureDiyToolbox(tp.effectiveSectorKeys(), tp.payloads)
-                    }
+                    DiyProtocol.configure(tp.effectiveSectorKeys(), tp.payloads)
                     try {
                         ce?.registerAidsForService(
                             service,
@@ -1370,10 +1365,7 @@ class Home : Activity() {
                     p.size < 2
             )
                 return null
-            if (NativeCore.isLoaded()) {
-                val s: String? = NativeCore.decodeNdefText(p)
-                return (if (s == null || s.isEmpty()) null else s)
-            }
+
             val start = 1 + ((p[0].toInt() and 63))
             if (start >= p.size) return null
             return String(

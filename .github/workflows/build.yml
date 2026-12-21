@@ -12,18 +12,8 @@ permissions:
   contents: write
 
 jobs:
-  test-rust:
-    name: Rust Core Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Run lumintap-core unit tests
-        run: cargo test --lib --manifest-path rust/lumintap-core/Cargo.toml
-
   build-apk:
     name: Build Signed APK
-    needs: test-rust
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,19 +23,14 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-
-      - name: Install platform-35, build-tools & NDK r28c
+      - name: Install platform-35 and build-tools
         run: |
           SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [[ ! -x "$SDKMGR" ]]; then
             SDKMGR="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | sort -V | tail -n1)"
           fi
           yes | "$SDKMGR" --licenses > /dev/null || true
-          "$SDKMGR" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          "$SDKMGR" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Decode release keystore (if configured)
         id: keystore

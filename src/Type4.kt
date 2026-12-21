@@ -3,17 +3,14 @@ package net.stellafield.lumintap
 import java.util.Arrays
 
 class Type4 {
-    private val local: Boolean
     private val capability: ByteArray
 
     constructor() {
-        local = false
         capability = CC
     }
 
     constructor(file: ByteArray) {
         if (file.size > 4096 || file.size < 2) throw IllegalArgumentException("NDEF > 4096 B")
-        local = true
         payload = file.clone()
         capability = CC.clone()
         capability[11] = 16
@@ -28,15 +25,12 @@ class Type4 {
         app = false
         read = false
         file = null
-        if (!local && NativeCore.isLoaded()) NativeCore.type4Reset()
     }
 
     fun exchange(c: ByteArray?): ByteArray {
-        if (!local && NativeCore.isLoaded()) {
-            return NativeCore.type4Exchange((if (c == null) ByteArray(0) else c))
-        }
-        if (c == null || c.size < 4) return hex("6700")
-        if (c[0].toInt() != 0) return hex("6E00")
+
+        if (c == null || c.size < 4) return status(0x6700)
+        if (c[0].toInt() != 0) return status(0x6E00)
         val ins = (c[1].toInt() and 255)
         val p = (c[2].toInt() and 255)
         val q = (c[3].toInt() and 255)
@@ -46,10 +40,10 @@ class Type4 {
                 (q == 0 || q == 12) &&
                     (c.size == 12 || c.size == 13) &&
                     c[4].toInt() == 7 &&
-                    Arrays.equals(Arrays.copyOfRange(c, 5, 12), hex(AID))
-            return hex((if (app) "9000" else "6A82"))
+                    aidBytes.indices.all { c[5 + it] == aidBytes[it] }
+            return status(if (app) 0x9000 else 0x6A82)
         }
-        if (!app) return hex("6985")
+        if (!app) return status(0x6985)
         if (ins == 164) {
             file = null
             if (
@@ -59,19 +53,19 @@ class Type4 {
                     c[4].toInt() != 2 ||
                     c[5] != 225.toByte()
             )
-                return hex("6A82")
+                return status(0x6A82)
             file =
                 (if (c[6].toInt() == 3) capability else (if (c[6].toInt() == 4) payload else null))
-            return hex((if (file == null) "6A82" else "9000"))
+            return status(if (file == null) 0x6A82 else 0x9000)
         }
-        if (ins == 214) return hex("6986")
-        if (ins != 176) return hex("6D00")
+        if (ins == 214) return status(0x6986)
+        if (ins != 176) return status(0x6D00)
         val file = file
-        if (file == null) return hex("6986")
-        if (c.size != 5) return hex("6700")
+        if (file == null) return status(0x6986)
+        if (c.size != 5) return status(0x6700)
         val start = p * 256 + q
         val n = (c[4].toInt() and 255)
-        if (start >= file.size) return hex("6B00")
+        if (start >= file.size) return status(0x6B00)
         val end = Math.min(file.size, start + ((if (n == 0) 256 else n)))
         val b = Arrays.copyOfRange(file, start, end + 2)
         b[b.size - 2] = 144.toByte()
@@ -82,8 +76,12 @@ class Type4 {
 
     companion object {
         const val AID: String = "D2760000850101"
+        private val aidBytes = hex(AID)
+
+        private fun status(sw: Int) = byteArrayOf((sw ushr 8).toByte(), sw.toByte())
+
         val CC: ByteArray = hex("000F2000FF00FF0406E104010000FF")
-        val TEXT: ByteArray = hex("0011D1010D5402656E5461704C6162204B3730")
+        val TEXT: ByteArray = encodeTextFile("en", "LuminTap K70")
 
         fun hex(s: String): ByteArray {
             val b = ByteArray(s.length / 2)
@@ -94,11 +92,12 @@ class Type4 {
         }
 
         fun encodeTextFile(lang: String, text: String): ByteArray {
-            if (NativeCore.isLoaded()) {
-                return NativeCore.encodeNdefText(lang, text)
-            }
-            val l = lang.toByteArray(java.nio.charset.StandardCharsets.UTF_8)
-            val t = text.toByteArray(java.nio.charset.StandardCharsets.UTF_8)
+
+            val l = lang.toByteArray().take(63).toByteArray()
+            val bytes = text.toByteArray()
+            var end = minOf(220, 254 - l.size, bytes.size)
+            while (end > 0 && end < bytes.size && bytes[end].toInt() and 0xc0 == 0x80) end--
+            val t = bytes.copyOf(end)
             val pl = 1 + l.size + t.size
             val rl = 4 + pl
             val out = ByteArray(2 + rl)
@@ -124,7 +123,7 @@ class Type4 {
                     "00B000000F",
                     "00A4000C02E104",
                     "00B0000002",
-                    "00B0000211",
+                    "00B0000213",
                     "00D600000100",
                     "00B0FFFF02",
                 )
@@ -135,8 +134,8 @@ class Type4 {
                     "9000",
                     "000F2000FF00FF0406E104010000FF9000",
                     "9000",
-                    "00119000",
-                    "D1010D5402656E5461704C6162204B37309000",
+                    "00139000",
+                    "D1010F5402656E4C756D696E546170204B37309000",
                     "6986",
                     "6B00",
                 )
