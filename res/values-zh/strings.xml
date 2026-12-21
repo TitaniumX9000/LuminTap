@@ -65,7 +65,7 @@
     <string name="banner_launch_nfc_title">未开启「通过 NFC 启动应用」</string>
     <string name="banner_launch_nfc_sub">开启后贴卡可直接唤起 LuminTap</string>
     <string name="dialog_launch_nfc_title">碰卡打开 LuminTap</string>
-    <string name="dialog_launch_nfc_msg">先在应用内读一次卡，再到系统设置中允许通过 NFC 启动。</string>
+    <string name="dialog_launch_nfc_msg">请在系统设置中允许 LuminTap 通过 NFC 启动，再解锁手机，回到桌面贴卡。</string>
     <string name="diy_toolbox_banner_title">DIY 工具箱</string>
     <string name="diy_toolbox_banner_sub">自定义加密智能卡挑战-应答模拟 · 虚拟刷卡与 HCE</string>
 
@@ -112,7 +112,8 @@
     <!-- Settings -->
     <string name="set_sec_nfc">NFC 与权限</string>
     <string name="set_launch_nfc">通过 NFC 启动应用</string>
-    <string name="set_launch_nfc_sub">贴卡时打开 LuminTap</string>
+    <string name="badge_launch_unknown">状态未知</string>
+    <string name="set_launch_nfc_sub">系统列表中找不到应用？解锁手机，回到桌面贴一次兼容的卡片。</string>
     <string name="set_write_secure">系统设置写入</string>
     <string name="set_write_secure_ok">已授权</string>
     <string name="set_write_secure_no">复制 ADB 命令</string>
@@ -129,7 +130,7 @@
 
     <string name="set_sec_auto">感应自动模拟</string>
     <string name="set_auto_toggle">感应唤醒</string>
-    <string name="set_auto_sub_card">被动监听射频场 · 自动启用「%1$s」</string>
+    <string name="set_auto_sub_card">靠近读卡器时启用「%1$s」，支付终端也可能触发</string>
     <string name="set_auto_sub_empty">需先指定一张感应自动卡</string>
     <string name="set_auto_timeout">自动恢复延迟</string>
     <string name="set_auto_timeout_sub">感应触发后自动恢复随机 UID 的等待时间</string>
@@ -347,4 +348,18 @@
     <string name="identity_warning">修改 UID、ATQA 或 SAK 可能导致读卡器无法识别。保存后将使用修改后的参数，仅影响本地卡包，不写入实体卡。</string>
     <string name="identity_unlock">解锁编辑</string>
     <string name="identity_duplicate">卡包中已有相同识别参数的卡片，未覆盖。</string>
+    <string name="launch_register_info">将 LuminTap 加入系统列表，允许贴兼容卡时打开应用？默认钱包保持不变。</string>
+    <string name="launch_register">添加并允许</string>
+    <string name="launch_registered">已加入「通过 NFC 启动」</string>
+    <string name="launch_unlisted">未列出</string>
+    <string name="auto_default">默认卡片</string>
+    <string name="schedule_add">添加时段</string>
+    <string name="schedule_count">每天关闭 %1$d 个时段</string>
+    <string name="schedule_windows">NFC 关闭时段</string>
+    <string name="schedule_overnight">次日开启</string>
+    <string name="schedule_full">请留出 NFC 开启时间</string>
+    <string name="schedule_duplicate">该时段已存在</string>
+    <string name="schedule_daily">每日定时</string>
+    <string name="schedule_explain">可独立定时开关系统 NFC，无需启用卡片模拟。重叠时段会合并执行。</string>
+    <string name="launch_allowed_sub">由系统决定哪些兼容卡片可打开应用</string>
 </resources>

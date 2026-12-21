@@ -31,6 +31,7 @@ final class AccessBackend {
     private static final Object LOCK = new Object();
     private static final String PREF = "lumintap_backend";
     private static final String KEY_ACTIVE = "active";
+    private static final String KEY_AUTO_OWNER = "auto_owner";
     private static final String KEY_ACTIVE_ID = "active_id";
     private static final String KEY_ACTIVE_NAME = "active_name";
     private static final String KEY_ACTIVE_UID = "active_uid";
@@ -45,7 +46,7 @@ final class AccessBackend {
     }
 
     enum TagLaunchState {
-        ALLOWED, DENIED, UNSUPPORTED
+        ALLOWED, UNLISTED, DENIED, UNKNOWN, UNSUPPORTED
     }
 
     static final class Result {
@@ -176,8 +177,42 @@ final class AccessBackend {
     }
 
     /** Detects Android 15+/16+/17 "Launch via NFC" app preference status safely via reflection. */
+    private int currentUser() throws ReflectiveOperationException {
+        return (int) android.os.UserHandle.class.getMethod("getIdentifier")
+                .invoke(android.os.Process.myUserHandle());
+    }
+
+    private TagLaunchState listedPreference() {
+        if (!hasWriteSecureSettings()) return null;
+        try {
+            Object data = NfcAdapter.class.getMethod("getTagIntentAppPreferenceForUser", int.class)
+                    .invoke(adapter, currentUser());
+            if (!(data instanceof java.util.Map)) return null;
+            Object value = ((java.util.Map<?, ?>) data).get(ctx.getPackageName());
+            if (value == null) return TagLaunchState.UNLISTED;
+            return Boolean.TRUE.equals(value) ? TagLaunchState.ALLOWED : TagLaunchState.DENIED;
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            return null;
+        }
+    }
+
+    // Called only from an explicit confirmation. Never overwrite an existing user choice.
+    boolean registerTagLaunch() {
+        if (checkTagLaunchState() != TagLaunchState.UNLISTED) return false;
+        try {
+            NfcAdapter.class.getMethod("setTagIntentAppPreferenceForUser",
+                    int.class, String.class, boolean.class)
+                    .invoke(adapter, currentUser(), ctx.getPackageName(), true);
+            return listedPreference() == TagLaunchState.ALLOWED;
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            return false;
+        }
+    }
+
     TagLaunchState checkTagLaunchState() {
         if (adapter == null) return TagLaunchState.UNSUPPORTED;
+        TagLaunchState listed = listedPreference();
+        if (listed != null) return listed;
         try {
             Method supported = NfcAdapter.class.getMethod("isTagIntentAppPreferenceSupported");
             if (!Boolean.TRUE.equals(supported.invoke(adapter))) {
@@ -189,7 +224,7 @@ final class AccessBackend {
             // Check whether Settings still exposes ChangeNfcTagAppsActivity
             Intent probe = new Intent(ACTION_CHANGE_TAG_INTENT_PREFERENCE);
             if (probe.resolveActivity(ctx.getPackageManager()) != null) {
-                return TagLaunchState.ALLOWED; // Cannot read status directly on this API; jump is available
+                return TagLaunchState.UNKNOWN;
             }
             return TagLaunchState.UNSUPPORTED;
         }
@@ -246,12 +281,17 @@ final class AccessBackend {
     }
 
     private void saveActive(AccessIdentity id) {
+        saveActive(id, false);
+    }
+
+    private void saveActive(AccessIdentity id, boolean automatic) {
         if (id == null) {
             prefs.edit().clear().apply();
             Notifier.clear(ctx);
         } else {
             prefs.edit()
                     .putBoolean(KEY_ACTIVE, true)
+                    .putBoolean(KEY_AUTO_OWNER, automatic)
                     .putString(KEY_ACTIVE_ID, id.id)
                     .putString(KEY_ACTIVE_NAME, id.name)
                     .putString(KEY_ACTIVE_UID, id.uidHex())
@@ -267,6 +307,22 @@ final class AccessBackend {
     }
 
     Result apply(AccessIdentity identity) {
+        return apply(identity, false);
+    }
+
+    boolean isAutomatic() {
+        return isActiveLocally() && prefs.getBoolean(KEY_AUTO_OWNER, false);
+    }
+
+    boolean stopAutomatic() {
+        synchronized (LOCK) {
+            return isAutomatic() && stopAndRestore().ok;
+        }
+    }
+
+    // Check ownership and program the controller in the same critical section.
+    // Even a manual activation of the same card must supersede a pending timeout.
+    private Result apply(AccessIdentity identity, boolean automatic) {
         synchronized (LOCK) {
             Capability cap = checkCapability();
             if (cap == Capability.NO_NFC) return new Result(false, -1, msg(-1));
@@ -280,7 +336,7 @@ final class AccessBackend {
                         identity.bitFrameSdd(), identity.platformConfig(), identity.selInfo(), identity.uid);
                 int code = (ret instanceof Integer) ? (Integer) ret : STATUS_FAILED_INTERNAL;
                 if (code == STATUS_OK) {
-                    saveActive(identity);
+                    saveActive(identity, automatic);
                     return new Result(true, code, ctx.getString(R.string.ui_active,identity.name));
                 }
                 return new Result(false, code, code == STATUS_NFC_NOT_ENABLED ? msg(1) : ctx.getString(R.string.ui_fail,code));
@@ -290,6 +346,12 @@ final class AccessBackend {
             } catch (Throwable t) {
                 return new Result(false, -6, ctx.getString(R.string.ui_call,t.getClass().getSimpleName()));
             }
+        }
+    }
+
+    boolean startAutomatic(AccessIdentity identity) {
+        synchronized (LOCK) {
+            return !isActiveLocally() && apply(identity, true).ok;
         }
     }
 

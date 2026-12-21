@@ -45,8 +45,7 @@ public class FieldMonitorSvc extends Service {
 
     private final Runnable revertTask = () -> {
         AccessBackend backend = new AccessBackend(this);
-        if (backend.isActiveLocally()) {
-            backend.stopAndRestore();
+        if (backend.stopAutomatic()) {
             StopReceiver.sendRefresh(this);
         }
     };
@@ -85,6 +84,9 @@ public class FieldMonitorSvc extends Service {
         startForeground(NOTIF_ID, buildNotificationStatic(this));
         ensureWorker();
         if (!running) {
+            // A restarted service has lost its timer and may have missed field-off.
+            if (NativeCore.isLoaded()) NativeCore.fieldOnEvent(false, System.currentTimeMillis());
+            workerHandler.post(revertTask);
             if (registerOemCallback()) {
                 running = true;
                 starting = false;
@@ -110,6 +112,8 @@ public class FieldMonitorSvc extends Service {
         StopReceiver.sendRefresh(this);
         if (workerHandler != null) {
             workerHandler.removeCallbacksAndMessages(null);
+            // quitSafely drains immediate work after any in-flight controller update.
+            workerHandler.post(revertTask);
             workerHandler = null;
         }
         if (workerThread != null) {
@@ -237,13 +241,12 @@ public class FieldMonitorSvc extends Service {
         if (card == null) return;
 
         AccessBackend backend = new AccessBackend(this);
-        if (!backend.isActiveLocally()) {
-            AccessBackend.Result res = backend.apply(card);
-            if (res.ok) {
-                if (store.isAutoHaptic()) tickHaptic();
-                StopReceiver.sendRefresh(this);
-            }
+        if (!store.isAutoEnabled()) return;
+        if (backend.startAutomatic(card)) {
+            if (store.isAutoHaptic()) tickHaptic();
+            StopReceiver.sendRefresh(this);
         }
+        if (!backend.isAutomatic()) return;
         Handler wh = workerHandler;
         if (wh != null) {
             wh.removeCallbacks(revertTask);

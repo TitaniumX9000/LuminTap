@@ -36,10 +36,12 @@ final class CardStore {
     private static final String KEY_SCHED_PROMPTED = "sched_prompted";
     private static final String SEP = "\t";
 
+    private final Context app;
     private final SharedPreferences prefs;
 
     CardStore(Context context) {
-        this.prefs = context.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        app = context.getApplicationContext();
+        this.prefs = app.getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
 
     List<AccessIdentity> list() {
@@ -254,7 +256,14 @@ final class CardStore {
 
     // Settings & state
     String getAutoCardId() { return prefs.getString(KEY_AUTO_ID, ""); }
-    void setAutoCardId(String id) { prefs.edit().putString(KEY_AUTO_ID, id == null ? "" : id).apply(); }
+    void setAutoCardId(String id) {
+        boolean clear = id == null || id.isEmpty();
+        SharedPreferences.Editor edit = prefs.edit().putString(KEY_AUTO_ID, clear ? "" : id);
+        boolean stop = clear && isAutoEnabled();
+        if (stop) edit.putBoolean(KEY_AUTO_ENABLED, false);
+        edit.apply();
+        if (stop) FieldMonitorSvc.stop(app);
+    }
 
     boolean isAutoEnabled() { return prefs.getBoolean(KEY_AUTO_ENABLED, false); }
     void setAutoEnabled(boolean enabled) { prefs.edit().putBoolean(KEY_AUTO_ENABLED, enabled).apply(); }
@@ -295,11 +304,18 @@ final class CardStore {
     boolean isScheduleEnabled() { return prefs.getBoolean(KEY_SCHED_ENABLED, false); }
     void setScheduleEnabled(boolean enabled) { prefs.edit().putBoolean(KEY_SCHED_ENABLED, enabled).apply(); }
 
-    int getScheduleOffMin() { return prefs.getInt(KEY_SCHED_OFF_MIN, 23 * 60); }
-    void setScheduleOffMin(int min) { prefs.edit().putInt(KEY_SCHED_OFF_MIN, ((min % 1440) + 1440) % 1440).apply(); }
+    private static final String KEY_WINDOWS = "schedule_windows";
 
-    int getScheduleOnMin() { return prefs.getInt(KEY_SCHED_ON_MIN, 7 * 60); }
-    void setScheduleOnMin(int min) { prefs.edit().putInt(KEY_SCHED_ON_MIN, ((min % 1440) + 1440) % 1440).apply(); }
+    NfcPlan schedule() {
+        return NfcPlan.decode(prefs.getString(KEY_WINDOWS, null),
+                prefs.getInt(KEY_SCHED_OFF_MIN, 23 * 60), prefs.getInt(KEY_SCHED_ON_MIN, 7 * 60));
+    }
+
+    void saveSchedule(NfcPlan plan) {
+        SharedPreferences.Editor editor = prefs.edit().putString(KEY_WINDOWS, plan.encode());
+        if (!plan.usable()) editor.putBoolean(KEY_SCHED_ENABLED, false);
+        editor.apply();
+    }
 
     boolean hasPromptedSchedulePerm() { return prefs.getBoolean(KEY_SCHED_PROMPTED, false); }
     void setPromptedSchedulePerm(boolean done) { prefs.edit().putBoolean(KEY_SCHED_PROMPTED, done).apply(); }

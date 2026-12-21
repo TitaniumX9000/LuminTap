@@ -14,28 +14,21 @@ public class NfcScheduleReceiver extends BroadcastReceiver {
         CardStore store = new CardStore(app);
         if (!store.isScheduleEnabled()) return;
 
-        if (NfcScheduler.ACTION_TICK.equals(action)) {
-            boolean targetOn = intent.getBooleanExtra("target_on", true);
-            PendingResult pr = goAsync();
-            new Thread(() -> {
-                try {
-                    NfcScheduler.setNfcEnabled(app, targetOn);
-                    NfcScheduler.reschedule(app, false);
-                } finally {
-                    pr.finish();
-                }
-            }, "LuminTapSched").start();
-        } else if (Intent.ACTION_BOOT_COMPLETED.equals(action)
+        // A delayed alarm may belong to an older plan or a previous time zone.
+        if (NfcScheduler.ACTION_TICK.equals(action)
+                || Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
+                || android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
             PendingResult pr = goAsync();
             new Thread(() -> {
                 try {
-                    NfcScheduler.reschedule(app, true);
+                    NfcScheduler.reschedule(app);
                 } finally {
                     pr.finish();
                 }
-            }, "LuminTapSchedBoot").start();
+            }, "LuminTapSched").start();
         }
     }
 }

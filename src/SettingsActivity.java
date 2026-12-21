@@ -126,6 +126,8 @@ public class SettingsActivity extends Activity {
         else if (screen == R.string.set_sec_about) renderAbout();
         else if (screen == R.string.set_sec_tools) renderTools();
         else if (screen == R.string.set_sec_quick) renderQuick();
+        else if (screen == R.string.set_auto_toggle) renderAuto();
+        else if (screen == R.string.set_sec_schedule) renderSchedule();
         else renderMain();
     }
 
@@ -144,95 +146,20 @@ public class SettingsActivity extends Activity {
 
     private void renderMain() {
         LinearLayout g3 = createGroupCard();
-        boolean desiredOn = store.isAutoEnabled();
-        AccessIdentity autoCard = store.findById(store.getAutoCardId());
-
-        String autoSub = autoCard != null
-                ? getString(R.string.set_auto_sub_card, autoCard.name)
-                : getString(R.string.set_auto_sub_empty);
-        if (desiredOn && FieldMonitorSvc.starting && !FieldMonitorSvc.running) {
-            autoSub = autoSub + "  ·  " + getString(R.string.badge_starting);
-        }
-
-        addSwitchRow(g3, R.drawable.ic_bolt, getString(R.string.set_auto_toggle),
-                autoSub, desiredOn, true, (sw, subTv, checked) -> {
-                    if (checked) {
-                        if (autoCard == null) {
-                            List<AccessIdentity> all = store.list();
-                            if (all.isEmpty()) {
-                                toast(getString(R.string.toast_need_card));
-                                sw.setChecked(false);
-                                return;
-                            }
-                            store.setAutoCardId(all.get(0).id);
-                        }
-                        if (backend.checkCapability() != AccessBackend.Capability.READY) {
-                            toast(getString(R.string.toast_need_nfc_perm));
-                            sw.setChecked(false);
-                            return;
-                        }
-                        store.setAutoEnabled(true);
-                        FieldMonitorSvc.start(this);
-                        AccessIdentity cur = store.findById(store.getAutoCardId());
-                        if (cur != null) {
-                            subTv.setText(getString(R.string.set_auto_sub_card, cur.name)
-                                    + "  ·  " + getString(R.string.badge_starting));
-                        }
-                        toast(getString(R.string.toast_auto_on));
-                    } else {
-                        store.setAutoEnabled(false);
-                        FieldMonitorSvc.stop(this);
-                        AccessIdentity cur = store.findById(store.getAutoCardId());
-                        subTv.setText(cur != null
-                                ? getString(R.string.set_auto_sub_card, cur.name)
-                                : getString(R.string.set_auto_sub_empty));
-                        toast(getString(R.string.toast_auto_off));
-                    }
-                });
-
-        boolean schedOn = store.isScheduleEnabled();
-        int offMin = store.getScheduleOffMin();
-        int onMin = store.getScheduleOnMin();
-        String schedSub = NfcScheduler.formatMin(offMin) + " → " + NfcScheduler.formatMin(onMin);
-        if (schedOn) {
-            int[] nx = NfcScheduler.nextTransition(NfcScheduler.currentMinuteOfDay(), offMin, onMin);
-            if (nx[1] > 0) {
-                schedSub = nx[0] == 1
-                        ? getString(R.string.set_sched_next_on, NfcScheduler.formatMin(onMin))
-                        : getString(R.string.set_sched_next_off, NfcScheduler.formatMin(offMin));
-            }
-        }
-        addSwitchRow(g3, R.drawable.ic_restore, getString(R.string.set_sched_enable),
-                schedSub, schedOn, true, (sw, subTv, checked) -> {
-                    if (checked) {
-                        if (offMin == onMin) {
-                            toast(getString(R.string.toast_sched_same));
-                            sw.setChecked(false);
-                            return;
-                        }
-                        if (!backend.hasWriteSecureSettings()) {
-                            toast(getString(R.string.toast_need_nfc_perm));
-                            sw.setChecked(false);
-                            return;
-                        }
-                        store.setScheduleEnabled(true);
-                        NfcScheduler.reschedule(this, true);
-                        int[] nx = NfcScheduler.nextTransition(NfcScheduler.currentMinuteOfDay(), offMin, onMin);
-                        subTv.setText(nx[0] == 1
-                                ? getString(R.string.set_sched_next_on, NfcScheduler.formatMin(onMin))
-                                : getString(R.string.set_sched_next_off, NfcScheduler.formatMin(offMin)));
-                        toast(getString(R.string.toast_sched_on));
-                    } else {
-                        store.setScheduleEnabled(false);
-                        NfcScheduler.cancel(this);
-                        subTv.setText(NfcScheduler.formatMin(offMin) + " → " + NfcScheduler.formatMin(onMin));
-                        toast(getString(R.string.toast_sched_off));
-                    }
-                });
-
+        addAutoSwitch(g3, true, () -> openScreen(R.string.set_auto_toggle));
+        addScheduleSwitch(g3, true, () -> openScreen(R.string.set_sec_schedule));
         addSwitchRow(g3, R.drawable.ic_nfc, getString(R.string.set_auto_scan),
                 getString(R.string.set_auto_scan_sub),
                 store.isAutoScanOnLaunch(), false, (sw, subTv, checked) -> store.setAutoScanOnLaunch(checked));
+
+        addSectionHeader(getString(R.string.settings_preferences));
+        LinearLayout gSched = createGroupCard();
+        addSwitchRow(gSched, R.drawable.ic_eye_off, getString(R.string.set_hide_uid),
+                getString(R.string.set_hide_uid_sub),
+                store.isUidHidden(), false, (sw, subTv, checked) -> {
+                    store.setUidHidden(checked);
+                    StopReceiver.sendRefresh(this);
+                });
 
         addSectionHeader(getString(R.string.settings_manage));
         LinearLayout menu = createGroupCard();
@@ -244,18 +171,65 @@ public class SettingsActivity extends Activity {
         addNavRow(menu, R.drawable.ic_info, getString(R.string.set_sec_about), null,
                 version(), t.surfaceHigh, t.onSurface, false, () -> openScreen(R.string.set_sec_about));
 
-        addSectionHeader(getString(R.string.settings_preferences));
+    }
+
+    private String autoSummary(AccessIdentity card, Runnable details) {
+        return details == null ? getString(R.string.set_auto_sub_card, card.name)
+                : card.name + " · " + getString(R.string.seconds_fmt, store.getAutoRevertSeconds());
+    }
+
+    private void addAutoSwitch(LinearLayout g3, boolean divider, Runnable details) {
+        boolean desiredOn = store.isAutoEnabled();
+        AccessIdentity autoCard = store.findById(store.getAutoCardId());
+
+        String autoSub = autoCard != null
+                ? autoSummary(autoCard, details)
+                : getString(R.string.set_auto_sub_empty);
+        if (desiredOn && FieldMonitorSvc.starting && !FieldMonitorSvc.running) {
+            autoSub = autoSub + "  ·  " + getString(R.string.badge_starting);
+        }
+
+        addSwitchRow(g3, R.drawable.ic_bolt, getString(R.string.set_auto_toggle),
+                autoSub, desiredOn, divider, details, (sw, subTv, checked) -> {
+                    if (checked) {
+                        if (autoCard == null) {
+                            sw.setChecked(false);
+                            pickAutoCard();
+                            return;
+                        }
+                        if (backend.checkCapability() != AccessBackend.Capability.READY) {
+                            toast(getString(R.string.toast_need_nfc_perm));
+                            sw.setChecked(false);
+                            return;
+                        }
+                        store.setAutoEnabled(true);
+                        FieldMonitorSvc.start(this);
+                        AccessIdentity cur = store.findById(store.getAutoCardId());
+                        if (cur != null) {
+                            subTv.setText(autoSummary(cur, details)
+                                    + "  ·  " + getString(R.string.badge_starting));
+                        }
+                        toast(getString(R.string.toast_auto_on));
+                    } else {
+                        store.setAutoEnabled(false);
+                        FieldMonitorSvc.stop(this);
+                        AccessIdentity cur = store.findById(store.getAutoCardId());
+                        subTv.setText(cur != null
+                                ? autoSummary(cur, details)
+                                : getString(R.string.set_auto_sub_empty));
+                        toast(getString(R.string.toast_auto_off));
+                    }
+                });
+
+    }
+
+    private void renderAuto() {
         LinearLayout gSched = createGroupCard();
-        addNavRow(gSched, R.drawable.ic_stop, getString(R.string.set_sched_off_time),
-                null,
-                NfcScheduler.formatMin(offMin), t.surfaceHigh, t.onSurface, true,
-                () -> pickScheduleTime(false));
-
-        addNavRow(gSched, R.drawable.ic_play, getString(R.string.set_sched_on_time),
-                null,
-                NfcScheduler.formatMin(onMin), t.primaryCont, t.onPrimaryCont, true,
-                () -> pickScheduleTime(true));
-
+        addAutoSwitch(gSched, true, null);
+        AccessIdentity selected = store.findById(store.getAutoCardId());
+        addNavRow(gSched, R.drawable.ic_cat_card, getString(R.string.auto_default),
+                selected == null ? getString(R.string.set_auto_sub_empty) : selected.name,
+                null, 0, 0, true, this::pickAutoCard);
         addNavRow(gSched, R.drawable.ic_restore, getString(R.string.set_auto_timeout),
                 null,
                 getString(R.string.seconds_fmt, store.getAutoRevertSeconds()),
@@ -263,15 +237,85 @@ public class SettingsActivity extends Activity {
 
         addSwitchRow(gSched, R.drawable.ic_vibrate, getString(R.string.set_auto_haptic),
                 getString(R.string.set_auto_haptic_sub),
-                store.isAutoHaptic(), true, (sw, subTv, checked) -> store.setAutoHaptic(checked));
+                store.isAutoHaptic(), false, (sw, subTv, checked) -> store.setAutoHaptic(checked));
 
-        addSwitchRow(gSched, R.drawable.ic_eye_off, getString(R.string.set_hide_uid),
-                getString(R.string.set_hide_uid_sub),
-                store.isUidHidden(), false, (sw, subTv, checked) -> {
-                    store.setUidHidden(checked);
-                    StopReceiver.sendRefresh(this);
+    }
+
+    private void pickAutoCard() {
+        List<AccessIdentity> cards = store.list();
+        if (cards.isEmpty()) {
+            toast(getString(R.string.toast_need_card));
+            return;
+        }
+        int selected = -1;
+        String[] names = new String[cards.size()];
+        for (int i = 0; i < cards.size(); i++) {
+            names[i] = cards.get(i).name;
+            if (cards.get(i).id.equals(store.getAutoCardId())) selected = i;
+        }
+        Theme.dialog(this).setTitle(R.string.auto_default)
+                .setSingleChoiceItems(names, selected, (d, index) -> {
+                    store.setAutoCardId(cards.get(index).id);
+                    FieldMonitorSvc.refreshNotification(this);
+                    d.dismiss();
+                    render();
+                }).setNegativeButton(R.string.btn_cancel, null).show();
+    }
+
+    private String scheduleSummary() {
+        NfcPlan plan = store.schedule();
+        if (!plan.usable()) return getString(R.string.schedule_add);
+        if (!store.isScheduleEnabled()) {
+            if (plan.windows.size() > 1) return getString(R.string.schedule_count, plan.windows.size());
+            return windowLabel(plan.windows.get(0));
+        }
+        java.time.ZonedDateTime next = plan.next(java.time.ZonedDateTime.now());
+        if (next == null) return getString(R.string.set_sched_sub_off);
+        return getString(plan.offAt(next) ? R.string.set_sched_next_off : R.string.set_sched_next_on,
+                NfcScheduler.formatMin(next.getHour() * 60 + next.getMinute()));
+    }
+
+    private String windowLabel(NfcPlan.Window w) {
+        return NfcScheduler.formatMin(w.off) + " → " + NfcScheduler.formatMin(w.on);
+    }
+
+    private void addScheduleSwitch(LinearLayout group, boolean divider, Runnable details) {
+        addSwitchRow(group, R.drawable.ic_restore, getString(R.string.set_sched_enable),
+                scheduleSummary(), store.isScheduleEnabled(), divider, details, (sw, label, checked) -> {
+                    if (checked && !store.schedule().usable()) {
+                        sw.setChecked(false);
+                        editWindow(-1);
+                        return;
+                    }
+                    if (checked && !backend.hasWriteSecureSettings()) {
+                        sw.setChecked(false);
+                        toast(getString(R.string.toast_need_nfc_perm));
+                        return;
+                    }
+                    store.setScheduleEnabled(checked);
+                    NfcScheduler.reschedule(this);
+                    label.setText(scheduleSummary());
+                    toast(getString(checked ? R.string.toast_sched_on : R.string.toast_sched_off));
                 });
+    }
 
+    private void renderSchedule() {
+        LinearLayout group = createGroupCard();
+        addScheduleSwitch(group, true, null);
+        addInfoRow(group, R.drawable.ic_nfc, getString(R.string.schedule_daily),
+                getString(R.string.schedule_explain), false);
+        addSectionHeader(getString(R.string.schedule_windows));
+        LinearLayout windows = createGroupCard();
+        List<NfcPlan.Window> entries = store.schedule().windows;
+        for (int i = 0; i < entries.size(); i++) {
+            int index = i;
+            NfcPlan.Window w = entries.get(i);
+            addNavRow(windows, R.drawable.ic_restore, windowLabel(w),
+                    w.off > w.on ? getString(R.string.schedule_overnight) : null,
+                    null, 0, 0, true, () -> editWindow(index));
+        }
+        addNavRow(windows, R.drawable.ic_add, getString(R.string.schedule_add), null,
+                null, 0, 0, false, () -> editWindow(-1));
     }
 
     private void addPermissionSummary(LinearLayout menu) {
@@ -279,7 +323,8 @@ public class SettingsActivity extends Activity {
         boolean write = backend.hasWriteSecureSettings();
         boolean exact = NfcScheduler.canScheduleExactAlarms(this);
         boolean notifications = notificationsAllowed();
-        boolean complete = write && exact && notifications && launch != AccessBackend.TagLaunchState.DENIED;
+        boolean complete = write && exact && notifications
+                && (launch == AccessBackend.TagLaunchState.ALLOWED || launch == AccessBackend.TagLaunchState.UNSUPPORTED);
         AccessBackend.Capability cap = backend.checkCapability();
         java.util.ArrayList<String> features = new java.util.ArrayList<>();
         if (cap == AccessBackend.Capability.NO_NFC) features.add(getString(R.string.set_sec_tools));
@@ -296,29 +341,49 @@ public class SettingsActivity extends Activity {
                 () -> openScreen(R.string.permissions_title));
     }
 
+    static void offerTagLaunch(android.app.Activity activity, AccessBackend backend, Runnable refresh) {
+        Theme.dialog(activity)
+                .setTitle(R.string.dialog_launch_nfc_title)
+                .setMessage(R.string.launch_register_info)
+                .setNegativeButton(R.string.btn_not_now, null)
+                .setPositiveButton(R.string.launch_register, (dialog, which) -> {
+                    boolean ok = backend.registerTagLaunch();
+                    android.widget.Toast.makeText(activity, ok ? R.string.launch_registered
+                            : R.string.set_launch_nfc_sub, android.widget.Toast.LENGTH_LONG).show();
+                    refresh.run();
+                }).show();
+    }
+
     private void renderPermissions() {
         LinearLayout g1 = createGroupCard();
 
         AccessBackend.TagLaunchState launchState = backend.checkTagLaunchState();
-        String launchBadge = launchState == AccessBackend.TagLaunchState.ALLOWED ? getString(R.string.badge_allowed)
+        boolean missing = launchState == AccessBackend.TagLaunchState.UNLISTED;
+        String launchBadge = missing ? getString(R.string.launch_unlisted) : launchState == AccessBackend.TagLaunchState.ALLOWED ? getString(R.string.badge_allowed)
                 : (launchState == AccessBackend.TagLaunchState.DENIED ? getString(R.string.badge_denied)
-                : getString(R.string.badge_unsupported));
+                : getString(launchState == AccessBackend.TagLaunchState.UNKNOWN
+                        ? R.string.badge_launch_unknown : R.string.badge_unsupported));
         int launchBg = launchState == AccessBackend.TagLaunchState.ALLOWED ? t.okCont
                 : (launchState == AccessBackend.TagLaunchState.DENIED ? t.warnCont : t.surfaceHigh);
         int launchFg = launchState == AccessBackend.TagLaunchState.ALLOWED ? t.onOkCont
                 : (launchState == AccessBackend.TagLaunchState.DENIED ? t.onWarnCont : t.onSurfaceVar);
         addNavRow(g1, R.drawable.ic_nfc, getString(R.string.set_launch_nfc),
-                getString(R.string.set_launch_nfc_sub),
+                getString(missing ? R.string.launch_register_info
+                        : launchState == AccessBackend.TagLaunchState.ALLOWED
+                        ? R.string.launch_allowed_sub : R.string.set_launch_nfc_sub),
                 launchBadge, launchBg, launchFg, true, () -> {
+                    if (missing) {
+                        offerTagLaunch(this, backend, this::render);
+                        return;
+                    }
                     if (!AccessBackend.openLaunchViaNfcSettings(this)) {
                         toast(getString(R.string.toast_no_settings_page));
                     }
                 });
 
         boolean secureOk = backend.hasWriteSecureSettings();
-        boolean shizukuInst = ShizukuGrant.isInstalled(this);
+        boolean shizukuInst = !secureOk && ShizukuGrant.isInstalled(this);
         boolean shizukuRun = shizukuInst && ShizukuGrant.isRunning(this);
-        boolean shizukuAuth = shizukuRun && ShizukuGrant.isPermissionGranted(this);
 
         addNavRow(g1, R.drawable.ic_shield, getString(R.string.set_write_secure),
                 getString(secureOk ? R.string.set_write_secure_ok
@@ -335,20 +400,43 @@ public class SettingsActivity extends Activity {
                     }
                 });
 
+        if (!secureOk) addShizukuGrant(g1, shizukuInst, shizukuRun);
+
+        boolean notifOk = notificationsAllowed();
+        addNavRow(g1, R.drawable.ic_bell, getString(R.string.set_notif),
+                getString(R.string.set_notif_sub),
+                getString(notifOk ? R.string.badge_on : R.string.badge_off),
+                notifOk ? t.okCont : t.surfaceHigh,
+                notifOk ? t.onOkCont : t.onSurfaceVar,
+                true, () -> startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
+
+        addNavRow(g1, R.drawable.ic_settings, getString(R.string.set_sys_nfc),
+                getString(R.string.set_sys_nfc_sub),
+                null, 0, 0, true,
+                () -> NfcPages.open(this));
+
+        boolean exactOk = NfcScheduler.canScheduleExactAlarms(this);
+        addNavRow(g1, R.drawable.ic_bell, getString(R.string.set_sched_alarm_perm),
+                getString(exactOk ? R.string.set_sched_alarm_ok : R.string.set_sched_alarm_no),
+                getString(exactOk ? R.string.badge_granted : R.string.badge_needed),
+                exactOk ? t.okCont : t.warnCont,
+                exactOk ? t.onOkCont : t.onWarnCont,
+                false, () -> NfcScheduler.openExactAlarmSettings(this));
+
+    }
+
+    private void addShizukuGrant(LinearLayout g1, boolean shizukuInst, boolean shizukuRun) {
+        boolean shizukuAuth = shizukuRun && ShizukuGrant.isPermissionGranted(this);
         String shizukuSub;
         String shizukuBadge;
         int shizukuBg;
         int shizukuFg;
-        if (shizukuRun && shizukuAuth && !secureOk) {
+        if (shizukuAuth) {
             shizukuSub = getString(R.string.set_shizuku_grant_now);
             shizukuBadge = getString(R.string.badge_grant);
             shizukuBg = t.primaryCont;
             shizukuFg = t.onPrimaryCont;
-        } else if (shizukuRun && shizukuAuth) {
-            shizukuSub = getString(R.string.set_shizuku_authorized);
-            shizukuBadge = getString(R.string.badge_authorized);
-            shizukuBg = t.okCont;
-            shizukuFg = t.onOkCont;
         } else if (shizukuRun) {
             shizukuSub = getString(R.string.set_shizuku_need_auth);
             shizukuBadge = getString(R.string.badge_authorize);
@@ -373,7 +461,7 @@ public class SettingsActivity extends Activity {
                         } else {
                             toast(getString(R.string.toast_shizuku_failed, "IPC"));
                         }
-                    } else if (shizukuRun && !secureOk) {
+                    } else if (shizukuRun) {
                         runShizukuGrant();
                     } else if (shizukuInst) {
                         if (!ShizukuGrant.openShizuku(this)) {
@@ -385,28 +473,6 @@ public class SettingsActivity extends Activity {
                         toast(getString(R.string.toast_adb_copied));
                     }
                 });
-
-        boolean notifOk = notificationsAllowed();
-        addNavRow(g1, R.drawable.ic_bell, getString(R.string.set_notif),
-                getString(R.string.set_notif_sub),
-                getString(notifOk ? R.string.badge_on : R.string.badge_off),
-                notifOk ? t.okCont : t.surfaceHigh,
-                notifOk ? t.onOkCont : t.onSurfaceVar,
-                true, () -> startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
-
-        addNavRow(g1, R.drawable.ic_settings, getString(R.string.set_sys_nfc),
-                getString(R.string.set_sys_nfc_sub),
-                null, 0, 0, true,
-                () -> NfcPages.open(this));
-
-        boolean exactOk = NfcScheduler.canScheduleExactAlarms(this);
-        addNavRow(g1, R.drawable.ic_bell, getString(R.string.set_sched_alarm_perm),
-                getString(exactOk ? R.string.set_sched_alarm_ok : R.string.set_sched_alarm_no),
-                getString(exactOk ? R.string.badge_granted : R.string.badge_needed),
-                exactOk ? t.okCont : t.warnCont,
-                exactOk ? t.onOkCont : t.onWarnCont,
-                false, () -> NfcScheduler.openExactAlarmSettings(this));
 
     }
 
@@ -473,6 +539,8 @@ public class SettingsActivity extends Activity {
                 : "Java fallback mode";
         String appVer = version();
         addInfoRow(g6, R.drawable.ic_info, "LuminTap " + appVer, coreDesc, true);
+        addInfoRow(g6, R.drawable.ic_restore, getString(R.string.set_sec_schedule),
+                getString(R.string.schedule_explain), true);
         addInfoRow(g6, R.drawable.ic_shield, getString(R.string.set_about_api),
                 backend.apiFlavorLabel() +  " · "
                         + Build.DEVICE + " (Android " + Build.VERSION.RELEASE + ")", true);
@@ -665,6 +733,11 @@ public class SettingsActivity extends Activity {
 
     private void addSwitchRow(LinearLayout group, int iconRes, String title, String sub,
                               boolean checked, boolean divider, SwitchCallback cb) {
+        addSwitchRow(group, iconRes, title, sub, checked, divider, null, cb);
+    }
+
+    private void addSwitchRow(LinearLayout group, int iconRes, String title, String sub,
+                              boolean checked, boolean divider, Runnable details, SwitchCallback cb) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -687,16 +760,28 @@ public class SettingsActivity extends Activity {
 
         Switch sw = new Switch(this);
         sw.setChecked(checked);
-        sw.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (buttonView.isPressed() || buttonView.getTag() == Boolean.TRUE) {
-                buttonView.setTag(Boolean.FALSE);
-                cb.onChange(sw, st, isChecked);
-            }
+        sw.setContentDescription(title);
+        sw.setOnCheckedChangeListener((button, value) -> {
+            if (button.getTag() == Boolean.TRUE) return;
+            button.setTag(Boolean.TRUE);
+            try { cb.onChange(sw, st, value); }
+            finally { button.setTag(null); }
         });
+        if (details != null) {
+            ImageView arrow = new ImageView(this);
+            arrow.setImageResource(R.drawable.ic_chevron);
+            arrow.setColorFilter(t.onSurfaceVar);
+            row.addView(arrow, Theme.dp(this, 20), Theme.dp(this, 20));
+            View separator = new View(this);
+            separator.setBackgroundColor(t.surfaceHigh);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Theme.dp(this, 1), Theme.dp(this, 28));
+            lp.setMargins(Theme.dp(this, 10), 0, Theme.dp(this, 10), 0);
+            row.addView(separator, lp);
+        }
         row.addView(sw);
         row.setOnClickListener(v -> {
-            sw.setTag(Boolean.TRUE);
-            sw.toggle();
+            if (details != null) details.run();
+            else sw.toggle();
         });
 
         group.addView(row);
@@ -728,17 +813,66 @@ public class SettingsActivity extends Activity {
         if (divider) addDivider(group);
     }
 
-    private void pickScheduleTime(boolean isOnTime) {
-        int cur = isOnTime ? store.getScheduleOnMin() : store.getScheduleOffMin();
-        new android.app.TimePickerDialog(this, (view, hourOfDay, minute) -> {
-            int val = hourOfDay * 60 + minute;
-            if (isOnTime) store.setScheduleOnMin(val);
-            else store.setScheduleOffMin(val);
-            if (store.isScheduleEnabled()) {
-                NfcScheduler.reschedule(this, true);
+    private void editWindow(int index) {
+        List<NfcPlan.Window> entries = store.schedule().windows;
+        if (index >= entries.size()) return;
+        NfcPlan.Window old = index < 0 ? new NfcPlan.Window(entries.isEmpty() ? 1380 : 750,
+                entries.isEmpty() ? 420 : 810) : entries.get(index);
+        int[] times = {old.off, old.on};
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < 2; i++) {
+            int field = i;
+            int label = i == 0 ? R.string.set_sched_off_time : R.string.set_sched_on_time;
+            TextView line = Theme.text(this, "", 16, t.primary, true);
+            int pad = Theme.dp(this, 20);
+            line.setPadding(pad, pad, pad, pad);
+            Runnable update = () -> line.setText(getString(label) + "    " + NfcScheduler.formatMin(times[field]));
+            update.run();
+            line.setOnClickListener(v -> new android.app.TimePickerDialog(this, (picker, h, m) -> {
+                times[field] = h * 60 + m;
+                update.run();
+            }, times[field] / 60, times[field] % 60, true).show());
+            panel.addView(line);
+        }
+        AlertDialog.Builder builder = Theme.dialog(this).setTitle(R.string.schedule_windows)
+                .setView(panel).setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.btn_save, null);
+        if (index >= 0) builder.setNeutralButton(R.string.btn_delete, (d, which) -> {
+            entries.remove(index);
+            saveWindows(new NfcPlan(entries));
+        });
+        AlertDialog dialog = builder.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (times[0] == times[1]) {
+                toast(getString(R.string.toast_sched_same));
+                return;
             }
-            render();
-        }, cur / 60, cur % 60, true).show();
+            List<NfcPlan.Window> draft = new java.util.ArrayList<>(entries);
+            NfcPlan.Window window = new NfcPlan.Window(times[0], times[1]);
+            for (int i = 0; i < draft.size(); i++) {
+                if (i != index && draft.get(i).off == window.off && draft.get(i).on == window.on) {
+                    toast(getString(R.string.schedule_duplicate));
+                    return;
+                }
+            }
+            if (index < 0) draft.add(window);
+            else draft.set(index, window);
+            draft.sort(java.util.Comparator.comparingInt(w -> w.off));
+            NfcPlan plan = new NfcPlan(draft);
+            if (!plan.usable()) {
+                toast(getString(R.string.schedule_full));
+                return;
+            }
+            dialog.dismiss();
+            saveWindows(plan);
+        });
+    }
+
+    private void saveWindows(NfcPlan plan) {
+        store.saveSchedule(plan);
+        NfcScheduler.reschedule(this);
+        render();
     }
 
     private void pickTimeout() {

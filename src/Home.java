@@ -124,7 +124,6 @@ public class Home extends Activity {
 
         handleIncomingIntent(getIntent());
         refreshUi();
-        maybePromptFirstRunPermissions();
 
         if (store.isAutoScanOnLaunch() && !backend.isActiveLocally() && !hceActive) {
             startReader();
@@ -387,6 +386,11 @@ public class Home extends Activity {
     private void maybePromptFirstRunPermissions() {
         if (!store.hasPromptedLaunchNfc()) {
             AccessBackend.TagLaunchState state = backend.checkTagLaunchState();
+            if (state == AccessBackend.TagLaunchState.UNLISTED) {
+                store.setPromptedLaunchNfc(true);
+                SettingsActivity.offerTagLaunch(this, backend, this::refreshUi);
+                return;
+            }
             if (state == AccessBackend.TagLaunchState.DENIED && AccessBackend.canOpenLaunchViaNfcSettings(this)) {
                 store.setPromptedLaunchNfc(true);
                 Theme.dialog(this)
@@ -1014,6 +1018,12 @@ public class Home extends Activity {
     protected void onResume() {
         super.onResume();
         foregroundResumed = true;
+        if (Intent.ACTION_MAIN.equals(getIntent().getAction())) maybePromptFirstRunPermissions();
+        if (store.isAutoEnabled() && !FieldMonitorSvc.running && !FieldMonitorSvc.starting
+                && store.findById(store.getAutoCardId()) != null
+                && backend.checkCapability() == AccessBackend.Capability.READY) {
+            FieldMonitorSvc.start(this);
+        }
         updateEyeIcon();
         refreshUi();
         enableFgDispatch();

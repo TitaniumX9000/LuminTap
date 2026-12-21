@@ -6,6 +6,7 @@ LuminTap is an Android NFC reader and local card wallet with rootless NFC-A UID 
 |---|---|
 | Scan and organize NFC cards | Inspect UID, ATQA, SAK and chip type. Open DIY Toolbox from a scan or saved card. Identity fields are locked by default. |
 | Use an access card | Check Settings → Permissions for device support. Toggle the default card with the Quick Settings tile or enable Auto-Wake and NFC Schedule. |
+| Schedule system NFC on/off | Set multiple daily off windows such as 23:00–07:00 and 12:30–13:30 without adding or emulating a card. Overnight and overlapping windows are supported. |
 | Edit a MIFARE Classic 1K dump | Import binary, hex or complete MCT sector text. Switch between Text and Hex with color-coded manufacturer blocks and sector trailers. |
 | Test physical smart cards | Use reader mode for custom ISO 7816-4 APDU challenge-response, NTAG 424 DNA SUN verification and SDM configuration, or MIFARE DESFire EV2/EV3 AES-128 mutual authentication. |
 
@@ -24,7 +25,9 @@ Scanning imports public identifiers only. UID emulation cannot reproduce encrypt
 adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETTINGS
 ```
 
-3. *(Optional)* In LuminTap, open **Settings → Launch via NFC** and allow it so tapping a physical card opens LuminTap directly.
+3. *Optional* Open **Settings → Permissions → Launch via NFC** and confirm registration on supported ROMs. Otherwise, unlock the phone and tap a compatible tag from the launcher. A chooser depends on tag type and system preferences.
+
+**Auto-Wake** listens for a reader field and temporarily activates the selected identity (15 seconds by default). Manual activation stays on until stopped. On the tested vermeer ROM, the field callback and NFC-A configuration are independent of the default wallet role. Payment terminals can also trigger Auto-Wake. Turn it off before paying if you encounter conflicts.
 
 ---
 
@@ -41,10 +44,10 @@ adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETT
 ## Features
 
 - **Hardware NFC-A Identity Emulation**: Emulates public `UID` (4 / 7 / 10 bytes), `ATQA` (`SENS_RES`), and `SAK` (`SEL_RES`) via `NfcOemExtension.emulateNfcTechnologyATag` with multi-signature reflection fallback (7 / 6 / 5 args).
-- **Zero-Dependency Rust Core (`liblumintap_core.so`, 16KB page aligned)**: Identity validation, `0x08` random-RID detection, chip classification (MIFARE Classic / ISO-DEP / DESFire / NTAG), read-only Type 4 NDEF APDU engine, per-device NCI baseline table (`DEVICE_BASELINES`), RF debounce, JSON backup codec, schedule math, and the DIY Toolbox encryption engine.
+- **Zero-Dependency Rust Core (`liblumintap_core.so`, 16KB page aligned)**: Identity validation, `0x08` random-RID detection, chip classification (MIFARE Classic / ISO-DEP / DESFire / NTAG), read-only Type 4 NDEF APDU engine, per-device NCI baseline table (`DEVICE_BASELINES`), RF debounce, JSON backup codec, and the DIY Toolbox encryption engine.
 - **Material Design 3 Expressive Wallet**: Dynamic color, full Light/Dark mode, 8 card themes, 4 finishes (`Waves`, `Minimal`, `Grid`, `Lines`), 8 category icons, UID masking, and automatic English / Simplified Chinese localization.
 - **One-Tap Quick Settings Tile**: Tap while active to stop emulation and yield NFC routing back to **Google Wallet / Alipay / NFC Pay**; tap while idle to emulate your default card.
-- **Auto-Wake & Daily NFC Schedule**: Optional passive RF field auto-emulation plus scheduled NFC on/off windows (e.g. night quiet hours `23:00 → 07:00`).
+- **Automation** Tap a switch to toggle or the row to configure it. Auto-Wake includes a default card, timeout and haptics. NFC Schedule turns the radio back on after each combined off window. Without exact alarm access, transitions may be delayed.
 - **MIFARE Classic Read-Only Encryption Check**: Checks standard default keys when scanning to explain clearly whether a card uses encrypted sectors.
 - **DIY Toolbox**: Pure-Rust SHA-256 / HMAC-SHA256 / CTR challenge-response simulator with live Virtual Tap APDU trace, private HCE AID (`F05441504C414254`), and one-tap **Add to Wallet**.
 - **Dump import** — Import a 1024-byte Classic 1K dump or 2048 hex digits via the system picker. Review all 64 blocks before saving. Key presets preserve the trailer access bytes. This edits local data only.

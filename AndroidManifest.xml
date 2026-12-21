@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="net.stellafield.lumintap"
-    android:versionCode="19"
-    android:versionName="1.5.0">
+    android:versionCode="20"
+    android:versionName="1.5.1">
 
     <queries>
         <package android:name="moe.shizuku.privileged.api"/>
@@ -104,9 +104,11 @@
 
         <receiver
             android:name=".NfcScheduleReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
             </intent-filter>

@@ -65,7 +65,7 @@
     <string name="banner_launch_nfc_title">Launch via NFC disabled</string>
     <string name="banner_launch_nfc_sub">Allow it so tapping a card opens LuminTap directly</string>
     <string name="dialog_launch_nfc_title">Open LuminTap with NFC</string>
-    <string name="dialog_launch_nfc_msg">Scan once in LuminTap, then allow NFC launch in system settings.</string>
+    <string name="dialog_launch_nfc_msg">Allow LuminTap in system settings, then unlock your phone and tap a compatible tag from the home screen.</string>
     <string name="diy_toolbox_banner_title">DIY Toolbox</string>
     <string name="diy_toolbox_banner_sub">Encrypted smartcard challenge-response · Virtual tap &amp; HCE</string>
 
@@ -112,7 +112,8 @@
     <!-- Settings -->
     <string name="set_sec_nfc">NFC &amp; Permissions</string>
     <string name="set_launch_nfc">Launch via NFC</string>
-    <string name="set_launch_nfc_sub">Open LuminTap when you tap a card</string>
+    <string name="badge_launch_unknown">Unknown</string>
+    <string name="set_launch_nfc_sub">Missing from the list? Unlock your phone and tap a compatible card from the home screen.</string>
     <string name="set_write_secure">System settings access</string>
     <string name="set_write_secure_ok">Granted</string>
     <string name="set_write_secure_no">Copy ADB command</string>
@@ -129,7 +130,7 @@
 
     <string name="set_sec_auto">Auto-Wake on Reader Field</string>
     <string name="set_auto_toggle">Auto-Wake</string>
-    <string name="set_auto_sub_card">Watches RF field · Auto-activates “%1$s”</string>
+    <string name="set_auto_sub_card">Any reader, including payment terminals, can trigger “%1$s”</string>
     <string name="set_auto_sub_empty">Pick an auto-wake card first</string>
     <string name="set_auto_timeout">Auto-Revert Delay</string>
     <string name="set_auto_timeout_sub">Wait time before restoring random UID</string>
@@ -347,4 +348,18 @@
     <string name="identity_warning">Changing UID, ATQA or SAK may prevent readers from recognizing the card. Saving changes the local wallet only. The physical card is unaffected.</string>
     <string name="identity_unlock">Unlock editing</string>
     <string name="identity_duplicate">Another card has this identity. No changes were saved.</string>
+    <string name="launch_register_info">Add LuminTap to Launch via NFC and allow compatible tags to open it? Your default wallet stays unchanged.</string>
+    <string name="launch_register">Add and allow</string>
+    <string name="launch_registered">Added to Launch via NFC</string>
+    <string name="launch_unlisted">Unlisted</string>
+    <string name="auto_default">Default card</string>
+    <string name="schedule_add">Add time window</string>
+    <string name="schedule_count">%1$d daily off windows</string>
+    <string name="schedule_windows">NFC off hours</string>
+    <string name="schedule_overnight">Ends the next day</string>
+    <string name="schedule_full">Leave some time for NFC to turn on.</string>
+    <string name="schedule_duplicate">This time window already exists.</string>
+    <string name="schedule_daily">Daily schedule</string>
+    <string name="schedule_explain">Turn system NFC off and on without activating a card. Overlapping hours are combined.</string>
+    <string name="launch_allowed_sub">Android handles compatible tags and app selection</string>
 </resources>
