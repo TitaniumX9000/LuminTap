@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="net.stellafield.lumintap"
-    android:versionCode="20"
-    android:versionName="1.5.1">
+    android:versionCode="21"
+    android:versionName="1.6.0">
 
     <queries>
         <package android:name="moe.shizuku.privileged.api"/>
@@ -73,18 +73,24 @@
             android:configChanges="orientation|screenSize|keyboardHidden"/>
 
         <activity
-            android:name=".CardDetailActivity"
-            android:exported="false"
-            android:label="@string/card_detail_title"
-            android:parentActivityName=".Home"
-            android:configChanges="orientation|screenSize|keyboardHidden"/>
-
-        <activity
             android:name=".DiyToolboxActivity"
             android:exported="false"
             android:label="@string/diy_toolbox_title"
             android:parentActivityName=".Home"
             android:configChanges="orientation|screenSize|keyboardHidden"/>
+
+        <activity android:name=".NdefActivity" android:exported="false"
+            android:label="@string/ndef_title" android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <activity android:name=".ApduActivity" android:exported="false"
+            android:label="@string/apdu_hce" android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <service android:name=".ApduService" android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
+            </intent-filter>
+            <meta-data android:name="android.nfc.cardemulation.host_apdu_service"
+                android:resource="@xml/apdu_lab"/>
+        </service>
 
         <activity
             android:name=".ReaderToolboxActivity"

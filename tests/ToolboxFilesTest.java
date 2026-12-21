@@ -16,6 +16,14 @@ public class ToolboxFilesTest {
             String raw = ToolboxFiles.PREFIX + hex.substring(i * 128, i * 128 + 128);
             if (!ToolboxFiles.fromText(raw, ToolboxFiles.display(raw)).equals(raw)) throw new AssertionError();
         }
+        String[] sectors = new String[16];
+        for (int i = 0; i < 16; i++)
+            sectors[i] = ToolboxFiles.PREFIX + hex.substring(i * 128, i * 128 + 128);
+        for (int format = 0; format < 3; format++) {
+            byte[] exported = ToolboxFiles.export(sectors, format);
+            byte[] imported = ToolboxFiles.read(new ByteArrayInputStream(exported), format == 0);
+            if (!Arrays.equals(bytes, imported)) throw new AssertionError("Format " + format);
+        }
         String prior = ToolboxFiles.PREFIX + hex.substring(0, 128);
         String edited = ToolboxFiles.fromText(prior, "你好😀");
         if (!ToolboxFiles.display(edited).equals("你好😀") || !edited.endsWith(hex.substring(96, 128)))

@@ -1,5 +1,16 @@
 # LuminTap 更新日志
 
+## 1.6.0 · 2026-12-21
+
+Android `versionCode` 21，`versionName` `1.6.0`。
+
+- 首页卡包支持 NFC-A UID、自定义 APDU 和只读 Type 4 NDEF 三类卡片。支持保存和切换多套 HCE 配置。
+- 自定义 AID、SELECT 应答和按状态匹配的 APDU 规则，支持本地对测、会话查看和 TXT 导出。NDEF 可分享文本、网址和电子名片。
+- 扫描保存、手动新建和已有 UID 卡共用编辑器，首次保存前即可选择卡面。扫描参数默认锁定。
+- Classic 1K 文件支持二进制、Hex 和 MCT 导出。扇区工具默认收起。
+- 读卡页空闲和停止命令后继续接管贴卡事件，修复重复振动和跳转到其他应用的问题。离开页面即释放。
+- Android 应用层迁移至 Kotlin，保留 Rust 核心。更新中英文机型与 ROM 自查指南。
+
 ## 1.5.1 · 2026-12-21
 
 Android `versionCode` 20，`versionName` `1.5.1`。

@@ -29,7 +29,7 @@
     <string name="hero_nfc_off_sub">Enable NFC in Settings to read and emulate cards</string>
     <string name="hero_no_perm_title">Permission Needed</string>
     <string name="hero_no_perm_sub">System access enables NFC automation</string>
-    <string name="hero_readonly_hint">Read-only mode (no hardware emulation API)</string>
+    <string name="hero_readonly_hint">Reader &amp; HCE available · UID unavailable</string>
     <string name="hero_auto_hint">⚡ Auto-wake on · %1$ds revert</string>
 
     <!-- Buttons -->
@@ -67,7 +67,7 @@
     <string name="dialog_launch_nfc_title">Open LuminTap with NFC</string>
     <string name="dialog_launch_nfc_msg">Allow LuminTap in system settings, then unlock your phone and tap a compatible tag from the home screen.</string>
     <string name="diy_toolbox_banner_title">DIY Toolbox</string>
-    <string name="diy_toolbox_banner_sub">Encrypted smartcard challenge-response · Virtual tap &amp; HCE</string>
+    <string name="diy_toolbox_banner_sub">Custom HCE, APDU reader and sector files</string>
 
     <!-- Card Details & Customization -->
     <string name="detail_customize">Appearance</string>
@@ -308,7 +308,7 @@
     <string name="release_page">Release history</string>
     <string name="issue_page">Report an issue</string>
     <string name="link_copied">Link copied</string>
-    <string name="physical_reader">Read or write a card</string>
+    <string name="physical_reader">Reader · Send APDU</string>
     <string name="dump_edit">Edit blocks</string>
     <string name="dump_import">Import card file</string>
     <string name="key_template">Key presets</string>
@@ -362,4 +362,52 @@
     <string name="schedule_daily">Daily schedule</string>
     <string name="schedule_explain">Turn system NFC off and on without activating a card. Overlapping hours are combined.</string>
     <string name="launch_allowed_sub">Android handles compatible tags and app selection</string>
+    <string name="apdu_hce">Custom HCE</string>
+    <string name="apdu_aid">AID · Hex · optional SELECT</string>
+    <string name="apdu_commands">C-APDU · one per line · {CHALLENGE} / {MAC} in auth mode</string>
+    <string name="apdu_example">Load HCE example</string>
+    <string name="apdu_scope">Keep this screen open while testing. Select a private AID for your own reader.</string>
+    <string name="apdu_select">SELECT response · data + SW1 SW2</string>
+    <string name="apdu_rules">Exact command => response with SW1 SW2 · one per line</string>
+    <string name="apdu_auth">Authenticate the reader before matching rules</string>
+    <string name="apdu_none">No authentication</string>
+    <string name="apdu_key">Test key · Hex · AES 16 B / HMAC ≥16 B · kept in memory</string>
+    <string name="apdu_save">Save configuration without key</string>
+    <string name="apdu_saved">Saved locally without the key</string>
+    <string name="apdu_test_input">Local reader script · SELECT is automatic</string>
+    <string name="apdu_test">Run local test</string>
+    <string name="apdu_wait">Listening · %1$s</string>
+    <string name="dump_tools">Sector files &amp; private protocol</string>
+    <string name="dump_export">Export card file</string>
+    <string name="dump_note">Classic 1K files are for local editing. Exports include sector trailers and any keys stored in them. Private HCE uses its own protocol.</string>
+    <string name="dump_done">File exported</string>
+    <string name="dump_failed">Export failed. Choose a writable location and retry.</string>
+    <string name="apdu_stopped">HCE stopped</string>
+    <string name="apdu_start">Start HCE</string>
+    <string name="apdu_back">Back</string>
+    <string name="trace_title">APDU log</string>
+    <string name="trace_export">Export TXT</string>
+    <string name="trace_empty">No exchanges yet</string>
+    <string name="trace_clear">Clear</string>
+    <string name="profile_save">Save to wallet</string>
+    <string name="profile_name">Enter a card name</string>
+    <string name="profile_switch">Switch card</string>
+    <string name="profile_new">New card</string>
+    <string name="profile_options">Card options</string>
+    <string name="profile_duplicate">Choose another name</string>
+    <string name="profile_copy">Save a copy</string>
+    <string name="rule_editor">Edit transitions</string>
+    <string name="rule_add">Add transition</string>
+    <string name="rule_from">Current state · start initially, * for any</string>
+    <string name="rule_to">Next state · blank to stay</string>
+    <string name="rule_public">Also allow before authentication</string>
+    <string name="ndef_title">NDEF tag</string>
+    <string name="ndef_text">Text</string>
+    <string name="ndef_name">Full name</string>
+    <string name="ndef_phone">Phone</string>
+    <string name="ndef_contact">Contact</string>
+    <string name="ndef_url_error">Enter an http or https URL</string>
+    <string name="ndef_note">Read-only Type 4 tag. Keep this screen open and unlocked.</string>
+    <string name="add_uid">NFC-A · UID card</string>
+    <string name="uid_permission_hint">Reader &amp; HCE ready · UID permissions ›</string>
 </resources>

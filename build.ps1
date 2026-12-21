@@ -11,8 +11,8 @@ Write-Host "LuminTap build target: v$versionName (versionCode=$versionCode)" -Fo
 # Resolve Java JDK
 if (-not $env:JAVA_HOME -or -not (Test-Path "$env:JAVA_HOME\bin\javac.exe")) {
     $jdkCandidates = @(
-        "C:\Program Files\Java\jdk-25.0.4.1",
-        "C:\Program Files\Android\openjdk\jdk-21.0.8"
+        "C:\Program Files\Android\openjdk\jdk-21.0.8",
+        "C:\Program Files\Java\jdk-25.0.4.1"
     ) | Where-Object { Test-Path "$_\bin\javac.exe" }
     if ($jdkCandidates.Count -gt 0) {
         $env:JAVA_HOME = $jdkCandidates[0]
@@ -64,8 +64,15 @@ function RunChecked {
     if ($LASTEXITCODE) { throw "Command failed ($LASTEXITCODE): $exe" }
 }
 
-if (Test-Path out) { Remove-Item -Recurse -Force out }
-New-Item -ItemType Directory -Path out | Out-Null
+$kotlinLib = "tools/kotlin-2.0.21/kotlinc/lib"
+if (!(Test-Path "$kotlinLib/kotlin-compiler.jar")) {
+    $zip = "tools/kotlin-compiler-2.0.21.zip"
+    RunChecked curl.exe -fLsS --retry 3 -o $zip https://github.com/JetBrains/kotlin/releases/download/v2.0.21/kotlin-compiler-2.0.21.zip
+    if ((Get-FileHash $zip).Hash -ne "0352c0a45bd22f80f6b26e485cd04da8047baa5de54865281fb9f89a4a7bcf2a") { throw "Invalid Kotlin compiler checksum" }
+    Expand-Archive $zip -DestinationPath tools/kotlin-2.0.21 -Force
+}
+if (Test-Path out/build) { Remove-Item -Recurse -Force out/build }
+New-Item -ItemType Directory -Path out/build | Out-Null
 
 # 1. Build Rust core (liblumintap_core.so for arm64-v8a) with 16KB page alignment
 $soBuilt = $false
@@ -86,43 +93,49 @@ if ($ndkDir) {
 
     $soSrc = "rust\lumintap-core\target\aarch64-linux-android\release\liblumintap_core.so"
     if (!(Test-Path $soSrc)) { throw "Missing compiled Rust library: $soSrc" }
-    New-Item -ItemType Directory -Force -Path "out\lib\arm64-v8a" | Out-Null
-    Copy-Item $soSrc "out\lib\arm64-v8a\liblumintap_core.so" -Force
+    New-Item -ItemType Directory -Force -Path "out/build/lib\arm64-v8a" | Out-Null
+    Copy-Item $soSrc "out/build/lib\arm64-v8a\liblumintap_core.so" -Force
     $soSize = (Get-Item $soSrc).Length
     Write-Host "Compiled liblumintap_core.so ($soSize bytes)" -ForegroundColor Green
     $soBuilt = $true
 } else {
-    Write-Warning "Android NDK not found; packaging APK with Java fallback (no liblumintap_core.so)."
+    Write-Warning "Android NDK not found; packaging APK with Kotlin fallback (no liblumintap_core.so)."
 }
 
 # 2. Compile Android resources & link base APK
-RunChecked aapt2 compile --dir res -o out/res.zip
-RunChecked aapt2 link -I $jar --manifest AndroidManifest.xml --java out/gen -o out/base.apk out/res.zip
+RunChecked aapt2 compile --dir res -o out/build/res.zip
+RunChecked aapt2 link -I $jar --manifest AndroidManifest.xml --java out/build/gen -o out/build/base.apk out/build/res.zip
 
-# 3. Compile Java shell + generated R.java
-$javaFiles = Get-ChildItem -Path "src" -Recurse -Filter "*.java" | ForEach-Object { $_.FullName }
-RunChecked javac -encoding UTF-8 --release 11 -classpath $jar -d out out/gen/net/stellafield/lumintap/R.java @javaFiles
+# Only the resource identifiers are generated Java.
+RunChecked javac -encoding UTF-8 --release 11 -classpath $jar -d out/build/resources out/build/gen/net/stellafield/lumintap/R.java
+RunChecked java -cp "$kotlinLib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -jvm-target 11 -cp "out/build/resources;$jar;$kotlinLib/kotlin-stdlib.jar" -d out/build/classes src
+
+# Run the original JVM regression suites against the Kotlin classes.
+$testClasspath = "out/build/classes;out/build/resources;$jar;$kotlinLib/kotlin-stdlib.jar"
+$testFiles = (Get-ChildItem tests -Filter "*.java").FullName
+RunChecked javac -encoding UTF-8 --release 11 -cp $testClasspath -d out/build/tests @testFiles
+foreach ($suite in 'ApduLabTest', 'NfcPlanTest', 'ToolboxFilesTest') {
+    RunChecked java -cp "out/build/tests;$testClasspath" "net.stellafield.lumintap.$suite"
+}
 
 # 4. Dex with D8
-$jarArgs = @("cf", "out/program.jar", "-C", "out", "net")
-if (Test-Path "out\moe") { $jarArgs += @("-C", "out", "moe") }
-RunChecked jar @jarArgs
-RunChecked java -cp tools/android-15/lib/d8.jar com.android.tools.r8.D8 --min-api 30 --lib $jar --output out out/program.jar
+RunChecked jar cf out/build/program.jar -C out/build/resources . -C out/build/classes .
+RunChecked java -cp tools/android-15/lib/d8.jar com.android.tools.r8.D8 --min-api 30 --lib $jar --output out/build out/build/program.jar "$kotlinLib/kotlin-stdlib.jar"
 
 # 5. Add classes.dex and uncompressed 16KB-aligned native Rust library
-RunChecked jar uf out/base.apk -C out classes.dex
+RunChecked jar uf out/build/base.apk -C out/build classes.dex
 if ($soBuilt) {
-    RunChecked jar uf0 out/base.apk -C out lib/arm64-v8a/liblumintap_core.so
+    RunChecked jar uf0 out/build/base.apk -C out/build lib/arm64-v8a/liblumintap_core.so
 }
 
 # 6. Zipalign (16KB page alignment when supported)
 $alignOk = $false
 try {
-    & zipalign -P 16 -f 4 out/base.apk out/aligned.apk
+    & zipalign -P 16 -f 4 out/build/base.apk out/build/aligned.apk
     if ($LASTEXITCODE -eq 0) { $alignOk = $true }
 } catch {}
 if (-not $alignOk) {
-    RunChecked zipalign -f 4 out/base.apk out/aligned.apk
+    RunChecked zipalign -f 4 out/build/base.apk out/build/aligned.apk
 }
 
 # 7. Sign & verify (prefers independent release keystore via TAPLAB_* env vars)
@@ -136,13 +149,13 @@ if ($env:TAPLAB_KEYSTORE -and (Test-Path $env:TAPLAB_KEYSTORE)) {
     RunChecked java -jar tools/android-15/lib/apksigner.jar sign `
         --ks $env:TAPLAB_KEYSTORE --ks-key-alias $alias `
         --ks-pass "env:TAPLAB_STORE_PASS" --key-pass "env:TAPLAB_KEY_PASS" `
-        --out $outApk out/aligned.apk
+        --out $outApk out/build/aligned.apk
 } else {
     if (!(Test-Path tools/debug.jks)) {
         RunChecked keytool -genkeypair -alias lab -keyalg RSA -keystore tools/debug.jks -storepass android -keypass android -dname CN=LuminTap -validity 3650
     }
     Write-Host "Signing with local dev keystore: tools/debug.jks" -ForegroundColor Yellow
-    RunChecked java -jar tools/android-15/lib/apksigner.jar sign --ks tools/debug.jks --ks-pass pass:android --out $outApk out/aligned.apk
+    RunChecked java -jar tools/android-15/lib/apksigner.jar sign --ks tools/debug.jks --ks-pass pass:android --out $outApk out/build/aligned.apk
 }
 
 RunChecked java -jar tools/android-15/lib/apksigner.jar verify --verbose $outApk | Select-Object -First 8

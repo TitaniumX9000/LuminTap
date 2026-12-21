@@ -29,7 +29,7 @@
     <string name="hero_nfc_off_sub">开启系统 NFC 后即可读卡与模拟</string>
     <string name="hero_no_perm_title">需要系统授权</string>
     <string name="hero_no_perm_sub">系统权限可启用 NFC 自动化</string>
-    <string name="hero_readonly_hint">当前系统仅支持读卡与卡包 UI（无硬件模拟接口）</string>
+    <string name="hero_readonly_hint">支持读卡与 HCE · 系统不支持 UID 模拟</string>
     <string name="hero_auto_hint">⚡ 感应自动模拟已开启 · %1$ds 恢复</string>
 
     <!-- Buttons -->
@@ -67,7 +67,7 @@
     <string name="dialog_launch_nfc_title">碰卡打开 LuminTap</string>
     <string name="dialog_launch_nfc_msg">请在系统设置中允许 LuminTap 通过 NFC 启动，再解锁手机，回到桌面贴卡。</string>
     <string name="diy_toolbox_banner_title">DIY 工具箱</string>
-    <string name="diy_toolbox_banner_sub">自定义加密智能卡挑战-应答模拟 · 虚拟刷卡与 HCE</string>
+    <string name="diy_toolbox_banner_sub">自定义 HCE、APDU 读写与扇区文件</string>
 
     <!-- Card Details & Customization -->
     <string name="detail_customize">卡面自定义</string>
@@ -308,7 +308,7 @@
     <string name="release_page">版本发布</string>
     <string name="issue_page">问题反馈</string>
     <string name="link_copied">已复制链接</string>
-    <string name="physical_reader">实体卡读写</string>
+    <string name="physical_reader">读卡器 · 发送 APDU</string>
     <string name="dump_edit">编辑数据块</string>
     <string name="dump_import">导入卡片文件</string>
     <string name="key_template">密钥模板</string>
@@ -362,4 +362,52 @@
     <string name="schedule_daily">每日定时</string>
     <string name="schedule_explain">可独立定时开关系统 NFC，无需启用卡片模拟。重叠时段会合并执行。</string>
     <string name="launch_allowed_sub">由系统决定哪些兼容卡片可打开应用</string>
+    <string name="apdu_hce">自定义 HCE</string>
+    <string name="apdu_aid">AID · Hex · 可选，填写后自动 SELECT</string>
+    <string name="apdu_commands">C-APDU · 每行一条，认证模式支持 {CHALLENGE} 和 {MAC}</string>
+    <string name="apdu_example">载入 HCE 示例</string>
+    <string name="apdu_scope">测试期间请保持此页在前台。选择自己的私有 AID 与读卡器配合使用。</string>
+    <string name="apdu_select">SELECT 应答 · 数据 + SW1 SW2</string>
+    <string name="apdu_rules">完整指令 => 应答（含 SW1 SW2）· 每行一条</string>
+    <string name="apdu_auth">匹配规则前验证读卡器</string>
+    <string name="apdu_none">无需认证</string>
+    <string name="apdu_key">测试密钥 · Hex · AES 16 字节 / HMAC 至少 16 字节 · 仅留在内存</string>
+    <string name="apdu_save">保存配置（不保存密钥）</string>
+    <string name="apdu_saved">配置已保存到本机，未保存密钥</string>
+    <string name="apdu_test_input">本地读卡脚本 · 自动发送 SELECT</string>
+    <string name="apdu_test">本地对测</string>
+    <string name="apdu_wait">等待外部读卡器 · %1$s</string>
+    <string name="dump_tools">扇区文件与私有协议</string>
+    <string name="dump_export">导出卡片文件</string>
+    <string name="dump_note">Classic 1K 文件用于本地编辑。导出文件包含扇区尾块及其中的密钥。下方私有 HCE 使用独立协议，无法模拟原生 Classic 扇区。</string>
+    <string name="dump_done">文件已导出</string>
+    <string name="dump_failed">导出失败，请选择可写位置后重试。</string>
+    <string name="apdu_stopped">已停止 HCE</string>
+    <string name="apdu_start">启动 HCE</string>
+    <string name="apdu_back">返回</string>
+    <string name="trace_title">APDU 会话</string>
+    <string name="trace_export">导出 TXT</string>
+    <string name="trace_empty">暂无收发记录</string>
+    <string name="trace_clear">清空</string>
+    <string name="profile_save">保存至卡包</string>
+    <string name="profile_name">请输入卡片名称</string>
+    <string name="profile_switch">切换卡片</string>
+    <string name="profile_new">新建卡片</string>
+    <string name="profile_options">卡片选项</string>
+    <string name="profile_duplicate">该名称已使用</string>
+    <string name="profile_copy">另存为</string>
+    <string name="rule_editor">编辑状态转换</string>
+    <string name="rule_add">添加状态转换</string>
+    <string name="rule_from">当前状态 · 初始为 start，* 表示任意状态</string>
+    <string name="rule_to">下一状态 · 留空则保持</string>
+    <string name="rule_public">认证前也允许此指令</string>
+    <string name="ndef_title">NDEF 标签</string>
+    <string name="ndef_text">文本</string>
+    <string name="ndef_name">姓名</string>
+    <string name="ndef_phone">手机号</string>
+    <string name="ndef_contact">电子名片</string>
+    <string name="ndef_url_error">请输入 http 或 https 网址</string>
+    <string name="ndef_note">只读 Type 4 标签。模拟时请保持解锁并停留在此页面。</string>
+    <string name="add_uid">NFC-A · UID 卡片</string>
+    <string name="uid_permission_hint">读卡和 HCE 可用 · 设置 UID 模拟权限 ›</string>
 </resources>
