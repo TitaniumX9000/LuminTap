@@ -174,7 +174,7 @@
     <string name="seconds_rec_fmt">%1$d s (Recommended)</string>
 
     <!-- DIY Toolbox -->
-    <string name="diy_toolbox_disclaimer">Configure all 16 sectors (0–15), each with its own data and either a shared key or an independent key. Simulate encrypted challenge-response over Virtual Tap and private HCE.</string>
+    <string name="diy_toolbox_disclaimer">Configure all 16 sectors (0–15), each with its own data and either a shared key or an independent key. Virtual Tap and private HCE use v2 with AES-256-GCM. Use test secrets only.</string>
     <string name="diy_toolbox_key_mode">Sector key mode</string>
     <string-array name="diy_toolbox_key_modes">
         <item>Shared key</item>
@@ -185,7 +185,7 @@
     <string name="diy_toolbox_sector_title">Sector %1$d</string>
     <string name="diy_toolbox_sector_key">Sector key</string>
     <string name="diy_toolbox_sector_payload">Sector data</string>
-    <string name="diy_toolbox_ciphertext">Encrypted Ciphertext (Hex)</string>
+    <string name="diy_toolbox_ciphertext">AES-256-GCM · sample frame (Hex)</string>
     <string name="diy_toolbox_reader_key">Virtual Reader Key (test right vs wrong!)</string>
     <string name="diy_toolbox_btn_tap">Run Virtual Tap</string>
     <string name="diy_toolbox_btn_hce_start">Start HCE</string>

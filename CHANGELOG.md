@@ -1,5 +1,14 @@
 # LuminTap 更新日志
 
+## 1.7.0 · 2026-12-22
+
+Android `versionCode` 22，`versionName` `1.7.0`。
+
+- 全量迁移至 Kotlin 和 Android 加密 API，启用 R8 裁剪。构建无需 Rust、JNI 或 NDK。旧 Rust 实现保留在 v1.6.0 标签，暂停维护。
+- **私有协议 v2 有报文兼容性变化**。DIY 私有 AID 使用 AES-256-GCM，读卡端须更新到 v2。本地扇区、密钥配置和已有身份卡可沿用。自定义 APDU 规则、Type 4 NDEF、SUN、DESFire 协议不变。
+- 身份卡 JSON 可保存为文件，或从系统文件选择器打开并预览。沿用剪贴板方式。合并已有身份时保留本机 ID、关联的 DIY 配置和默认卡关系。
+- 首页识别卡片后保留静默读卡状态，关闭结果、离开页面或切换模拟时释放，减少持续贴卡导致的重复振动。
+
 ## 1.6.0 · 2026-12-21
 
 Android `versionCode` 21，`versionName` `1.6.0`。

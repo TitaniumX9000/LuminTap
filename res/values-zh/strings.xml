@@ -174,7 +174,7 @@
     <string name="seconds_rec_fmt">%1$d 秒（推荐）</string>
 
     <!-- DIY 工具箱 -->
-    <string name="diy_toolbox_disclaimer">可一次配置 0–15 共 16 个扇区，为每个扇区分别设置数据，并选择共用密钥或每扇区独立密钥。可模拟挑战-应答流程与私有 HCE 交互。</string>
+    <string name="diy_toolbox_disclaimer">可一次配置 0–15 共 16 个扇区，为每个扇区分别设置数据，并选择共用密钥或每扇区独立密钥。本地对测和私有 HCE 使用 v2（AES-256-GCM）。请仅使用测试密钥。</string>
     <string name="diy_toolbox_key_mode">扇区密钥模式</string>
     <string-array name="diy_toolbox_key_modes">
         <item>共用密钥</item>
@@ -185,7 +185,7 @@
     <string name="diy_toolbox_sector_title">扇区 %1$d</string>
     <string name="diy_toolbox_sector_key">扇区密钥</string>
     <string name="diy_toolbox_sector_payload">扇区数据</string>
-    <string name="diy_toolbox_ciphertext">当前密文（Hex）</string>
+    <string name="diy_toolbox_ciphertext">AES-256-GCM · 示例报文（Hex）</string>
     <string name="diy_toolbox_reader_key">模拟读卡器密钥（可故意输错测试拒绝！）</string>
     <string name="diy_toolbox_btn_tap">模拟刷卡测试</string>
     <string name="diy_toolbox_btn_hce_start">开启 DIY 工具箱 HCE 模拟</string>

@@ -1,76 +1,92 @@
 package net.stellafield.lumintap
 
-import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.security.SecureRandom
+import javax.crypto.Cipher
 import javax.crypto.Mac
+import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/** Private v1 wire format. This is independent of the physical card protocols. */
+/** Private v2 wire format. This is independent of the physical card protocols. */
 object DiyProtocol {
-    // digest() resets the provider. Do not share its mutable state between UI and HCE.
-    private val digests = ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
-
-    private fun sha256() = requireNotNull(digests.get()).apply { reset() }
-
-    private val random = SecureRandom()
+    private const val VERSION: Byte = 2
+    private const val IV_SIZE = 12
+    private const val TAG_SIZE = 16
     private val aid = Type4.hex("F05441504C414254")
-    private val domain = "LuminTapDIYToolboxKey-v1:".toByteArray()
+    private val random = SecureRandom()
 
-    private fun derive(secret: String): ByteArray =
-        sha256().run {
-            update(domain)
-            digest(secret.toByteArray())
-        }
+    private fun challenge() = ByteArray(16).also(random::nextBytes)
 
-    private fun auth(key: ByteArray, nonce: ByteArray, sector: Int): ByteArray =
-        Mac.getInstance("HmacSHA256").run {
-            init(SecretKeySpec(key, "HmacSHA256"))
-            update(nonce)
-            update(sector.toByte())
-            doFinal().copyOf(8)
-        }
+    private fun sw(status: Int) = byteArrayOf((status ushr 8).toByte(), status.toByte())
 
-    // The existing reader expects SHA-256(key || sector || big-endian counter).
-    private fun transform(key: ByteArray, sector: Int, data: ByteArray): ByteArray {
-        val out = data.clone()
-        if (out.isEmpty()) return out
-        val digest = sha256()
-        val seed = ByteBuffer.allocate(37).put(key).put(sector.toByte())
-        for (offset in out.indices step 32) {
-            seed.putInt(33, offset / 32)
-            val block = digest.digest(seed.array())
-            for (i in 0 until minOf(32, out.size - offset)) {
-                out[offset + i] = (out[offset + i].toInt() xor block[i].toInt()).toByte()
+    // Keep authentication and encryption keys separate. This lab protocol expects a
+    // high-entropy shared secret, not a user password or a hardware-backed key.
+    private class Keys(secret: String) {
+        private fun derive(purpose: String, secret: String) =
+            MessageDigest.getInstance("SHA-256")
+                .digest(
+                    ("LuminTapDIYToolbox-v2:" + purpose + ":" + secret).toByteArray(Charsets.UTF_8)
+                )
+
+        private val encryption = SecretKeySpec(derive("enc", secret), "AES")
+        private val authentication = SecretKeySpec(derive("auth", secret), "HmacSHA256")
+
+        private fun context(nonce: ByteArray, sector: Int) =
+            byteArrayOf(VERSION, sector.toByte()) + nonce
+
+        fun proof(nonce: ByteArray, sector: Int): ByteArray =
+            Mac.getInstance("HmacSHA256").run {
+                init(authentication)
+                doFinal(context(nonce, sector)).copyOf(TAG_SIZE)
             }
+
+        fun seal(nonce: ByteArray, sector: Int, plain: ByteArray): ByteArray {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            val iv = ByteArray(IV_SIZE).also(random::nextBytes)
+            cipher.init(Cipher.ENCRYPT_MODE, encryption, GCMParameterSpec(TAG_SIZE * 8, iv))
+            cipher.updateAAD(context(nonce, sector))
+            return iv + cipher.doFinal(plain)
         }
-        return out
+
+        fun open(nonce: ByteArray, sector: Int, frame: ByteArray): ByteArray {
+            require(frame.size >= IV_SIZE + TAG_SIZE)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                encryption,
+                GCMParameterSpec(TAG_SIZE * 8, frame, 0, IV_SIZE),
+            )
+            cipher.updateAAD(context(nonce, sector))
+            return cipher.doFinal(frame, IV_SIZE, frame.size - IV_SIZE)
+        }
     }
 
-    private class Sector(val key: ByteArray, index: Int, value: String) {
-        val encrypted: ByteArray
-
-        init {
-            val raw =
-                if (ToolboxFiles.binary(value))
-                    Type4.hex(value.substring(ToolboxFiles.PREFIX.length))
-                else value.toByteArray()
-            encrypted = transform(key, index, if (raw.size > 160) raw.copyOf(160) else raw)
-        }
+    private class Sector(val keys: Keys, value: String) {
+        val data =
+            if (ToolboxFiles.binary(value)) Type4.hex(value.substring(ToolboxFiles.PREFIX.length))
+            else value.toByteArray().let { if (it.size > 160) it.copyOf(160) else it }
     }
 
-    fun preview(secret: String, value: String, index: Int) =
-        ToolboxProtocols.hex(Sector(derive(secret), index, value).encrypted)
+    fun preview(secret: String, value: String, index: Int): String {
+        val s = Sector(Keys(secret), value)
+        return ToolboxProtocols.hex(s.keys.seal(challenge(), index, s.data))
+    }
 
-    private class Session(val sector: (Int) -> Sector, val challenge: () -> ByteArray) {
+    private class Session(val sector: (Int) -> Sector) {
         private var selected = false
-        private var nonce: ByteArray? = null
+        private var pending: ByteArray? = null
+        private var verified: ByteArray? = null
         private var authenticated = -1
+
+        private fun invalidate() {
+            pending = null
+            verified = null
+            authenticated = -1
+        }
 
         fun reset() {
             selected = false
-            nonce = null
-            authenticated = -1
+            invalidate()
         }
 
         fun exchange(command: ByteArray): ByteArray {
@@ -90,35 +106,42 @@ object DiyProtocol {
             if (!selected) return sw(0x6985)
             return when (ins) {
                 0x84 -> {
-                    authenticated = -1
+                    invalidate()
+                    if (command.size != 5 || command[4].toInt() != 16) return sw(0x6700)
                     val fresh = challenge()
-                    nonce = fresh
+                    pending = fresh
                     fresh + sw(0x9000)
                 }
                 0x20 -> {
-                    authenticated = -1
-                    if (command.size != 13 || command[4].toInt() != 8) return sw(0x6700)
-                    val pending = nonce ?: return sw(0x6300)
-                    nonce = null
+                    val nonce = pending
+                    invalidate()
+                    if (command.size != 21 || command[4].toInt() != 16) return sw(0x6700)
                     if (
-                        p2 !in 0..15 ||
+                        nonce == null ||
+                            p2 !in 0..15 ||
                             !MessageDigest.isEqual(
-                                auth(sector(p2).key, pending, p2),
-                                command.copyOfRange(5, 13),
+                                sector(p2).keys.proof(nonce, p2),
+                                command.copyOfRange(5, 21),
                             )
                     )
                         return sw(0x6300)
                     authenticated = p2
+                    verified = nonce
                     sw(0x9000)
                 }
-                0xb0 -> if (authenticated == p1) sector(p1).encrypted + sw(0x9000) else sw(0x6982)
+                0xb0 -> {
+                    val nonce = verified ?: return sw(0x6982)
+                    if (p1 != authenticated) return sw(0x6982)
+                    val s = sector(p1)
+                    s.keys.seal(nonce, p1, s.data) + sw(0x9000)
+                }
                 0xca -> {
                     val i = maxOf(0, authenticated)
                     byteArrayOf(
-                        1,
+                        VERSION,
                         i.toByte(),
                         if (authenticated >= 0) 1 else 0,
-                        sector(i).encrypted.size.toByte(),
+                        (sector(i).data.size + IV_SIZE + TAG_SIZE).toByte(),
                         0x90.toByte(),
                         0,
                     )
@@ -128,18 +151,16 @@ object DiyProtocol {
         }
     }
 
-    private fun sw(status: Int) = byteArrayOf((status ushr 8).toByte(), status.toByte())
-
     private var live: Session? = null
 
     @Synchronized
     fun configure(keys: Array<String>, values: Array<String>): Boolean {
         if (keys.size != 16 || values.size != 16) return false
         // Prepare every sector before live HCE; never derive keys on a reader callback.
-        val cache = HashMap<String, ByteArray>()
+        val cache = HashMap<String, Keys>()
         val sectors =
-            Array(16) { i -> Sector(cache.getOrPut(keys[i]) { derive(keys[i]) }, i, values[i]) }
-        live = Session(sectors::get) { ByteArray(8).also(random::nextBytes) }
+            Array(16) { i -> Sector(cache.getOrPut(keys[i]) { Keys(keys[i]) }, values[i]) }
+        live = Session(sectors::get)
         return true
     }
 
@@ -155,23 +176,18 @@ object DiyProtocol {
         values: Array<String>,
         reader: String,
         sector: Int,
-        seed: Long,
     ): String {
-        // Only the simulator uses a deterministic challenge, for repeatable traces.
-        val simulationSector = Sector(derive(keys[sector]), sector, values[sector])
-        val card =
-            Session({ index ->
-                check(index == sector)
-                simulationSector
-            }) {
-                sha256().digest(ByteBuffer.allocate(16).putLong(seed).putLong(2L).array()).copyOf(8)
-            }
+        val simulationSector = Sector(Keys(keys[sector]), values[sector])
+        val card = Session { index ->
+            check(index == sector)
+            simulationSector
+        }
         val number = sector.toString().padStart(2, '0')
-        val key = derive(reader)
+        val key = Keys(reader)
         val select = card.exchange(Type4.hex("00A4040008") + aid)
-        val nonce = card.exchange(Type4.hex("0084000008")).copyOf(8)
-        val tag = auth(key, nonce, sector)
-        val result = card.exchange(byteArrayOf(0, 32, 0, sector.toByte(), 8) + tag)
+        val nonce = card.exchange(Type4.hex("0084000010")).copyOf(16)
+        val tag = key.proof(nonce, sector)
+        val result = card.exchange(byteArrayOf(0, 32, 0, sector.toByte(), 16) + tag)
         val ok = result.contentEquals(sw(0x9000))
         val read = card.exchange(byteArrayOf(0, 0xb0.toByte(), sector.toByte(), 0, 0))
         fun hex(b: ByteArray) = ToolboxProtocols.hex(b)
@@ -183,9 +199,13 @@ object DiyProtocol {
             appendLine("R → AUTH S$number ${hex(tag)}")
             appendLine("C ← ${hex(result)} (${if(ok) "OK" else "AUTH FAIL"})")
             appendLine("R → READ S$number")
-            if (ok) {
+            if (
+                ok &&
+                    read.size >= IV_SIZE + TAG_SIZE + 2 &&
+                    read.takeLast(2) == listOf(0x90.toByte(), 0.toByte())
+            ) {
                 val cipher = read.copyOf(read.size - 2)
-                val plain = transform(key, sector, cipher)
+                val plain = key.open(nonce, sector, cipher)
                 appendLine("C ← ${hex(cipher)} 9000")
                 if (ToolboxFiles.binary(values[sector])) append("DECRYPTED HEX: ${hex(plain)}")
                 else append("✓ DECRYPTED: ${String(plain,Charsets.UTF_8)}")

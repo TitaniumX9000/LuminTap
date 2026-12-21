@@ -2,6 +2,8 @@
 
 **One wallet for NFC-A identities, custom APDU responders and Type 4 NDEF tags.** LuminTap is an Android NFC reader and HCE toolkit. Build and test APDU exchanges, share an NDEF tag or schedule system NFC. Rootless UID emulation requires a compatible ROM.
 
+**New in 1.7** · Kotlin-only APK with R8, JSON file backups and [DIY private HCE v2](#diy-private-hce-v2). Existing private v1 readers need an update. After a scan, close the result to release silent reader mode or tap Scan Card to read again.
+
 | Goal | Where to start |
 |---|---|
 | Scan and organize NFC cards | Inspect UID, ATQA, SAK and chip type. Choose colors, patterns, icons and notes in the same editor when scanning, adding or editing a card. Scanned identity fields stay locked until you confirm a warning. |
@@ -19,7 +21,7 @@ Scanning imports public identifiers only. UID emulation cannot reproduce encrypt
 
 ## Will my phone work?
 
-This branch builds an APK without native ABI dependencies for Android 11 (API 30) or later. The manifest requires NFC and HCE. Reading a card, using a transit wallet or seeing “All granted” does not establish support for a specific UID.
+LuminTap 1.7 runs without native ABI dependencies on Android 11 (API 30) or later. The manifest requires NFC and HCE. Reading a card, using a transit wallet or seeing “All granted” does not establish support for a specific UID.
 
 | Feature | Requirements |
 |---|---|
@@ -39,6 +41,8 @@ Turn NFC on. Open **Settings → About → Copy Compatibility Report** and read 
 - `READY` means local checks passed. Start manual emulation for an authorized test identity, compare the UID on a second reader, then stop and verify recovery. A matching UID alone cannot satisfy a reader that requires cryptographic authentication.
 
 ### Device and ROM evidence
+
+The 1.7 Preview regression on vermeer covered physical tag scanning, AID routing, file round-trips and Auto-Wake timing with a test event delivered to the registered callback. External reader verification of UID and HCE responses is pending for this version.
 
 | Device or ROM | Status |
 |---|---|
@@ -68,13 +72,13 @@ adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETT
 ## Features
 
 - **Hardware NFC-A Identity Emulation**: Emulates public `UID` (4 / 7 / 10 bytes), `ATQA` (`SENS_RES`), and `SAK` (`SEL_RES`) via `NfcOemExtension.emulateNfcTechnologyATag` with multi-signature reflection fallback (7 / 6 / 5 args).
-- **Kotlin + Android cryptography** — The app uses system providers for SHA-256, HMAC and AES. The private v1 format retains its original counter encoding. Real HCE challenges use SecureRandom.
+- **Kotlin + Android cryptography** — The app uses system providers for SHA-256, HMAC and AES. The private HCE simulator uses AES-256-GCM and SecureRandom.
 - **UID backup** — Save JSON with the system file picker or copy it. Review files or pasted backups before importing. Backups contain card identifiers and notes. Store them privately.
 - **Material Design 3 Expressive Wallet**: Dynamic color, full Light/Dark mode, 8 card themes, 4 finishes (`Waves`, `Minimal`, `Grid`, `Lines`), 8 category icons, UID masking, and automatic English / Simplified Chinese localization.
 - **One-Tap Quick Settings Tile**: Tap while active to stop emulation and yield NFC routing back to **Google Wallet / Alipay / NFC Pay**; tap while idle to emulate your default card.
 - **Automation** Tap a switch to toggle or the row to configure it. Auto-Wake includes a default card, timeout and haptics. NFC Schedule turns the radio back on after each combined off window. Without exact alarm access, transitions may be delayed.
 - **MIFARE Classic Read-Only Encryption Check**: Checks standard default keys when scanning to explain clearly whether a card uses encrypted sectors.
-- **DIY Toolbox**: SHA-256 / HMAC-SHA256 / CTR challenge-response simulator with live Virtual Tap APDU trace, private HCE AID (`F05441504C414254`), and one-tap **Add to Wallet**.
+- **DIY Toolbox**: AES-256-GCM / HMAC-SHA256 challenge-response simulator with live Virtual Tap APDU trace, private HCE AID (`F05441504C414254`), and one-tap **Add to Wallet**.
 - **Dump import** — Import a 1024-byte Classic 1K dump or 2048 hex digits via the system picker. Review all 64 blocks before saving. Key presets preserve the trailer access bytes. This edits local data only.
 - **Sector editor** — Pick a sector and switch between Text and Hex. Text edits the three data blocks of a binary sector while preserving the trailer. Hex exposes all four blocks. Save applies all pending edits together.
 - **Settings** — Auto-Wake, NFC Schedule and Scan on Launch are at the top. Open Permissions to review access and available features.
@@ -113,6 +117,17 @@ Set a 5–16 byte AID, the SELECT response and one exact `C-APDU => R-APDU` rule
 
 **Sector files & private protocol** is collapsed by default. Import or export Classic 1K as 1,024 binary bytes, hex text or MCT. Save editor changes before exporting. Files include all trailer bytes, which may contain keys. Text-only sectors use zero padding and a default trailer. Android HCE does not expose native Classic blocks.
 
+### DIY private HCE v2
+
+Only AID `F05441504C414254` changes. Readers written for v1 must update. Local profiles are reused. This simulator is for controlled tests. Use a high-entropy test secret. Profile secrets are stored in app preferences. The UID backup excludes them. Keep traces private.
+
+1. SELECT with `00A4040008F05441504C414254`. GET INFO `00CA000000` returns four bytes (version `02`, sector, authentication flag, encrypted frame length) followed by `9000`.
+2. GET CHALLENGE `0084000010` returns a fresh 16-byte challenge and clears previous authentication. Ignore the trailing status bytes when computing the proof.
+3. Derive two 32-byte keys by taking SHA-256 of UTF-8 strings `LuminTapDIYToolbox-v2:auth:` and `LuminTapDIYToolbox-v2:enc:`, each followed immediately by the exact configured sector secret. Context bytes are `02 || sector || challenge` with one byte for sector (00–0F). Send `00 20 00 sector 10` followed by the first 16 bytes of HMAC-SHA256 over that context using the auth key. Each challenge allows one proof attempt.
+4. READ `00 B0 sector 00 00` returns a fresh 12-byte IV, ciphertext and a 16-byte GCM tag, followed by `9000`. Decrypt with AES-256-GCM using the enc key, the supplied IV and the same context as associated data. Accept plaintext only after tag verification. Reselecting or disconnecting clears the session.
+
+This is separate from the optional authentication of a custom APDU profile. It does not change the commands sent to physical tags.
+
 ## Limitations
 
 - **Encrypted MIFARE Classic (`Crypto-1`) sectors**: LuminTap only emulates public NFC-A identity (`UID`/`ATQA`/`SAK`). It works for UID-only access readers, not for doors that verify encrypted sector data.
@@ -122,7 +137,7 @@ Set a 5–16 byte AID, the SELECT response and one exact `C-APDU => R-APDU` rule
 
 ## Build & Test
 
-The build uses R8 and runs JVM regression tests before packaging. Both build scripts download Kotlin 2.0.21 on first use and verify its SHA-256 checksum.
+The [v1.6.0 tag](https://github.com/TitaniumX9000/LuminTap/tree/v1.6.0) preserves the retired Rust engine. Current builds need neither Cargo nor the NDK. The build uses R8 and runs JVM regression tests before packaging. Both build scripts download Kotlin 2.0.21 on first use and verify its SHA-256 checksum.
 
 Use JDK 21 and the Android SDK (platform 35 and build tools 35.0.0).
 

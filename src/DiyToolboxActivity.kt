@@ -570,7 +570,6 @@ class DiyToolboxActivity : CardEditorActivity() {
                 config.payloads,
                 rKey,
                 config.selectedSector,
-                System.currentTimeMillis(),
             )
         traceTv.setText(trace)
     }

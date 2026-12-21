@@ -59,7 +59,8 @@ class Home : Activity() {
     lateinit var snackbarText: TextView
     lateinit var snackbar: LinearLayout
     lateinit var eyeIcon: ImageView
-    var scanning: Boolean = false
+    private var scanning = false
+    private var readerHeld = false
     var ready: Boolean = false
     var hceActive: Boolean = false
     var foregroundResumed: Boolean = false
@@ -572,8 +573,12 @@ class Home : Activity() {
                     0,
                 )
             lastScanHint = hint
-            runCatching { nfc?.ignore(tag, 500, null, null) }
-            stopReader()
+            // A held card can be rediscovered immediately if we release reader mode here.
+            val explicitScan = scanning
+            scanning = false
+            if (explicitScan)
+                scannedBox.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+            else if (foregroundResumed) holdResult()
             lastScanned = scanned
             renderScanned(scanned)
             refreshUi()
@@ -651,6 +656,7 @@ class Home : Activity() {
         dismiss.setOnClickListener({ v ->
             scannedBox.visibility = View.GONE
             lastScanned = null
+            stopReader()
         })
         hdr.addView(dismiss)
         val spec = Theme.text(this, id.summaryLine(), 14.5F, t.onSurface, true)
@@ -717,6 +723,7 @@ class Home : Activity() {
         super.onActivityResult(request, result, data)
         if (request == 801 && result == RESULT_OK) {
             lastScanned = null
+            stopReader()
             scannedBox.visibility = View.GONE
             refreshUi()
         }
@@ -1146,23 +1153,56 @@ class Home : Activity() {
     }
 
     private fun enableFgDispatch() {
-        if (!foregroundResumed || nfc?.isEnabled != true || scanning || hceActive) return
-        claimForegroundTags()
+        if (!foregroundResumed || nfc?.isEnabled != true || readerHeld || hceActive) return
+        if (
+            lastScanned != null &&
+                scannedBox.visibility == View.VISIBLE &&
+                !backend.isActiveLocally() &&
+                !Card.diyToolboxActive &&
+                !scanning
+        )
+            holdResult()
+        else claimForegroundTags()
     }
 
     private fun disableFgDispatch() {
         releaseForegroundTags()
     }
 
-    private fun stopReader() {
+    private fun holdResult() {
+        if (readerHeld || hceActive || Card.diyToolboxActive || backend.isActiveLocally()) return
+        val adapter = nfc ?: return
+        disableFgDispatch()
+        readerHeld =
+            runCatching {
+                    adapter.enableReaderMode(
+                        this,
+                        {},
+                        scanFlags or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK,
+                        null,
+                    )
+                }
+                .isSuccess
+        if (!readerHeld) claimForegroundTags()
+    }
+
+    private val scanFlags =
+        NfcAdapter.FLAG_READER_NFC_A or
+            NfcAdapter.FLAG_READER_NFC_B or
+            NfcAdapter.FLAG_READER_NFC_F or
+            NfcAdapter.FLAG_READER_NFC_V or
+            NfcAdapter.FLAG_READER_NO_PLATFORM_SOUNDS
+
+    private fun releaseReader() {
         generation++
-        if (scanning && nfc != null) {
-            try {
-                nfc?.disableReaderMode(this)
-            } catch (ignored: Throwable) {}
-            scanning = false
-        }
-        enableFgDispatch()
+        scanning = false
+        if (readerHeld) runCatching { nfc?.disableReaderMode(this) }
+        readerHeld = false
+    }
+
+    private fun stopReader() {
+        releaseReader()
+        if (foregroundResumed && !hceActive) claimForegroundTags()
     }
 
     private fun stopType4Hce() {
@@ -1179,13 +1219,7 @@ class Home : Activity() {
     private fun startReader() {
         stopType4Hce()
         disableFgDispatch()
-        generation++
-        if (scanning && nfc != null) {
-            try {
-                nfc?.disableReaderMode(this)
-            } catch (ignored: Throwable) {}
-            scanning = false
-        }
+        releaseReader()
         if (nfc?.isEnabled != true) {
             enableFgDispatch()
             refreshUi()
@@ -1193,20 +1227,25 @@ class Home : Activity() {
         }
         val current = generation
         scanning = true
-        nfc?.enableReaderMode(
-            this,
-            { tag ->
-                runOnUiThread(
-                    Runnable task@{
-                        if (!scanning || generation != current) return@task
-                        processTag(tag)
-                    }
-                )
-            },
-            (((NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B) or
-                NfcAdapter.FLAG_READER_NFC_F) or NfcAdapter.FLAG_READER_NFC_V),
-            null,
-        )
+        readerHeld = true
+        try {
+            nfc?.enableReaderMode(
+                this,
+                { tag ->
+                    runOnUiThread(
+                        Runnable task@{
+                            if (!scanning || generation != current) return@task
+                            processTag(tag)
+                        }
+                    )
+                },
+                scanFlags,
+                null,
+            )
+        } catch (error: RuntimeException) {
+            stopReader()
+            android.util.Log.w("LuminTap", "Cannot start NFC scan", error)
+        }
         refreshUi()
     }
 
@@ -1215,6 +1254,7 @@ class Home : Activity() {
         nfcBusy = true
         stopReader()
         stopType4Hce()
+        lastScanned = null
         scannedBox.visibility = View.GONE
         showSnack(getString(R.string.toast_starting, id.name))
         nfcExec.execute(
