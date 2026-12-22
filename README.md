@@ -2,13 +2,14 @@
 
 **One wallet for NFC-A identities, custom APDU responders and Type 4 NDEF tags.** LuminTap is an Android NFC reader and HCE toolkit. Build and test APDU exchanges, share an NDEF tag or schedule system NFC. Rootless UID emulation requires a compatible ROM.
 
-[NFC Studio · 2.0 Preview](docs/studio.md) · Multi-record NDEF, offline QR, APDU assertions, BER-TLV and redacted trace export.
+[Download 2.0 Preview 1](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-preview.1) · [Stable release](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [简体中文](README_zh.md)
 
-[1.9 Preview automation guide](docs/automation.md) · Weekly schedules, card selection, timers, desktop widget and vFlow / Tasker / MacroDroid broadcasts.
+### What's new in 2.0 Preview
 
-[Compatibility matrix and test guide](docs/compatibility.md) · The 1.8 development build adds Settings → Compatibility for local diagnostics and two-phone tests.
-
-**New in 1.7** · Kotlin-only APK with R8, JSON file backups and [DIY private HCE v2](#diy-private-hce-v2). Existing private v1 readers need an update. After a scan, close the result to release silent reader mode or tap Scan Card to read again.
+- **Set up on your phone.** A guided check shows NFC, HCE and ROM support. Android 12+ can pair locally for optional system access without a computer.
+- **[NFC Studio](docs/studio.md)** builds multi-record NDEF tags, generates QR codes offline, tests APDU responses and decodes BER-TLV. Export redacted traces for debugging.
+- **[Automation](docs/automation.md)** switches NFC on a weekly schedule, selects cards from a home screen widget and accepts broadcasts from vFlow, Tasker and MacroDroid.
+- **[Compatibility](docs/compatibility.md)** shows local diagnostics and guides two-phone tests. Confirm the transmitted UID with an external reader.
 
 | Goal | Where to start |
 |---|---|
@@ -27,7 +28,7 @@ Scanning imports public identifiers only. UID emulation cannot reproduce encrypt
 
 ## Will my phone work?
 
-LuminTap 1.7 runs without native ABI dependencies on Android 11 (API 30) or later. The manifest requires NFC and HCE. Reading a card, using a transit wallet or seeing “All granted” does not establish support for a specific UID.
+LuminTap runs without native ABI dependencies on Android 11 (API 30) or later. The manifest requires NFC and HCE. Reading a card, using a transit wallet or seeing “All granted” does not establish support for a specific UID.
 
 | Feature | Requirements |
 |---|---|
@@ -48,7 +49,7 @@ Turn NFC on. Open **Settings → About → Copy Compatibility Report** and read 
 
 ### Device and ROM evidence
 
-The 1.7 Preview regression on vermeer covered physical tag scanning, AID routing, file round-trips and Auto-Wake timing with a test event delivered to the registered callback. External reader verification of UID and HCE responses is pending for this version.
+The 1.7 regression on vermeer covered physical tag scanning, AID routing, file round-trips and Auto-Wake timing with a test event delivered to the registered callback. External reader verification of UID and HCE responses is pending for this version.
 
 | Device or ROM | Status |
 |---|---|

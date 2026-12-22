@@ -2,7 +2,14 @@
 
 **一个卡包管理 NFC-A 身份卡、自定义 APDU 卡和 Type 4 NDEF 标签。** LuminTap 支持 Android NFC 读卡、HCE 卡模拟、APDU 对测和系统 NFC 定时开关。兼容的 ROM 还可免 Root 模拟指定 UID。
 
-**1.7 更新** · 纯 Kotlin 与 R8 裁剪、JSON 文件备份、[DIY 私有协议 v2](#diy-私有协议-v2)。使用旧版私有协议的读卡端需要同步更新。首页扫描后会静默保持读卡模式，关闭结果即可释放，也可点「扫描卡片」重新读取。
+[下载 2.0 Preview 1](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-preview.1) · [稳定版](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [English](README.md)
+
+### 2.0 预览版亮点
+
+- **首次引导** 检查 NFC、HCE 和 ROM 接口。Android 12 及以上可通过本机无线配对授权，无需电脑。
+- **[NFC Studio](docs/studio.md)** 支持多记录 NDEF、离线二维码、APDU 应答断言、BER-TLV 解析和脱敏日志导出。
+- **[自动化](docs/automation.md)** 支持按周定时开关 NFC、桌面小组件切卡和 vFlow、Tasker、MacroDroid 广播控制。
+- **[兼容性中心](docs/compatibility.md)** 提供本地诊断与双机测试指引。实际发出的 UID 仍需外部读卡器确认。
 
 | 想做什么 | 从哪里开始 |
 |---|---|
@@ -20,12 +27,6 @@
 ---
 
 ## 我的手机能用吗？
-
-[NFC Studio · 2.0 Preview](docs/studio.md) · 多记录 NDEF、离线二维码、APDU 断言、BER-TLV 和脱敏日志。构建脚本会下载并校验 [ZXing Core 3.5.3](https://github.com/zxing/zxing/tree/zxing-3.5.3/core)，使用 Apache 2.0 许可。
-
-[1.9 Preview 自动化指南](docs/automation.md) · 按周定时、计划选卡、临时模拟、桌面小组件及 vFlow / Tasker / MacroDroid 接入。
-
-[社区兼容性记录与双机测试指南](docs/compatibility.md) · 1.8 开发版可在「设置 → 兼容性中心」查看设备状态、测试应答和本地事件。
 
 **先看功能，再看 ROM。** 从 v1.7 起，APK 不依赖原生 CPU 架构，最低 Android 11（API 30），清单要求 NFC 和 HCE。手机能读卡、能刷公交，或权限页显示「全部授予」，都不能单独证明能模拟指定 UID。
 

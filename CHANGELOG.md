@@ -1,5 +1,12 @@
 # LuminTap 更新日志
 
+## 2.0.0-preview.1
+
+- 全新叠卡图标、Material 3 Expressive 首页与可跳过的首次引导。Android 12+ 支持本机无线调试配对授权。
+- NFC Studio 新增多记录 NDEF、离线二维码、APDU 断言、BER-TLV 解析与脱敏日志。
+- 按周定时开关系统 NFC，支持跨夜时段与冲突检查。桌面小组件切换默认卡，支持 vFlow、Tasker 和 MacroDroid。
+- 兼容性中心提供本地诊断和双机测试。指定 UID 仍需 ROM 支持，本版尚未完成外部读卡器回读验证。
+
 ## 1.7.0 · 2026-12-22
 
 Android `versionCode` 22，`versionName` `1.7.0`。

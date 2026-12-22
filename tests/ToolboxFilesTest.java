@@ -39,7 +39,10 @@ public class ToolboxFilesTest {
         for (String invalid : new String[]{hex.substring(1), mct.toString().replace("+Sector 9", "+Sector 8")}) {
             try { read(invalid); throw new AssertionError(); } catch (IOException expected) {}
         }
-        if (ReleaseVersion.compareVersions("v1.10.0", "1.9.9") <= 0 ||
+        if (ReleaseVersion.compareVersions("v2.0.0", "2.0.0-preview.1") <= 0 ||
+            ReleaseVersion.compareVersions("v2.0.0-preview.10", "2.0.0-preview.2") <= 0 ||
+            ReleaseVersion.compareVersions("1.7.0", "2.0.0-preview.1") >= 0 ||
+            ReleaseVersion.compareVersions("v1.10.0", "1.9.9") <= 0 ||
             ReleaseVersion.compareVersions("1.4", "v1.4.0") != 0) throw new AssertionError();
         System.out.println("Import and version checks passed");
     }

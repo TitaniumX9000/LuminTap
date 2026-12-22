@@ -13,12 +13,19 @@ object ReleaseVersion {
                 )
             if (cmp != 0) return cmp
         }
-        return 0
+        return preview(a).compareTo(preview(b))
+    }
+
+    private fun preview(tag: String?): Int {
+        val suffix = tag.orEmpty().trim().substringAfter("-preview.", "")
+        return if (suffix.isEmpty()) Int.MAX_VALUE else suffix.toInt()
     }
 
     private fun parts(tag: String?): Array<String> {
         val v = tag.orEmpty().trim().replaceFirst(Regex("^[vV]"), "")
-        if (!v.matches(Regex("\\d+(\\.\\d+){1,3}"))) throw IllegalArgumentException()
-        return v.split(Regex("\\.")).toTypedArray()
+        val core = v.substringBefore("-preview.")
+        if (core != v) require(v.substringAfter("-preview.").matches(Regex("[1-9][0-9]{0,7}")))
+        if (!core.matches(Regex("\\d+(\\.\\d+){1,3}"))) throw IllegalArgumentException()
+        return core.split(Regex("\\.")).toTypedArray()
     }
 }
