@@ -1,13 +1,17 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<vector xmlns:aapt="http://schemas.android.com/aapt" xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="72dp" android:height="72dp"
     android:viewportWidth="72" android:viewportHeight="72">
     <group android:translateX="-18" android:translateY="-15">
     <group android:pivotX="50" android:pivotY="46" android:rotation="-22">
-        <path android:fillColor="#BDABFF" android:pathData="M28,37 Q28,31 34,31 H65 Q71,31 71,37 V55 Q71,61 65,61 H34 Q28,61 28,55 Z"/>
+        <path android:pathData="M28,37 Q28,31 34,31 H65 Q71,31 71,37 V55 Q71,61 65,61 H34 Q28,61 28,55 Z">
+            <aapt:attr name="android:fillColor"><gradient android:startX="40" android:startY="32" android:endX="67" android:endY="77" android:startColor="#8D8AF6" android:endColor="#EFCCFF"/></aapt:attr>
+        </path>
     </group>
     <group android:pivotX="55" android:pivotY="58" android:rotation="9">
-        <path android:fillColor="#D4FA78" android:fillType="evenOdd" android:pathData="M29,48 Q29,40 37,40 H73 Q81,40 81,48 V68 Q81,76 73,76 H37 Q29,76 29,68 Z"/>
-        <path android:fillColor="#201B38" android:pathData="M53,56a2.5,2.5 0 0,1 5,0v6a2.5,2.5 0 0,1 -5,0Z M61,49a2.5,2.5 0 0,1 5,0v18a2.5,2.5 0 0,1 -5,0Z M69,53a2.5,2.5 0 0,1 5,0v9a2.5,2.5 0 0,1 -5,0Z M36,66 A2,2 0 0,1 38,64 H46 A2,2 0 0,1 46,68 H38 A2,2 0 0,1 36,66 Z"/>
+        <path android:fillType="evenOdd" android:pathData="M29,48 Q29,40 37,40 H73 Q81,40 81,48 V68 Q81,76 73,76 H37 Q29,76 29,68 Z">
+            <aapt:attr name="android:fillColor"><gradient android:startX="40" android:startY="32" android:endX="67" android:endY="77" android:startColor="#3D6BD9" android:centerColor="#2989C3" android:endColor="#55CFC4"/></aapt:attr>
+        </path>
+        <path android:fillColor="#FFFFFF" android:pathData="M53,56a2.5,2.5 0 0,1 5,0v6a2.5,2.5 0 0,1 -5,0Z M61,49a2.5,2.5 0 0,1 5,0v18a2.5,2.5 0 0,1 -5,0Z M69,53a2.5,2.5 0 0,1 5,0v9a2.5,2.5 0 0,1 -5,0Z M36,66 A2,2 0 0,1 38,64 H46 A2,2 0 0,1 46,68 H38 A2,2 0 0,1 36,66 Z"/>
     </group>
     </group>
 </vector>

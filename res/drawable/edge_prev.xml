@@ -1,0 +1,8 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android" android:exitFadeDuration="190">
+    <item android:state_pressed="true">
+        <shape>
+            <gradient android:angle="0" android:startColor="#A6FFFFFF" android:centerColor="#33FFFFFF" android:endColor="#00FFFFFF"/>
+        </shape>
+    </item>
+    <item android:drawable="@android:color/transparent"/>
+</selector>

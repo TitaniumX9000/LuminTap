@@ -1,6 +1,7 @@
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0D1312</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowBackground">#182127</item>
         <item name="android:colorPrimary">#6FE4D2</item>
         <item name="android:colorAccent">#6FE4D2</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

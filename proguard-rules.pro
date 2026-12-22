@@ -1,11 +1,10 @@
-# 暂时禁用混淆
--dontobfuscate
+-printmapping out/build/mapping.txt
 
 # 保留 Android 组件
--keep class * extends android.app.Activity { *; }
--keep class * extends android.app.Service { *; }
--keep class * extends android.content.BroadcastReceiver { *; }
--keep class * extends android.content.ContentProvider { *; }
+-keep,allowoptimization class * extends android.app.Activity { public <init>(); }
+-keep,allowoptimization class * extends android.app.Service { public <init>(); }
+-keep,allowoptimization class * extends android.content.BroadcastReceiver { public <init>(); }
+-keep,allowoptimization class * extends android.content.ContentProvider { public <init>(); }
 
 # Shizuku IPC
 -keep class moe.shizuku.** { *; }

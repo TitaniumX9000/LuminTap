@@ -13,14 +13,14 @@ class Card : HostApduService() {
         if (
             c != null &&
                 c.size >= 13 &&
-                c[0].toInt() == 0 &&
+c[0].toInt() == 0 &&
                 c[1] == 164.toByte() &&
                 c[2].toInt() == 4 &&
                 c[4].toInt() == 8
         ) {
             val aid = Arrays.copyOfRange(c, 5, 13)
             routingToDiyToolbox = Arrays.equals(aid, DIY_TOOLBOX_AID_BYTES)
-        }
+                        }
         if (diyToolboxActive && routingToDiyToolbox) {
             commands++
             return feedback.response(this, DiyProtocol.exchange(c ?: ByteArray(0)))

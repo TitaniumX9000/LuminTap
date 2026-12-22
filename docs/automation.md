@@ -10,7 +10,7 @@
 
 - **定时选卡** 只在感应唤醒和磁贴启动身份卡时选择卡片。时段外使用默认卡，不会在时间边界强制切换正在模拟的卡。请先在感应唤醒中选好默认卡。选卡计划和系统开关计划分别检查冲突，选卡不会主动打开 NFC。
 - **临时模拟** 选择已保存的身份卡，选 30、60 或 300 秒。需要系统精确闹钟授权和可用的 UID 接口，不会覆盖已有模拟。模拟期间可提前停止。手动切换其他卡会取消旧计时。系统限制、强行停止或撤销闹钟权限可能使恢复延迟，请核对停止状态。
-- **桌面小组件** 左右按钮循环切换默认身份卡，不会启动模拟。点击中间启停显示的卡。组件跟随系统配色和深浅模式，仅展示卡名和状态。没有默认卡时展示卡包第一张。桌面不支持直接添加时，可长按桌面选择小组件。
+- **桌面小组件** 点击卡面左半边或右半边切换上一张或下一张默认身份卡，不启动模拟或打开应用。桌面显示卡名和卡面，请勿使用敏感照片。桌面不支持直接添加时，可长按桌面选择小组件。
 - **桌面快捷方式** 固定单张身份卡、APDU 或 NDEF 卡。卡片名称会显示在桌面上，请自行移除已不用的快捷方式。
 - **Tasker / MacroDroid** 只允许已解锁设备按令牌设定的身份卡和时长启动。点选卡片和时长后复制令牌。任何获得令牌的应用均可重复触发该项操作，请勿分享或将令牌放入日志。删除卡片会撤销关联令牌，也可以在自动化页撤销全部令牌。
 
@@ -40,4 +40,4 @@ Each token permits repeated activation of one saved UID card for its configured 
 
 NFC Schedule uses the weekdays on which each off window starts. Midnight and Sunday boundaries are supported. Adjacent windows are allowed. Existing overlaps are flagged for correction. Use the temporary override during quiet hours to turn the radio on until the next transition.
 
-Card schedules choose the UID card at the next Auto-Wake or tile activation. The widget arrows change the fallback card. Its centre toggles the displayed card directly. Pin individual cards for direct access. Timers are best effort under Android power restrictions.
+Card schedules choose the UID card at the next Auto-Wake or tile activation. Tap the left or right half of the widget to cycle default cards without opening the app or starting emulation. Card names and art are visible on the launcher. Pin individual cards for direct access. Timers are best effort under Android power restrictions.

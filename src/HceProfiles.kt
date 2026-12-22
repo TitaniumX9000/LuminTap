@@ -85,6 +85,7 @@ object HceProfiles {
 
     fun delete(context: Context, id: String?) {
         index(context).edit().remove(id).apply()
+        context.getSharedPreferences("lumintap_cards",0).edit().remove("art_"+id).remove("face_"+id).apply()
         data(context, id).edit().clear().apply()
     }
 }

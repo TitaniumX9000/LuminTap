@@ -21,7 +21,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 class VirtualCardView : FrameLayout {
-    private val card: AccessIdentity
+    internal var artwork: CardArt
+    private val card: CardFace
     private val active: Boolean
     private val autoCard: Boolean
     private val hideUid: Boolean
@@ -31,52 +32,16 @@ class VirtualCardView : FrameLayout {
     private val cAccent: Int
     private val bgPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sheenPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val patPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val borderPaint: Paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bounds: RectF = RectF()
-    private val arcBounds: RectF = RectF()
     private val clipPath: Path = Path()
     private val radius: Float
     private var lastW: Int = 0
     private var lastH: Int = 0
 
-    constructor(
+    internal constructor(
         ctx: Context,
-        card: AccessIdentity,
-        active: Boolean,
-        autoCard: Boolean,
-        hideUid: Boolean,
-        onCardTap: Runnable?,
-        onMoreTap: Runnable?,
-        onUidTap: Runnable?,
-    ) : this(ctx, card, active, autoCard, hideUid, false, onCardTap, onMoreTap, onUidTap, null)
-
-    constructor(
-        ctx: Context,
-        card: AccessIdentity,
-        active: Boolean,
-        autoCard: Boolean,
-        hideUid: Boolean,
-        onCardTap: Runnable,
-        onMoreTap: Runnable,
-        onUidTap: Runnable,
-        onQuickToggle: Runnable,
-    ) : this(
-        ctx,
-        card,
-        active,
-        autoCard,
-        hideUid,
-        false,
-        onCardTap,
-        onMoreTap,
-        onUidTap,
-        onQuickToggle,
-    )
-
-    constructor(
-        ctx: Context,
-        card: AccessIdentity,
+        card: CardFace,
         active: Boolean,
         autoCard: Boolean,
         hideUid: Boolean,
@@ -87,6 +52,7 @@ class VirtualCardView : FrameLayout {
         onQuickToggle: Runnable?,
     ) : super(ctx) {
         this.card = card
+        artwork = CardArt.load(ctx,card.id)
         this.active = active
         this.autoCard = autoCard
         this.hideUid = hideUid
@@ -104,8 +70,6 @@ class VirtualCardView : FrameLayout {
         setForeground(
             RippleDrawable(ColorStateList.valueOf(Theme.withAlpha(cAccent, 56)), null, mask)
         )
-        patPaint.setStyle(Paint.Style.STROKE)
-        patPaint.setStrokeCap(Paint.Cap.ROUND)
         borderPaint.setStyle(Paint.Style.STROKE)
         borderPaint.setStrokeWidth(Theme.dp(ctx, (if (active) 2.2F else 1f)).toFloat())
         borderPaint.setColor((if (active) Theme.withAlpha(cAccent, 235) else 654311423))
@@ -149,7 +113,7 @@ class VirtualCardView : FrameLayout {
         val chipTv =
             Theme.text(
                 ctx,
-                ((if (isCipher) "UID + HCE \u00b7 " else "UID \u00b7 ")) + card.chipLabel(),
+                if (card.identity == null) card.protocol + " · " + ctx.getString(R.string.foreground_only) else ((if (isCipher) "UID + HCE \u00b7 " else "UID \u00b7 ")) + card.identity.chipLabel(),
                 11.5F,
                 Theme.withAlpha(cAccent, 235),
                 true,
@@ -194,7 +158,12 @@ class VirtualCardView : FrameLayout {
                 Theme.dp(ctx, 6f),
             )
             val piv = ImageView(ctx)
-            piv.setImageResource((if (active) R.drawable.ic_stop else R.drawable.ic_play))
+            piv.setImageResource(when {
+                card.locked -> R.drawable.ic_lock
+                card.identity == null -> R.drawable.ic_route
+                active -> R.drawable.ic_stop
+                else -> R.drawable.ic_play
+            })
             piv.setColorFilter(pillFg)
             val pilp = LinearLayout.LayoutParams(Theme.dp(ctx, 14f), Theme.dp(ctx, 14f))
             pilp.rightMargin = Theme.dp(ctx, 4f)
@@ -202,7 +171,11 @@ class VirtualCardView : FrameLayout {
             pill.addView(
                 Theme.text(
                     ctx,
-                    ctx.getString((if (active) R.string.btn_stop_emu else R.string.btn_start_emu)),
+                    ctx.getString(when {
+                        card.identity == null -> R.string.open_session
+                        active -> R.string.btn_stop_emu
+                        else -> R.string.btn_start_emu
+                    }),
                     11.5F,
                     pillFg,
                     true,
@@ -241,11 +214,13 @@ class VirtualCardView : FrameLayout {
             uidCol.setOnClickListener({ v -> onUidTap.run() })
         }
         bottom.addView(uidCol)
-        val uidLabel = Theme.text(ctx, "NFC-A UID", 9.5F, -1711276033, true)
+        val uidLabel = Theme.text(ctx, if (card.identity != null) "NFC-A UID" else if (card.protocol == HceProfiles.APDU) "AID" else "NDEF", 9.5F, -1711276033, true)
         uidLabel.setLetterSpacing(0.08F)
         uidCol.addView(uidLabel)
         val uidTv = TextView(ctx)
-        uidTv.setText(card.uidDisplay(hideUid))
+        uidTv.setText(card.identity?.uidDisplay(hideUid) ?: card.detail)
+        uidTv.setSingleLine(true)
+        uidTv.ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         uidTv.setTextSize(15f)
         uidTv.setTextColor(-167772161)
         uidTv.setTypeface(Theme.mono())
@@ -301,7 +276,7 @@ class VirtualCardView : FrameLayout {
             bottom.addView(autoBadge)
         }
         val spec = TextView(ctx)
-        spec.setText(card.atqaHex() + " / " + card.sakHex())
+        spec.setText(card.identity?.let { it.atqaHex() + " / " + it.sakHex() })
         spec.setTextSize(11f)
         spec.setTextColor(-520093697)
         spec.setTypeface(Theme.mono())
@@ -310,7 +285,7 @@ class VirtualCardView : FrameLayout {
         val sLp = LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
         sLp.rightMargin = Theme.dp(ctx, 6f)
         spec.setLayoutParams(sLp)
-        bottom.addView(spec)
+        if (card.identity != null) bottom.addView(spec)
         if (onCardTap != null) {
             setOnClickListener({ v -> onCardTap.run() })
             setOnTouchListener(
@@ -367,41 +342,7 @@ class VirtualCardView : FrameLayout {
         clipPath.reset()
         clipPath.addRoundRect(bounds, radius, radius, Path.Direction.CW)
         canvas.clipPath(clipPath)
-        val pat = Math.abs(card.patternId) % 4
-        if (pat == 0) {
-            val cx = w * 0.9F
-            val cy = h * 0.62F
-            patPaint.setStrokeWidth(Theme.dp(getContext(), 2.6F).toFloat())
-            patPaint.setColor(Theme.withAlpha(cAccent, (if (active) 76 else 42)))
-            for (i in 1..4) {
-                val rad = h * (0.14F + i * 0.16F)
-                arcBounds.set(cx - rad, cy - rad, cx + rad, cy + rad)
-                canvas.drawArc(arcBounds, 130f, 110f, false, patPaint)
-            }
-        } else if (pat == 2) {
-            val step = Theme.dp(getContext(), 24f).toFloat()
-            patPaint.setStrokeWidth(Theme.dp(getContext(), 1f).toFloat())
-            patPaint.setColor(Theme.withAlpha(cAccent, (if (active) 44 else 26)))
-            var x = step
-            while (x < w) {
-                canvas.drawLine(x, 0f, x, h.toFloat(), patPaint)
-                x += step
-            }
-            var y = step
-            while (y < h) {
-                canvas.drawLine(0f, y, w.toFloat(), y, patPaint)
-                y += step
-            }
-        } else if (pat == 3) {
-            val step = Theme.dp(getContext(), 20f).toFloat()
-            patPaint.setStrokeWidth(Theme.dp(getContext(), 1.3F).toFloat())
-            patPaint.setColor(Theme.withAlpha(cAccent, (if (active) 48 else 28)))
-            var x = -h.toFloat()
-            while (x < w + h) {
-                canvas.drawLine(x, h.toFloat(), x + h * 0.85F, 0f, patPaint)
-                x += step
-            }
-        }
+        artwork.draw(canvas, w, h, card, resources.displayMetrics.density, active)
         if (active) {
             val orb = Paint(Paint.ANTI_ALIAS_FLAG)
             orb.setColor(Theme.withAlpha(cAccent, 32))

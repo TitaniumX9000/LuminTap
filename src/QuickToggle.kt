@@ -54,6 +54,7 @@ class QuickToggle : LocalActivity() {
             return
         }
         val stopCurrent = active != null && active.sameHardware(target)
+        if (!stopCurrent && AccessGuide.blocked(this,backend)) { finish(); return }
         Thread(
                 Runnable {
                     val res = (if (stopCurrent) backend.stopAndRestore() else backend.apply(target))

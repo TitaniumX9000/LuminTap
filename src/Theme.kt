@@ -49,10 +49,10 @@ class Theme {
             ((ctx.getResources().getConfiguration().uiMode and Configuration.UI_MODE_NIGHT_MASK)) ==
                 Configuration.UI_MODE_NIGHT_YES
         if (dark) {
-            bg = sysColor(ctx, android.R.color.system_neutral1_900, -15920366)
+            bg = 0xff182127.toInt()
             surfaceLow =
                 blend(bg, sysColor(ctx, android.R.color.system_neutral1_800, -15393508), 0.55F)
-            surface = sysColor(ctx, android.R.color.system_neutral1_800, -15130079)
+            surface = 0xff253137.toInt()
             surfaceHigh = sysColor(ctx, android.R.color.system_neutral2_800, -14537428)
             surfaceHighest = blend(surfaceHigh, -1, 0.08F)
             primary = sysColor(ctx, android.R.color.system_accent1_200, -9444142)
@@ -75,9 +75,9 @@ class Theme {
             snackBg = -1971480
             snackFg = -15459301
         } else {
-            bg = sysColor(ctx, android.R.color.system_neutral1_10, -722697)
+            bg = 0xffecf3f5.toInt()
             surfaceLow = -1
-            surface = sysColor(ctx, android.R.color.system_neutral1_50, -1379856)
+            surface = 0xfff9fcfd.toInt()
             surfaceHigh = sysColor(ctx, android.R.color.system_neutral2_100, -2102552)
             surfaceHighest = blend(surfaceHigh, -16777216, 0.04F)
             primary = sysColor(ctx, android.R.color.system_accent1_600, -16749984)

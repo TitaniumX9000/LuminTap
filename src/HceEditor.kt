@@ -321,7 +321,7 @@ abstract class HceEditor : TraceActivity() {
             if (session == null) return
             val adapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(this)
             if (adapter == null || !adapter.isEnabled()) {
-                show(getString(R.string.hero_nfc_off_sub))
+                AccessGuide.nfc(this)
                 return
             }
             router = CardEmulation.getInstance(adapter)

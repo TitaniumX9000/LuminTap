@@ -65,8 +65,9 @@ class Quick : TileService() {
             val all = store.list()
             if (!all.isEmpty()) target = all.get(0)
         }
-        if (target == null || backend.checkCapability() != AccessBackend.Capability.READY) {
-            openHome()
+        val missing = AccessGuide.uidTarget(backend)
+        if (target == null || missing != 0) {
+            openHome(if (target == null) 0 else missing)
             return
         }
         val chosen = target
@@ -91,13 +92,13 @@ class Quick : TileService() {
             .start()
     }
 
-    private fun openHome() {
+    private fun openHome(target: Int = 0) {
         val i =
-            Intent(this, Home::class.java)
+            (if (target == 0) Intent(this, Home::class.java) else AccessGuide.intent(this,target))
                 .addFlags((Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
         if (Build.VERSION.SDK_INT >= 34) {
             startActivityAndCollapse(
-                PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE)
+                PendingIntent.getActivity(this, target, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             )
         } else {
             startActivityAndCollapse(i)

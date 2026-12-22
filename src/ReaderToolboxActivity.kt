@@ -217,7 +217,7 @@ class ReaderToolboxActivity : TraceActivity() {
 
     private fun arm() {
         if (nfc?.isEnabled != true) {
-            log.setText("NFC is unavailable or disabled")
+            AccessGuide.nfc(this)
             return
         }
         if (pending.get() != null || busy || !listen()) return

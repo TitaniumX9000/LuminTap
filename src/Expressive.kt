@@ -12,6 +12,15 @@ internal object Expressive {
             cornerRadii = intArrayOf(a,a,b,b,c,c,d,d).map { Theme.dp(ctx,it).toFloat() }.toFloatArray()
         }
 
+    fun light(ctx: Context, color: Int): android.graphics.drawable.GradientDrawable {
+        val t = Theme.of(ctx)
+        return shape(ctx,color,38,38,14,38).apply {
+            orientation = android.graphics.drawable.GradientDrawable.Orientation.TL_BR
+            colors = intArrayOf(Theme.blend(t.surface,color,0.40f),Theme.blend(t.surface,color,0.82f),
+                Theme.blend(t.surface,t.tertiaryCont,0.48f))
+        }
+    }
+
     fun press(view: View) {
         view.stateListAnimator = android.animation.StateListAnimator().apply {
             fun scale(target: Float) = android.animation.ObjectAnimator.ofPropertyValuesHolder(view,
@@ -59,7 +68,7 @@ internal class WelcomeArt(ctx: Context, private val step: Int) : View(ctx) {
         c.save()
         c.rotate(-12f + step * 15f)
         c.scale(96f,96f)
-        fill.color = if (step == 0) 0xff201b38.toInt() else t.primary
+        fill.color = if (step == 0) Theme.blend(t.surface,t.tertiaryCont,0.68f) else t.primary
         c.drawPath(shape,fill)
         c.restore()
         val size = if (step == 0) 67 else 42

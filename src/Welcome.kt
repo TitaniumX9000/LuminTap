@@ -145,15 +145,19 @@ class Welcome : LocalActivity() {
                 else -> getString(R.string.hero_nfc_off_title)
             },nfc?.isEnabled == true,true,false) { NfcPages.open(this) }
             item(R.drawable.ic_code,R.string.guide_hce,getString(if (hce) R.string.diag_yes else R.string.diag_no),hce,false,false)
-            item(R.drawable.ic_cat_card,R.string.guide_uid,getString(if (uid) R.string.guide_api else R.string.diag_no),uid,false,true)
+            val ready = backend.checkCapability() == AccessBackend.Capability.READY
+            val reason = when {
+                ready -> R.string.uid_ready
+                !uid -> R.string.uid_missing
+                !backend.hasWriteSecureSettings() -> R.string.uid_pending
+                else -> R.string.uid_off
+            }
+            item(R.drawable.ic_cat_card,R.string.guide_uid,getString(reason),ready,false,true,
+                if (uid && !backend.hasWriteSecureSettings()) ({ page = 2; showPage(true) }) else null)
             body.addView(Theme.text(this, Build.MODEL + " · Android " + Build.VERSION.RELEASE,12f,t.primary,true),lp(12))
         }
         if (page == 2) {
-            val secure = backend.hasWriteSecureSettings()
-            item(R.drawable.ic_shield,R.string.set_write_secure,getString(if (secure) R.string.badge_granted
-                else R.string.guide_uid_sub),secure,true,false,if (secure) null else {
-                { AccessOptions.show(this) { showPage(false) } }
-            })
+            body.addView(AccessOptions.panel(this,backend,false,true) { showPage(false) },lp(3))
             item(R.drawable.ic_bell,R.string.set_notif,getString(R.string.guide_notify_sub),notificationOk(),false,false) {
                 if (Build.VERSION.SDK_INT >= 33 && !notificationOk())
                     requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),30)

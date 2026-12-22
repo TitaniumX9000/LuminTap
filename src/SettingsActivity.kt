@@ -80,6 +80,7 @@ class SettingsActivity : LocalActivity() {
         val bkLp = LinearLayout.LayoutParams(Theme.dp(this, 42f), Theme.dp(this, 42f))
         bkLp.rightMargin = Theme.dp(this, 12f)
         bar.addView(back, bkLp)
+        if (savedInstanceState == null) focusTarget = intent.getIntExtra(AccessGuide.TARGET,0)
         screen = getIntent().getIntExtra(EXTRA_SCREEN, R.string.settings_title)
         bar.addView(Theme.text(this, getString(screen), 29f, t.onSurface, true))
         val scroll = ScrollView(this)
@@ -105,7 +106,7 @@ class SettingsActivity : LocalActivity() {
                 Theme.dp(this, 18f),
                 Theme.dp(this, 4f),
                 Theme.dp(this, 18f),
-                insets.getSystemWindowInsetBottom() + Theme.dp(this, 36f),
+                insets.getSystemWindowInsetBottom() + Theme.dp(this, if (screen == R.string.studio || screen == R.string.settings_title) 96 else 36),
             )
             insets
         })
@@ -117,6 +118,10 @@ class SettingsActivity : LocalActivity() {
             registerReceiver(stateRx, filter, Context.RECEIVER_NOT_EXPORTED)
         else registerReceiver(stateRx, filter)
         setContentView(page)
+        if (screen == R.string.settings_title || screen == R.string.studio) {
+            back.visibility = View.GONE
+            LuminPages.attach(this,if (screen == R.string.studio) 1 else 2)
+        }
     }
 
     protected override fun onResume() {
@@ -171,11 +176,12 @@ class SettingsActivity : LocalActivity() {
     private fun diagnostics() {
         fun label(ok: Boolean) = getString(if (ok) R.string.diag_yes else R.string.diag_no)
         val status = createGroupCard()
-        val nfc = android.nfc.NfcAdapter.getDefaultAdapter(this)?.isEnabled == true
+        val adapter = android.nfc.NfcAdapter.getDefaultAdapter(this)
+        val nfc = if (adapter?.isEnabled == false) getString(R.string.ui_off) else "NFC · " + label(adapter != null)
         val hce = packageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION)
         val restricted = getSystemService(android.app.ActivityManager::class.java)?.isBackgroundRestricted
         val info = listOf(
-            "NFC · " + label(nfc) + "    HCE · " + label(hce),
+            nfc + "\nHCE · " + label(hce),
             "UID · " + backend.checkCapability().name,
             getString(R.string.diag_rf) + " · " + (if (FieldMonitorSvc.running) label(true) else getString(R.string.diag_idle)),
             getString(R.string.feature_exact) + " · " + label(NfcScheduler.canScheduleExactAlarms(this)),
@@ -185,8 +191,18 @@ class SettingsActivity : LocalActivity() {
             info.joinToString("\n") + "\n\n" + getString(R.string.diag_limits), false)
 
         fun action(group: LinearLayout, id: Int, divider: Boolean = true, block: () -> Unit) {
-            addNavRow(group, R.drawable.ic_nfc, getString(id), null, null, 0, 0, divider, Runnable(block))
+            val icon = when(id) {
+                R.string.peer_card -> R.drawable.ic_cat_card
+                R.string.peer_verify -> R.drawable.ic_check
+                R.string.peer_uid -> R.drawable.ic_cat_key
+                R.string.peer_ndef -> R.drawable.ic_code
+                R.string.peer_reset -> R.drawable.ic_restore
+                R.string.diag_view -> R.drawable.ic_eye
+                else -> R.drawable.ic_delete
+            }
+            addNavRow(group, icon, getString(id), null, null, 0, 0, divider, Runnable(block))
         }
+        mark(status,R.string.diagnostics)
         val tests = createGroupCard()
         addInfoRow(tests, R.drawable.ic_info, getString(R.string.peer), getString(R.string.peer_help), true)
         fun start(mode: PeerCheck.Mode) {
@@ -206,7 +222,8 @@ class SettingsActivity : LocalActivity() {
             Diagnostics.enabled(this), true, { _, _, checked -> Diagnostics.enable(this, checked) })
         action(logs, R.string.diag_view) {
             val report = Diagnostics.report(this, backend)
-            AlertDialog.Builder(this).setTitle(R.string.diagnostics).setMessage(report)
+            Theme.dialog(this).setTitle(R.string.diagnostics).setMessage(report)
+                .setNeutralButton(R.string.diag_issue) { _, _ -> copy("LuminTap",report); openProject("issues/new") }
                 .setPositiveButton(R.string.diag_copy) { _, _ -> copy("LuminTap", report) }
                 .setNegativeButton(android.R.string.cancel, null).show()
         }
@@ -253,14 +270,16 @@ class SettingsActivity : LocalActivity() {
                 if (checked) TapFeedback.pulse(this)
             },
         )
-        addNavRow(gSched, R.drawable.ic_info, getString(R.string.language), languageName(),
+        addNavRow(gSched, R.drawable.ic_palette, getString(R.string.theme_mode), themeName(),
+            null, 0, 0, true, Runnable { chooseTheme() })
+        addNavRow(gSched, R.drawable.ic_globe, getString(R.string.language), languageName(),
             null, 0, 0, false, Runnable { chooseLanguage() })
         addSectionHeader(getString(R.string.settings_manage))
         val menu = createGroupCard()
-        addNavRow(menu, R.drawable.ic_restore, getString(R.string.automation),
+        addNavRow(menu, R.drawable.ic_route, getString(R.string.automation),
             getString(R.string.automate_sub), null, 0, 0, true, Runnable { openScreen(R.string.automation) })
         addPermissionSummary(menu)
-        addNavRow(menu, R.drawable.ic_nfc, getString(R.string.diagnostics), getString(R.string.diag_sub),
+        addNavRow(menu, R.drawable.ic_monitor, getString(R.string.diagnostics), getString(R.string.diag_sub),
             null, 0, 0, true, Runnable { openScreen(R.string.diagnostics) })
         addNavRow(
             menu,
@@ -275,7 +294,7 @@ class SettingsActivity : LocalActivity() {
         )
         addNavRow(
             menu,
-            R.drawable.ic_code,
+            R.drawable.ic_archive,
             getString(R.string.set_sec_tools),
             null,
             null,
@@ -326,8 +345,7 @@ class SettingsActivity : LocalActivity() {
                         pickAutoCard()
                         return@handle
                     }
-                    if (backend.checkCapability() != AccessBackend.Capability.READY) {
-                        toast(getString(R.string.toast_need_nfc_perm))
+                    if (AccessGuide.blocked(this,backend)) {
                         sw.setChecked(false)
                         return@handle
                     }
@@ -436,7 +454,7 @@ class SettingsActivity : LocalActivity() {
     private fun addScheduleSwitch(group: LinearLayout, divider: Boolean, details: Runnable?) {
         addSwitchRow(
             group,
-            R.drawable.ic_restore,
+            R.drawable.ic_clock,
             getString(R.string.set_sched_enable),
             scheduleSummary(),
             store.isScheduleEnabled(),
@@ -457,7 +475,7 @@ class SettingsActivity : LocalActivity() {
                 }
                 if (checked && !backend.hasWriteSecureSettings()) {
                     sw.setChecked(false)
-                    toast(getString(R.string.toast_need_nfc_perm))
+                    AccessGuide.open(this,R.string.set_write_secure)
                     return@handle
                 }
                 store.setScheduleEnabled(checked)
@@ -491,6 +509,7 @@ class SettingsActivity : LocalActivity() {
                 null, null, 0, 0, false, Runnable {
                     if (bypass) NfcScheduler.reschedule(this)
                     else if (NfcScheduler.temporaryOn(this)) Diagnostics.log(this, Diagnostics.Event.RADIO_OVERRIDE)
+                    else if (!backend.hasWriteSecureSettings()) AccessGuide.open(this,R.string.set_write_secure)
                     else toast(getString(R.string.toast_need_nfc_perm))
                     render()
                 })
@@ -627,15 +646,22 @@ class SettingsActivity : LocalActivity() {
                 }
             },
         )
-        val secureOk = backend.hasWriteSecureSettings()
-        if (secureOk) {
-            addInfoRow(g1, R.drawable.ic_shield, getString(R.string.set_write_secure),
-                getString(R.string.set_write_secure_ok), true)
-        } else {
-            addNavRow(g1, R.drawable.ic_shield, getString(R.string.set_write_secure),
-                getString(R.string.grant_help), getString(R.string.badge_needed), t.warnCont,
-                t.onWarnCont, true, Runnable { grantOptions() })
-        }
+        val secure = AccessOptions.panel(this,backend,focusTarget == R.string.set_write_secure,false,this::render)
+        g1.addView(secure)
+        mark(secure.getChildAt(0),R.string.set_write_secure)
+        addDivider(g1)
+        addNavRow(
+            g1,
+            R.drawable.ic_settings,
+            getString(R.string.set_sys_nfc),
+            getString(R.string.set_sys_nfc_sub),
+            null,
+            0,
+            0,
+            true,
+            Runnable { NfcPages.open(this) },
+        )
+        mark(g1.getChildAt(g1.childCount-2),R.string.set_sys_nfc)
         val notifOk = notificationsAllowed()
         addNavRow(
             g1,
@@ -653,21 +679,10 @@ class SettingsActivity : LocalActivity() {
                 )
             },
         )
-        addNavRow(
-            g1,
-            R.drawable.ic_settings,
-            getString(R.string.set_sys_nfc),
-            getString(R.string.set_sys_nfc_sub),
-            null,
-            0,
-            0,
-            true,
-            Runnable { NfcPages.open(this) },
-        )
         val exactOk = NfcScheduler.canScheduleExactAlarms(this)
         addNavRow(
             g1,
-            R.drawable.ic_bell,
+            R.drawable.ic_clock,
             getString(R.string.set_sched_alarm_perm),
             getString((if (exactOk) R.string.set_sched_alarm_ok else R.string.set_sched_alarm_no)),
             getString((if (exactOk) R.string.badge_granted else R.string.badge_needed)),
@@ -676,9 +691,15 @@ class SettingsActivity : LocalActivity() {
             false,
             Runnable { NfcScheduler.openExactAlarmSettings(this) },
         )
+        mark(g1.getChildAt(g1.childCount-1),R.string.set_sched_alarm_perm)
     }
 
-    private fun grantOptions() = AccessOptions.show(this) { render() }
+    private var focusTarget = 0
+    private fun mark(view: View,target: Int) {
+        if (target != focusTarget) return
+        focusTarget = 0
+        AccessGuide.highlight(view,t)
+    }
 
     private fun renderQuick() {
         val g2 = createGroupCard()
@@ -747,17 +768,11 @@ class SettingsActivity : LocalActivity() {
 
     private fun renderTools() {
         val g5 = createGroupCard()
-        addNavRow(
-            g5,
-            R.drawable.ic_lock,
-            getString(R.string.set_diy_toolbox_lab),
-            getString(R.string.set_diy_toolbox_lab_sub),
-            null,
-            0,
-            0,
-            true,
-            Runnable { openScreen(R.string.studio) },
-        )
+        for (save in listOf(true,false)) {
+            addNavRow(g5, if (save) R.drawable.ic_shield else R.drawable.ic_restore,
+                getString(if (save) R.string.vault_save else R.string.vault_load),null,null,0,0,true,
+                Runnable { WalletVault(this).pick(save) })
+        }
         addNavRow(
             g5,
             R.drawable.ic_upload,
@@ -858,20 +873,6 @@ class SettingsActivity : LocalActivity() {
                 Build.VERSION.RELEASE +
                 ")",
             true,
-        )
-        addNavRow(
-            g6,
-            R.drawable.ic_copy,
-            getString(R.string.set_compat_report),
-            getString(R.string.set_compat_report_sub),
-            null,
-            0,
-            0,
-            true,
-            Runnable {
-                copy("LuminTap Compatibility Report", backend.buildCompatibilityReport())
-                toast(getString(R.string.toast_compat_copied))
-            },
         )
         val installed = appVer
         addNavRow(
@@ -1084,6 +1085,9 @@ class SettingsActivity : LocalActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             ),
         )
+        if (content.childCount > 1 && content.getChildAt(content.childCount-2) is LinearLayout)
+            (card.layoutParams as LinearLayout.LayoutParams).topMargin = Theme.dp(this,16)
+        card.clipToOutline = true
         return card
     }
 
@@ -1126,8 +1130,12 @@ class SettingsActivity : LocalActivity() {
         row.setOnClickListener({ v -> onClick.run() })
         val iv = ImageView(this)
         iv.setImageResource(iconRes)
-        iv.setColorFilter(t.primary)
-        val ilp = LinearLayout.LayoutParams(Theme.dp(this, 22f), Theme.dp(this, 22f))
+        val tint = intArrayOf(0xff147574.toInt(),0xff525dae.toInt(),0xff885887.toInt(),0xff995526.toInt())[iconRes and 3]
+        iv.setColorFilter(if (t.dark) Theme.blend(tint,Color.WHITE,0.65f) else tint)
+        iv.background = Theme.rounded(this,Theme.blend(t.surface,tint,if (t.dark) 0.34f else 0.14f),20f)
+        val pad = Theme.dp(this,8)
+        iv.setPadding(pad,pad,pad,pad)
+        val ilp = LinearLayout.LayoutParams(Theme.dp(this, 38f), Theme.dp(this, 38f))
         ilp.rightMargin = Theme.dp(this, 16f)
         row.addView(iv, ilp)
         val col = LinearLayout(this)
@@ -1201,8 +1209,12 @@ class SettingsActivity : LocalActivity() {
         )
         val iv = ImageView(this)
         iv.setImageResource(iconRes)
-        iv.setColorFilter(t.primary)
-        val ilp = LinearLayout.LayoutParams(Theme.dp(this, 22f), Theme.dp(this, 22f))
+        val tint = intArrayOf(0xff147574.toInt(),0xff525dae.toInt(),0xff885887.toInt(),0xff995526.toInt())[iconRes and 3]
+        iv.setColorFilter(if (t.dark) Theme.blend(tint,Color.WHITE,0.65f) else tint)
+        iv.background = Theme.rounded(this,Theme.blend(t.surface,tint,if (t.dark) 0.34f else 0.14f),20f)
+        val pad = Theme.dp(this,8)
+        iv.setPadding(pad,pad,pad,pad)
+        val ilp = LinearLayout.LayoutParams(Theme.dp(this, 38f), Theme.dp(this, 38f))
         ilp.rightMargin = Theme.dp(this, 16f)
         row.addView(iv, ilp)
         val col = LinearLayout(this)
@@ -1212,7 +1224,7 @@ class SettingsActivity : LocalActivity() {
         st.setPadding(0, Theme.dp(this, 2f), 0, 0)
         col.addView(st)
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val sw = Switch(this)
+        val sw = LuminSwitch(this)
         sw.setChecked(checked)
         sw.setContentDescription(title)
         sw.setOnCheckedChangeListener(
@@ -1237,7 +1249,7 @@ class SettingsActivity : LocalActivity() {
             lp.setMargins(Theme.dp(this, 10f), 0, Theme.dp(this, 10f), 0)
             row.addView(separator, lp)
         }
-        row.addView(sw)
+        row.addView(sw, LinearLayout.LayoutParams(-2,-2).apply { marginStart = Theme.dp(this@SettingsActivity, if (details == null) 12 else 2) })
         row.setOnClickListener({ v -> if (details != null) details.run() else sw.toggle() })
         group.addView(row)
         if (divider) addDivider(group)
@@ -1261,8 +1273,12 @@ class SettingsActivity : LocalActivity() {
         )
         val iv = ImageView(this)
         iv.setImageResource(iconRes)
-        iv.setColorFilter(t.primary)
-        val ilp = LinearLayout.LayoutParams(Theme.dp(this, 22f), Theme.dp(this, 22f))
+        val tint = intArrayOf(0xff147574.toInt(),0xff525dae.toInt(),0xff885887.toInt(),0xff995526.toInt())[iconRes and 3]
+        iv.setColorFilter(if (t.dark) Theme.blend(tint,Color.WHITE,0.65f) else tint)
+        iv.background = Theme.rounded(this,Theme.blend(t.surface,tint,if (t.dark) 0.34f else 0.14f),20f)
+        val pad = Theme.dp(this,8)
+        iv.setPadding(pad,pad,pad,pad)
+        val ilp = LinearLayout.LayoutParams(Theme.dp(this, 38f), Theme.dp(this, 38f))
         ilp.rightMargin = Theme.dp(this, 16f)
         row.addView(iv, ilp)
         val col = LinearLayout(this)
@@ -1376,9 +1392,9 @@ class SettingsActivity : LocalActivity() {
     }
 
     private fun chooseTimer(external: Boolean) {
+        if (!external && AccessGuide.blocked(this,backend)) return
         if (!NfcScheduler.canScheduleExactAlarms(this)) {
-            Theme.dialog(this).setMessage(R.string.timer_alarm).setNegativeButton(R.string.btn_cancel, null)
-                .setPositiveButton(android.R.string.ok) { _, _ -> NfcScheduler.openExactAlarmSettings(this) }.show()
+            AccessGuide.open(this,R.string.set_sched_alarm_perm)
             return
         }
         val cards = store.list()
@@ -1656,6 +1672,10 @@ class SettingsActivity : LocalActivity() {
 
     protected override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
+        if (req == 4201 || req == 4202) {
+            if (res == RESULT_OK) data?.data?.let { WalletVault(this).password(it,req == 4201) }
+            return
+        }
         if (req == OPEN_BACKUP || req == SAVE_BACKUP) {
             if (res != RESULT_OK) return
             val uri = data?.data ?: return

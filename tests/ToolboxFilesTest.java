@@ -8,7 +8,20 @@ public class ToolboxFilesTest {
     static byte[] read(String value) throws IOException {
         return ToolboxFiles.read(new ByteArrayInputStream(value.getBytes(StandardCharsets.UTF_8)), false);
     }
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws Exception {
+        byte[] source = "钥匙 / APDU / NDEF".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        char[] pass = "correct password".toCharArray();
+        byte[] sealed = VaultCipher.INSTANCE.transform(source,pass,true);
+        if (!java.util.Arrays.equals(source,VaultCipher.INSTANCE.transform(sealed,pass,false))) throw new AssertionError();
+        try {
+            VaultCipher.INSTANCE.transform(sealed,"wrong password".toCharArray(),false);
+            throw new AssertionError();
+        } catch (javax.crypto.AEADBadTagException expected) {}
+        sealed[sealed.length-1] ^= 1;
+        try {
+            VaultCipher.INSTANCE.transform(sealed,pass,false);
+            throw new AssertionError();
+        } catch (javax.crypto.AEADBadTagException expected) {}
         byte[] bytes = new byte[1024];
         for (int i = 0; i < bytes.length; i++) bytes[i] = (byte)i;
         String hex = ToolboxProtocols.hex(bytes);

@@ -121,7 +121,7 @@ class CardStore {
             setAutoCardId("")
         }
         if (id != null) {
-            prefs.edit().remove(DIY_TOOLBOX_PROFILE_PREFIX + id).apply()
+            prefs.edit().remove(DIY_TOOLBOX_PROFILE_PREFIX + id).remove("art_"+id).apply()
             saveRules(rules().filterNot { it.id == id })
             Automation.revokeCard(app, id)
         }

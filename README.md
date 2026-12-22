@@ -2,9 +2,13 @@
 
 **One wallet for NFC-A identities, custom APDU responders and Type 4 NDEF tags.** LuminTap is an Android NFC reader and HCE toolkit. Build and test APDU exchanges, share an NDEF tag or schedule system NFC. Rootless UID emulation requires a compatible ROM.
 
-[Download 2.0 Preview 1](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-preview.1) · [Stable release](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [简体中文](README_zh.md)
+[Download 2.0 Preview 2](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-preview.2) · [Stable release](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [简体中文](README_zh.md)
 
 ### What's new in 2.0 Preview
+
+**Preview 2** lets you tap a saved card to edit its data or appearance separately. Photos, opacity, glass and patterns work on UID, APDU and NDEF cards. APDU and NDEF sessions stop when you leave the session screen. The widget shows the default UID card artwork. Tap either half to switch the default card.
+
+Before reinstalling, create an encrypted backup in Settings and keep its password safe. This includes artwork, HCE profiles, keys, sectors and schedules. Plain UID JSON is for identity transfers only.
 
 - **Set up on your phone.** A guided check shows NFC, HCE and ROM support. Android 12+ can pair locally for optional system access without a computer.
 - **[NFC Studio](docs/studio.md)** builds multi-record NDEF tags, generates QR codes offline, tests APDU responses and decodes BER-TLV. Export redacted traces for debugging.

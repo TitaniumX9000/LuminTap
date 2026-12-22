@@ -23,7 +23,7 @@ import javax.net.ssl.*
 import javax.security.auth.x500.X500Principal
 
 // One interactive pairing, one fixed grant for this app, no general shell or remote address.
-internal class LocalPairing(private val app: Context) {
+internal class LocalPairing(private val app: Context, private val revoke: Boolean = false) {
     @Volatile private var cancelled = false
     @Volatile private var socket: Socket? = null
     var paired = false
@@ -91,7 +91,8 @@ internal class LocalPairing(private val app: Context) {
                     val channel = Wire(secure)
                     check(channel.receive().op == "CNXN")
                     check(!cancelled)
-                    channel.send("OPEN",1,0,"shell:" + AccessOptions.grant(app) + " && echo LUMIN_GRANTED\u0000")
+                    check(!revoke || AccessOptions.safeToRevoke(app))
+                    channel.send("OPEN",1,0,"shell:" + AccessOptions.command(app,revoke).joinToString(" ") + " && echo LUMIN_OK\u0000")
                     val result = StringBuilder()
                     for (n in 0..32) {
                         val frame = channel.receive()
@@ -107,10 +108,10 @@ internal class LocalPairing(private val app: Context) {
                             else -> error("Unexpected ADB frame")
                         }
                     }
-                    check(result.toString().trim() == "LUMIN_GRANTED")
+                    check(result.toString().trim() == "LUMIN_OK")
                 }
             }
-            return AccessBackend(app).hasWriteSecureSettings()
+            return AccessBackend(app).hasWriteSecureSettings() != revoke
         } finally {
             digits.fill(0)
             cancel()

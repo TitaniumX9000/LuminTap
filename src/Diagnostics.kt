@@ -38,6 +38,11 @@ internal object Diagnostics {
     fun report(c: Context, backend: AccessBackend): String =
         backend.buildCompatibilityReport() +
             "\nBuild: " + Build.ID +
+            "\nManufacturer: " + Build.MANUFACTURER + " / " + Build.HARDWARE +
+            "\nSecurity patch: " + Build.VERSION.SECURITY_PATCH +
+            "\nNFC features: " + c.packageManager.systemAvailableFeatures.mapNotNull { it.name }
+                .filter { it.startsWith("android.hardware.nfc") || it.startsWith("android.hardware.se.") }.sorted().joinToString() +
+            "\nAID prefix: " + runCatching { android.nfc.cardemulation.CardEmulation.getInstance(NfcAdapter.getDefaultAdapter(c)).supportsAidPrefixRegistration() }.getOrNull() +
             "\nNFC enabled: " + (NfcAdapter.getDefaultAdapter(c)?.isEnabled == true) +
             "\nHCE feature: " + c.packageManager.hasSystemFeature("android.hardware.nfc.hce") +
             "\nRF monitor running: " + FieldMonitorSvc.running +

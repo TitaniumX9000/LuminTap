@@ -75,7 +75,7 @@ class PulseHeroView : View {
         canvas.save()
         canvas.rotate(phase * 72f)
         canvas.scale(radius,radius)
-        paint.color = if (mode == Mode.IDLE) 0xff201b38.toInt() else accentColor
+        paint.color = if (mode == Mode.IDLE) 0x48ffffff else accentColor
         canvas.drawPath(bloom,paint)
         canvas.restore()
         val side = (radius * (.71f + .035f * kotlin.math.sin(phase * 2 * Math.PI))).toInt()

@@ -30,6 +30,7 @@ abstract class CardEditorActivity : LocalActivity() {
     private val nfcExec: ExecutorService = Executors.newSingleThreadExecutor()
     @Volatile private var nfcBusy: Boolean = false
     private lateinit var previewBox: FrameLayout
+    private var artwork = CardArt()
     private lateinit var actionBox: LinearLayout
     private lateinit var paramsText: TextView
     protected lateinit var nameIn: EditText
@@ -45,6 +46,7 @@ abstract class CardEditorActivity : LocalActivity() {
 
     protected fun buildEditor(root: LinearLayout, initial: AccessIdentity, saved: Boolean) {
         card = initial
+        artwork = CardArt.load(this,initial.id)
         previewBox = FrameLayout(this)
         val pvLp =
             LinearLayout.LayoutParams(
@@ -62,7 +64,7 @@ abstract class CardEditorActivity : LocalActivity() {
             )
         abLp.bottomMargin = Theme.dp(this, 18f)
         if (saved) root.addView(actionBox, abLp)
-        root.addView(sectionHeader(getString(R.string.detail_customize)))
+        root.addView(sectionHeader(getString(R.string.edit_data)))
         val customCard = groupCard()
         customCard.setPadding(
             Theme.dp(this, 18f),
@@ -74,184 +76,9 @@ abstract class CardEditorActivity : LocalActivity() {
         customCard.addView(fieldLabel(getString(R.string.detail_name)))
         nameIn = textField(getString(R.string.editor_name_hint), card.name)
         customCard.addView(nameIn, mb(14))
-        customCard.addView(fieldLabel(getString(R.string.detail_theme)))
-        val colorScroll = HorizontalScrollView(this)
-        colorScroll.setHorizontalScrollBarEnabled(false)
-        val colorRow = LinearLayout(this)
-        colorRow.orientation = LinearLayout.HORIZONTAL
-        colorRow.setPadding(0, Theme.dp(this, 4f), 0, Theme.dp(this, 14f))
-        colorScroll.addView(colorRow)
-        customCard.addView(colorScroll)
-        customCard.addView(fieldLabel(getString(R.string.detail_pattern)))
-        val patRow = LinearLayout(this)
-        patRow.orientation = LinearLayout.HORIZONTAL
-        patRow.setPadding(0, Theme.dp(this, 4f), 0, Theme.dp(this, 14f))
-        customCard.addView(patRow)
-        customCard.addView(fieldLabel(getString(R.string.detail_icon)))
-        val iconScroll = HorizontalScrollView(this)
-        iconScroll.setHorizontalScrollBarEnabled(false)
-        val iconRow = LinearLayout(this)
-        iconRow.orientation = LinearLayout.HORIZONTAL
-        iconRow.setPadding(0, Theme.dp(this, 4f), 0, Theme.dp(this, 14f))
-        iconScroll.addView(iconRow)
-        customCard.addView(iconScroll)
         customCard.addView(fieldLabel(getString(R.string.detail_note)))
         noteIn = textField(getString(R.string.detail_note_hint), card.note)
         customCard.addView(noteIn)
-        fun renderSelectors() {
-            colorRow.removeAllViews()
-            for (i in 0 until 8) {
-                val idx = i
-                val sel = card.styleId == i
-                val sw = FrameLayout(this)
-                val cStart = CardPalette[i].start
-                sw.setBackground(
-                    (if (sel) Theme.roundedStroke(this, cStart, t.onSurface, 2.5F, 100f)
-                    else Theme.rounded(this, cStart, 100f))
-                )
-                if (sel) {
-                    val ck = ImageView(this)
-                    ck.setImageResource(R.drawable.ic_check)
-                    ck.setColorFilter(Color.WHITE)
-                    sw.addView(
-                        ck,
-                        FrameLayout.LayoutParams(
-                            Theme.dp(this, 20f),
-                            Theme.dp(this, 20f),
-                            Gravity.CENTER,
-                        ),
-                    )
-                }
-                val lp = LinearLayout.LayoutParams(Theme.dp(this, 38f), Theme.dp(this, 38f))
-                lp.rightMargin = Theme.dp(this, 10f)
-                sw.setOnClickListener({ v ->
-                    updateDraft(
-                        card.name,
-                        card.uid,
-                        card.atqa,
-                        card.sak,
-                        card.note,
-                        idx,
-                        card.iconId,
-                        card.patternId,
-                    )
-                    renderSelectors()
-                })
-                colorRow.addView(sw, lp)
-            }
-            patRow.removeAllViews()
-            for (i in 0 until 4) {
-                val idx = i
-                val sel = card.patternId == i
-                val p =
-                    Theme.text(
-                        this,
-                        Theme.patternName(this, i),
-                        12.5F,
-                        (if (sel) t.onPrimaryCont else t.onSurfaceVar),
-                        sel,
-                    )
-                p.gravity = Gravity.CENTER
-                p.setBackground(
-                    Theme.rippleRounded(
-                        this,
-                        (if (sel) t.primaryCont else t.surface),
-                        Theme.withAlpha(t.primary, 38),
-                        14f,
-                    )
-                )
-                p.setPadding(
-                    Theme.dp(this, 6f),
-                    Theme.dp(this, 10f),
-                    Theme.dp(this, 6f),
-                    Theme.dp(this, 10f),
-                )
-                val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                if (i < 3) lp.rightMargin = Theme.dp(this, 8f)
-                p.setOnClickListener({ v ->
-                    updateDraft(
-                        card.name,
-                        card.uid,
-                        card.atqa,
-                        card.sak,
-                        card.note,
-                        card.styleId,
-                        card.iconId,
-                        idx,
-                    )
-                    renderSelectors()
-                })
-                patRow.addView(p, lp)
-            }
-            iconRow.removeAllViews()
-            for (i in 0 until Theme.ICON_RES.size) {
-                val idx = i
-                val sel = card.iconId == i
-                val chip = LinearLayout(this)
-                chip.orientation = LinearLayout.VERTICAL
-                chip.gravity = Gravity.CENTER
-                chip.setMinimumWidth(Theme.dp(this, 66f))
-                chip.setBackground(
-                    Theme.rippleRounded(
-                        this,
-                        (if (sel) t.primaryCont else t.surface),
-                        Theme.withAlpha(t.primary, 38),
-                        16f,
-                    )
-                )
-                chip.setPadding(
-                    Theme.dp(this, 10f),
-                    Theme.dp(this, 9f),
-                    Theme.dp(this, 10f),
-                    Theme.dp(this, 9f),
-                )
-                val iv = ImageView(this)
-                iv.setImageResource(Theme.ICON_RES[i])
-                iv.setColorFilter((if (sel) t.onPrimaryCont else t.onSurfaceVar))
-                chip.addView(
-                    iv,
-                    LinearLayout.LayoutParams(Theme.dp(this, 20f), Theme.dp(this, 20f)),
-                )
-                val lbl =
-                    Theme.text(
-                        this,
-                        Theme.iconName(this, i),
-                        11f,
-                        (if (sel) t.onPrimaryCont else t.onSurfaceVar),
-                        sel,
-                    )
-                lbl.setSingleLine(true)
-                lbl.gravity = Gravity.CENTER
-                lbl.setPadding(0, Theme.dp(this, 3f), 0, 0)
-                chip.addView(
-                    lbl,
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ),
-                )
-                val lp =
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    )
-                lp.rightMargin = Theme.dp(this, 8f)
-                chip.setOnClickListener({ v ->
-                    updateDraft(
-                        card.name,
-                        card.uid,
-                        card.atqa,
-                        card.sak,
-                        card.note,
-                        card.styleId,
-                        idx,
-                        card.patternId,
-                    )
-                    renderSelectors()
-                })
-                iconRow.addView(chip, lp)
-            }
-        }
         val tw =
             object : TextWatcher {
                 override fun beforeTextChanged(
@@ -298,7 +125,6 @@ abstract class CardEditorActivity : LocalActivity() {
             toast(getString(R.string.toast_uid_copied, card.uidFormatted()))
         })
         paramCard.addView(paramsText)
-        renderSelectors()
         refreshPreviewAndActions()
         if (!saved) return
         paramCard.addView(divider())
@@ -324,7 +150,7 @@ abstract class CardEditorActivity : LocalActivity() {
             Theme.text(this, getString(R.string.detail_auto_wake_sub), 11.5F, t.onSurfaceVar, false)
         )
         autoRow.addView(acol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val autoSw = Switch(this)
+        val autoSw = LuminSwitch(this)
         autoSw.setChecked((card.id == store.getAutoCardId()))
         autoSw.setOnCheckedChangeListener({ btn, checked ->
             store.setAutoCardId((if (checked) card.id else ""))
@@ -401,6 +227,7 @@ abstract class CardEditorActivity : LocalActivity() {
     }
 
     protected fun onCardSaved(saved: AccessIdentity) {
+        CardWidget.refresh(this)
         card = saved
         if (isCurrentActive()) {
             getSharedPreferences("lumintap_backend", MODE_PRIVATE)
@@ -425,7 +252,7 @@ abstract class CardEditorActivity : LocalActivity() {
         val hideUid = store.isUidHidden()
         previewBox.removeAllViews()
         previewBox.addView(
-            VirtualCardView(this, card, isActive, isAuto, hideUid, isCipher, null, null, null, null)
+            VirtualCardView(this, CardFace.uid(card), isActive, isAuto, hideUid, isCipher, null, null, null, null).also { it.artwork = artwork }
         )
         actionBox.removeAllViews()
         val mainBtn =
@@ -462,9 +289,10 @@ abstract class CardEditorActivity : LocalActivity() {
 
     private fun toggleEmulation() {
         if (nfcBusy) return
-        nfcBusy = true
         val card = store.findById(this.card.id) ?: return
         val stop = isCurrentActive()
+        if (!stop && AccessGuide.blocked(this,backend)) return
+        nfcBusy = true
         toast(
             (if (stop) getString(R.string.toast_restoring)
             else getString(R.string.toast_starting, card.name))

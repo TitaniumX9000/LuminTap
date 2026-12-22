@@ -2,9 +2,13 @@
 
 **一个卡包管理 NFC-A 身份卡、自定义 APDU 卡和 Type 4 NDEF 标签。** LuminTap 支持 Android NFC 读卡、HCE 卡模拟、APDU 对测和系统 NFC 定时开关。兼容的 ROM 还可免 Root 模拟指定 UID。
 
-[下载 2.0 Preview 1](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-preview.1) · [稳定版](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [English](README.md)
+[下载 2.0 Preview 2](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-preview.2) · [稳定版](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [English](README.md)
 
 ### 2.0 预览版亮点
+
+**Preview 2** 轻触已保存的卡片，分别编辑数据和卡面。UID、APDU 和 NDEF 均支持照片、透明度、玻璃效果与纹理。APDU 和 NDEF 会话仅在前台运行，离开会话页即停止。桌面小组件显示默认 UID 卡的卡面，轻触左右半区切换默认卡。
+
+换机或卸载前，在设置中创建加密备份并妥善保存密码。加密备份包含卡面、HCE 配置、密钥、扇区和定时计划。普通 UID JSON 仅用于身份卡迁移。
 
 - **首次引导** 检查 NFC、HCE 和 ROM 接口。Android 12 及以上可通过本机无线配对授权，无需电脑。
 - **[NFC Studio](docs/studio.md)** 支持多记录 NDEF、离线二维码、APDU 应答断言、BER-TLV 解析和脱敏日志导出。

@@ -13,6 +13,7 @@ class PairActivity : LocalActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val revoke = intent.getBooleanExtra(AccessOptions.REVOKE,false)
         val t = Theme.of(this)
         Theme.applyEdgeToEdge(this,t)
         fun dp(n: Int) = Theme.dp(this,n)
@@ -69,7 +70,7 @@ class PairActivity : LocalActivity() {
         val status = Theme.text(this,"",15f,t.primary,true)
         status.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         add(status)
-        val action = Theme.pillButton(this,getString(R.string.pair_action),R.drawable.ic_shield,
+        val action = Theme.pillButton(this,getString(if (revoke) R.string.access_pair_revoke else R.string.pair_action),R.drawable.ic_shield,
             t.primary,t.onPrimary,0x22ffffff,null)
         add(action)
         action.setOnClickListener {
@@ -82,7 +83,7 @@ class PairActivity : LocalActivity() {
             }
             val digits = code.text.toString().toByteArray()
             code.text.clear()
-            val current = LocalPairing(applicationContext)
+            val current = LocalPairing(applicationContext,revoke)
             job = current
             action.isEnabled = false
             status.setText(R.string.grant_busy)
@@ -94,8 +95,8 @@ class PairActivity : LocalActivity() {
                     action.isEnabled = !ok
                     if (ok) action.visibility = View.GONE
                     status.setText(when {
-                        ok -> R.string.pair_finish
-                        current.paired -> R.string.pair_connected
+                        ok -> if (revoke) R.string.access_pair_done else R.string.pair_finish
+                        current.paired -> if (revoke) R.string.access_pair_fail else R.string.pair_connected
                         else -> R.string.pair_failed
                     })
                     scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }

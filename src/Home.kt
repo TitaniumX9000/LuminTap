@@ -146,10 +146,10 @@ class Home : LocalActivity() {
                 Theme.dp(this, 20f),
                 top + Theme.dp(this, 14f),
                 Theme.dp(this, 20f),
-                bot + Theme.dp(this, 40f),
+                bot + Theme.dp(this, 100f),
             )
             val snLp = snackbar.getLayoutParams() as FrameLayout.LayoutParams
-            snLp.bottomMargin = bot + Theme.dp(this, 20f)
+            snLp.bottomMargin = bot + Theme.dp(this, 86f)
             snackbar.setLayoutParams(snLp)
             insets
         })
@@ -212,17 +212,6 @@ class Home : LocalActivity() {
         ebLp.rightMargin = Theme.dp(this, 6f)
         top.addView(eyeBtn, ebLp)
         updateEyeIcon()
-        top.addView(
-            Theme.iconCircleButton(
-                this,
-                R.drawable.ic_settings,
-                t.surface,
-                t.onSurface,
-                40,
-                "Settings",
-                Runnable { startActivity(Intent(this, SettingsActivity::class.java)) },
-            )
-        )
         heroCard = LinearLayout(this)
         heroCard.orientation = LinearLayout.VERTICAL
         heroCard.setPadding(
@@ -328,56 +317,6 @@ class Home : LocalActivity() {
         walletList = LinearLayout(this)
         walletList.orientation = LinearLayout.VERTICAL
         root.addView(walletList)
-        val diyToolboxRow = LinearLayout(this)
-        diyToolboxRow.orientation = LinearLayout.HORIZONTAL
-        diyToolboxRow.gravity = Gravity.CENTER_VERTICAL
-        diyToolboxRow.background = Expressive.shape(this, t.tertiaryCont, 14, 32, 32, 32)
-        Expressive.press(diyToolboxRow)
-        diyToolboxRow.setPadding(
-            Theme.dp(this, 16f),
-            Theme.dp(this, 14f),
-            Theme.dp(this, 14f),
-            Theme.dp(this, 14f),
-        )
-        val diyToolboxLp =
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
-        diyToolboxLp.topMargin = Theme.dp(this, 6f)
-        diyToolboxRow.setOnClickListener({ v ->
-            startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_SCREEN, R.string.studio))
-        })
-        val diyToolboxIconWrap = FrameLayout(this)
-        diyToolboxIconWrap.setBackground(Theme.rounded(this, t.onTertiaryCont, 24f))
-        val tiwLp = LinearLayout.LayoutParams(Theme.dp(this, 40f), Theme.dp(this, 40f))
-        tiwLp.rightMargin = Theme.dp(this, 12f)
-        diyToolboxIconWrap.setLayoutParams(tiwLp)
-        val diyToolboxIv = ImageView(this)
-        diyToolboxIv.setImageResource(R.drawable.ic_spark)
-        diyToolboxIv.setColorFilter(t.tertiaryCont)
-        diyToolboxIconWrap.addView(
-            diyToolboxIv,
-            FrameLayout.LayoutParams(Theme.dp(this, 20f), Theme.dp(this, 20f), Gravity.CENTER),
-        )
-        diyToolboxRow.addView(diyToolboxIconWrap)
-        val diyToolboxCol = LinearLayout(this)
-        diyToolboxCol.orientation = LinearLayout.VERTICAL
-        diyToolboxCol.addView(
-            Theme.text(this, getString(R.string.diy_toolbox_banner_title), 18f, t.onTertiaryCont, true)
-        )
-        diyToolboxRow.addView(
-            diyToolboxCol,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
-        )
-        val diyToolboxChev = ImageView(this)
-        diyToolboxChev.setImageResource(R.drawable.ic_chevron)
-        diyToolboxChev.setColorFilter(t.onSurfaceVar)
-        diyToolboxRow.addView(
-            diyToolboxChev,
-            LinearLayout.LayoutParams(Theme.dp(this, 20f), Theme.dp(this, 20f)),
-        )
-        root.addView(diyToolboxRow, diyToolboxLp)
         snackbar = LinearLayout(this)
         snackbar.orientation = LinearLayout.HORIZONTAL
         snackbar.gravity = Gravity.CENTER_VERTICAL
@@ -401,6 +340,7 @@ class Home : LocalActivity() {
         snackbar.addView(snackbarText)
         frame.addView(snackbar, snLp)
         setContentView(frame)
+        LuminPages.attach(this,0)
     }
 
     private fun updateEyeIcon() {
@@ -789,7 +729,7 @@ class Home : LocalActivity() {
             statusPill.setText(getString(R.string.status_nfc_off))
             statusPill.setTextColor(t.onWarnCont)
             statusPill.setBackground(Theme.rounded(this, t.warnCont, 100f))
-            heroCard.setBackground(Expressive.shape(this, t.warnCont,38,38,12,38))
+            heroCard.setBackground(Expressive.light(this,t.warnCont))
             heroTitle.setText(getString(R.string.hero_nfc_off_title))
             heroTitle.setTextColor(t.onWarnCont)
             heroSub.setText(getString(R.string.hero_nfc_off_sub))
@@ -816,7 +756,7 @@ class Home : LocalActivity() {
                 Theme.rounded(this, (if (scanning) t.primaryCont else t.surfaceHigh), 100f)
             )
             heroCard.setBackground(
-                Expressive.shape(this, if (scanning) t.tertiaryCont else t.primaryCont, 38, 38, 12, 38)
+                Expressive.light(this,if (scanning) t.tertiaryCont else t.primaryCont)
             )
             heroTitle.setText(
                 getString(
@@ -838,10 +778,7 @@ class Home : LocalActivity() {
                 heroMeta.setTextColor((if (permission) t.primary else t.onSurfaceVar))
                 if (permission)
                     heroMeta.setOnClickListener({ v ->
-                        startActivity(
-                            Intent(this, SettingsActivity::class.java)
-                                .putExtra(SettingsActivity.EXTRA_SCREEN, R.string.permissions_title)
-                        )
+                        AccessGuide.open(this,R.string.set_write_secure)
                     })
             } else if (FieldMonitorSvc.running) {
                 heroMeta.visibility = View.VISIBLE
@@ -966,60 +903,19 @@ class Home : LocalActivity() {
             .show()
     }
 
+    private fun editCard(id: String, name: String, data: () -> Unit) {
+        Theme.dialog(this).setTitle(name)
+            .setItems(arrayOf(getString(R.string.edit_data),getString(R.string.detail_customize))) { _, index ->
+                if (index == 0) data()
+                else startActivity(Intent(this,FaceEditor::class.java).putExtra("face",id))
+            }.show()
+    }
+
     private fun addHceRow(profile: HceProfiles.Entry) {
-        val apdu = (profile.type == HceProfiles.APDU)
-        val row = LinearLayout(this)
-        row.gravity = Gravity.CENTER_VERTICAL
-        row.setBackground(
-            Theme.rippleRounded(
-                this,
-                (if (apdu) t.primaryCont else t.tertiaryCont),
-                Theme.withAlpha(t.primary, 34),
-                22f,
-            )
-        )
-        val pad = Theme.dp(this, 16f)
-        row.setPadding(pad, pad, pad, pad)
-        row.setOnClickListener({ v -> profile.open(this, false) })
-        val ink = (if (apdu) t.onPrimaryCont else t.onTertiaryCont)
-        val icon = ImageView(this)
-        icon.setImageResource((if (apdu) R.drawable.ic_code else R.drawable.ic_nfc))
-        icon.setColorFilter(ink)
-        row.addView(icon, Theme.dp(this, 24f), Theme.dp(this, 24f))
-        val col = LinearLayout(this)
-        col.orientation = LinearLayout.VERTICAL
-        col.setPadding(pad, 0, pad, 0)
-        val title = Theme.text(this, profile.name, 17f, ink, true)
-        title.setSingleLine(true)
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END)
-        col.addView(title)
-        val data = HceProfiles.data(this, profile.id)
-        val subtitle =
-            (if (apdu) "APDU \u00b7 " + data.getString("aid", "")
-            else
-                "NDEF \u00b7 " +
-                    arrayOf(getString(R.string.ndef_text), "URL", getString(R.string.ndef_contact))[
-                        data.getInt("format", 0)])
-        val meta = Theme.text(this, subtitle, 12f, ink, false)
-        meta.setSingleLine(true)
-        meta.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE)
-        col.addView(meta)
-        row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
-        val locked = apdu && data.getInt("auth", 0) != 0
-        row.addView(
-            Theme.iconCircleButton(
-                this,
-                (if (locked) R.drawable.ic_lock else R.drawable.ic_play),
-                ink,
-                (if (apdu) t.primaryCont else t.tertiaryCont),
-                44,
-                getString(R.string.btn_start_emu) + " " + profile.name,
-                Runnable { profile.open(this, true) },
-            )
-        )
-        val lp = LinearLayout.LayoutParams(-1, -2)
-        lp.bottomMargin = Theme.dp(this, 12f)
-        walletList.addView(row, lp)
+        val row = VirtualCardView(this, CardFace.profile(this,profile), false,false,false,false,
+            Runnable { editCard(profile.id,profile.name) { profile.open(this,false) } },
+            null,null,Runnable { profile.open(this,true) })
+        walletList.addView(row, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = Theme.dp(this@Home,12) })
     }
 
     private fun renderWallet() {
@@ -1061,16 +957,16 @@ class Home : LocalActivity() {
             val vcv =
                 VirtualCardView(
                     this,
-                    c,
+                    CardFace.uid(c),
                     isCurrent,
                     isAuto,
                     hideUid,
                     isCipher,
                     Runnable {
-                        val i =
-                            Intent(this, DiyToolboxActivity::class.java)
-                                .putExtra(DiyToolboxActivity.EXTRA_CARD_ID, c.id)
-                        startActivity(i)
+                        editCard(c.id,c.name) {
+                            startActivity(Intent(this,DiyToolboxActivity::class.java)
+                                .putExtra(DiyToolboxActivity.EXTRA_CARD_ID,c.id))
+                        }
                     },
                     null,
                     Runnable {
@@ -1190,7 +1086,7 @@ class Home : LocalActivity() {
     }
 
     private fun applyAccessCard(id: AccessIdentity) {
-        if (nfcBusy) return
+        if (nfcBusy || AccessGuide.blocked(this,backend)) return
         nfcBusy = true
         stopReader()
         stopType4Hce()

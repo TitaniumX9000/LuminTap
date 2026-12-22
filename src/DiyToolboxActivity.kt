@@ -566,7 +566,7 @@ class DiyToolboxActivity : CardEditorActivity() {
 
     private fun startDiyToolboxHce() {
         if (nfc?.isEnabled != true || ce == null || service == null) {
-            Toast.makeText(this, getString(R.string.hero_nfc_off_sub), Toast.LENGTH_SHORT).show()
+            if (nfc?.isEnabled != true) AccessGuide.nfc(this) else AccessGuide.open(this,R.string.diagnostics)
             return
         }
         val config = currentConfiguration()

@@ -50,7 +50,7 @@ internal class PeerCheck(private val host: Activity) {
             android.widget.Toast.makeText(host, R.string.peer_busy, 1).show()
             return
         }
-        val window = AlertDialog.Builder(host).setTitle(R.string.peer)
+        val window = Theme.dialog(host).setTitle(R.string.peer)
             .setMessage(if (mode == Mode.CARD) R.string.peer_card_help else R.string.peer_wait)
             .setNegativeButton(android.R.string.cancel, null).show()
         dialog = window

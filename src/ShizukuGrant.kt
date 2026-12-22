@@ -11,6 +11,7 @@ import android.os.Parcel
 object ShizukuGrant {
     const val SHIZUKU_PKG: String = "moe.shizuku.privileged.api"
     const val REQ_CODE_SECURE_SETTINGS: Int = 6001
+    private const val REQ_REVOKE = 6002
     private const val DESC_SERVICE: String = "moe.shizuku.server.IShizukuService"
     private const val DESC_APPLICATION: String = "moe.shizuku.server.IShizukuApplication"
     private const val DESC_REMOTE_PROCESS: String = "moe.shizuku.server.IRemoteProcess"
@@ -75,9 +76,9 @@ object ShizukuGrant {
                         )
                         val c: Context? = appCtx
                         if (c != null) {
-                            if (allowed && reqCode == REQ_CODE_SECURE_SETTINGS) {
-                                grantWriteSecureSettings(
-                                    c,
+                            if (allowed && (reqCode == REQ_CODE_SECURE_SETTINGS || reqCode == REQ_REVOKE)) {
+                                changeSecureSettings(
+                                    c, reqCode == REQ_REVOKE,
                                     { ok, msg -> StopReceiver.sendRefresh(c) },
                                 )
                             } else {
@@ -211,7 +212,7 @@ object ShizukuGrant {
         }
     }
 
-    fun grantWriteSecureSettings(ctx: Context, cb: GrantCallback?) {
+    fun changeSecureSettings(ctx: Context, revoke: Boolean, cb: GrantCallback?) {
         val app = ctx.getApplicationContext()
         appCtx = app
         Thread(
@@ -221,7 +222,7 @@ object ShizukuGrant {
                         return@task
                     }
                     if (!isPermissionGranted(app)) {
-                        requestPermission(app, REQ_CODE_SECURE_SETTINGS)
+                        requestPermission(app, if (revoke) REQ_REVOKE else REQ_CODE_SECURE_SETTINGS)
                         if (cb != null) cb.onResult(false, "Requested Shizuku permission")
                         return@task
                     }
@@ -230,13 +231,14 @@ object ShizukuGrant {
                         if (cb != null) cb.onResult(false, "No binder")
                         return@task
                     }
+                    if (revoke && !AccessOptions.safeToRevoke(app)) { cb?.onResult(false,"Busy"); return@task }
                     val data = Parcel.obtain()
                     val reply = Parcel.obtain()
                     var procBinder: IBinder? = null
                     try {
                         data.writeInterfaceToken(DESC_SERVICE)
                         data.writeStringArray(
-                            arrayOf("pm", "grant", app.packageName, AccessBackend.PERM_WRITE_SECURE)
+                            AccessOptions.command(app,revoke)
                         )
                         data.writeStringArray(null)
                         data.writeString(null)
@@ -279,12 +281,10 @@ object ShizukuGrant {
                         }
                     }
                     val ok =
-                        exitCode == 0 ||
-                            app.checkSelfPermission(AccessBackend.PERM_WRITE_SECURE) ==
-                                PackageManager.PERMISSION_GRANTED
+                        exitCode == 0 && (AccessBackend(app).hasWriteSecureSettings() != revoke)
                     android.util.Log.i(
                         "LuminTap",
-                        "Shizuku pm grant result ok=" + ok + " exit=" + exitCode,
+                        "Shizuku permission result ok=" + ok + " exit=" + exitCode,
                     )
                     StopReceiver.sendRefresh(app)
                     if (cb != null) cb.onResult(ok, "exit=" + exitCode)
