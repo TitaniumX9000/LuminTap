@@ -88,6 +88,8 @@ class ReaderToolboxActivity : TraceActivity() {
         aid = field(root, getString(R.string.apdu_aid), "")
         script = field(root, getString(R.string.apdu_commands), "")
         script.setMinLines(3)
+        val assertions = Theme.text(this, getString(R.string.studio_verify), 13f, t.onSurfaceVar, false)
+        root.addView(assertions, spacing())
         script.setHint("00 A4 04 00 07 F0 4C 55 4D 49 4E 01 00\n80 CA 00 00 00")
         val sample =
             Theme.pillButton(
@@ -140,6 +142,7 @@ class ReaderToolboxActivity : TraceActivity() {
                     isoAlgorithm.setVisibility((if (i == 0) View.VISIBLE else View.GONE))
                     visible(aid, i == 0 || i == 3)
                     visible(script, i == 0)
+                    assertions.visibility = script.visibility
                     sample.setVisibility((if (i == 0) View.VISIBLE else View.GONE))
                     visible(key, i != 0 || isoAlgorithm.getSelectedItemPosition() != 0)
                     visible(keyNo, i == 2 || i == 3)
@@ -316,7 +319,7 @@ class ReaderToolboxActivity : TraceActivity() {
         busy = true
         log.post {
             if (generation == token) {
-                log.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+                TapFeedback.pulse(this)
             }
         }
         val trace = StringBuilder()

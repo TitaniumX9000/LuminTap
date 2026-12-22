@@ -23,7 +23,12 @@ class ApduTrace {
             var detail = ""
             try {
                 if (line.startsWith("\u2192 ")) detail = header(hex(line.substring(2)))
-                else if (line.startsWith("\u2190 ")) detail = status(hex(line.substring(2)))
+                else if (line.startsWith("\u2190 ")) {
+                    val bytes = hex(line.substring(2))
+                    detail = status(bytes)
+                    if (bytes.size in 3..4098)
+                        detail += "\n" + Studio.inspect(bytes.copyOf(bytes.size - 2))
+                }
             } catch (malformed: IllegalArgumentException) {
                 detail = "Invalid hex"
             }

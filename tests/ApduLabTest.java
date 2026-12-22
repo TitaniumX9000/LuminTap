@@ -16,6 +16,24 @@ public final class ApduLabTest {
         catch (IllegalArgumentException expected) {}
     }
     public static void main(String[] args) throws Exception {
+        Studio studio = Studio.INSTANCE;
+        if (!studio.tlv(hex("6F058403414243")).contains("84 [3] 414243")) throw new AssertionError();
+        invalid(() -> studio.tlv(hex("6F028402")));
+        invalid(() -> studio.tlv(hex("6F82010000")));
+        String safe = studio.sanitized("UID: SECRET\n→ 80CA000003414243\n← 4445469000\nSUN URL: SECRET");
+        if (safe.contains("SECRET") || safe.contains("414243") || safe.contains("444546") || !safe.contains("SW1")) throw new AssertionError(safe);
+        String url = "https://example.com/测试";
+        int[] qr = QrCodec.INSTANCE.render(url);
+        if (!url.equals(QrCodec.INSTANCE.read(qr, QrCodec.SIZE, QrCodec.SIZE))) throw new AssertionError("QR");
+        invalid(() -> studio.wifi("", "password"));
+        if (!hex(studio.wifi("Studio", "passphrase")).startsWith("100E")) throw new AssertionError("WSC");
+        StringBuilder checks = new StringBuilder();
+        ApduLab.run(c -> hex("AABB9000"), "", "80CA000000 => SW=9000\n80CA000000 => AABB9000", "", ApduLab.RAW, checks);
+        if (!checks.toString().contains("ASSERT PASS · step 2") || !checks.toString().contains("RTT")) throw new AssertionError(checks);
+        try {
+            ApduLab.run(c -> hex("6A82"), "", "80CA000000 => SW=9000", "", ApduLab.RAW, checks);
+            throw new AssertionError("false pass");
+        } catch (Exception expected) { if (!(expected instanceof java.io.IOException)) throw expected; }
         ApduLab.Session peer = PeerProtocol.INSTANCE.card();
         if (!PeerProtocol.INSTANCE.verify(peer::reply))
             throw new AssertionError("Peer SELECT + READ");

@@ -60,14 +60,19 @@ abstract class TraceActivity : LocalActivity() {
                             R.string.trace_export,
                             confirm@{ d, w ->
                                 if (traceLog.empty()) return@confirm
-                                export = traceLog.text()
-                                startActivityForResult(
-                                    Intent(Intent.ACTION_CREATE_DOCUMENT)
-                                        .addCategory(Intent.CATEGORY_OPENABLE)
-                                        .setType("text/plain")
-                                        .putExtra(Intent.EXTRA_TITLE, "LuminTap-APDU.txt"),
-                                    810,
-                                )
+                                val snapshot = traceLog.text()
+                                Theme.dialog(this).setTitle(R.string.trace_export).setItems(
+                                    arrayOf(getString(R.string.trace_safe), getString(R.string.trace_full))
+                                ) { _, index ->
+                                    export = if (index == 0) Studio.sanitized(snapshot) else snapshot
+                                    startActivityForResult(
+                                        Intent(Intent.ACTION_CREATE_DOCUMENT)
+                                            .addCategory(Intent.CATEGORY_OPENABLE)
+                                            .setType("text/plain")
+                                            .putExtra(Intent.EXTRA_TITLE, "LuminTap-APDU.txt"),
+                                        810,
+                                    )
+                                }.show()
                             },
                         )
                         .show()

@@ -179,48 +179,11 @@ class DiyToolboxActivity : CardEditorActivity() {
         sectorKeys = config.sectorKeys.clone()
         payloads = config.payloads.clone()
         selectedSector = config.selectedSector
-        if (toolbox) {
-            root.addView(
-                Theme.pillButton(
-                    this,
-                    getString(R.string.apdu_hce),
-                    R.drawable.ic_code,
-                    t.primary,
-                    t.onPrimary,
-                    872415231,
-                    Runnable { startActivity(Intent(this, ApduActivity::class.java)) },
-                ),
-                mb(10),
-            )
-            root.addView(
-                Theme.pillButton(
-                    this,
-                    getString(R.string.ndef_title),
-                    R.drawable.ic_nfc,
-                    t.primaryCont,
-                    t.onPrimaryCont,
-                    570425344,
-                    Runnable { startActivity(Intent(this, NdefActivity::class.java)) },
-                ),
-                mb(10),
-            )
-            val physicalReader =
-                Theme.pillButton(
-                    this,
-                    getString(R.string.physical_reader),
-                    R.drawable.ic_nfc,
-                    t.primaryCont,
-                    t.onPrimaryCont,
-                    570425344,
-                    Runnable { startActivity(Intent(this, ReaderToolboxActivity::class.java)) },
-                )
-            root.addView(physicalReader, mb(12))
-        }
         val initial =
             source
                 ?: AccessIdentity(
                     "",
-                    if (toolbox) "DIY Toolbox Card" else "",
+                    if (toolbox) "Studio Card" else "",
                     byteArrayOf(4, 84, 65, 80),
                     byteArrayOf(4, 0),
                     40,

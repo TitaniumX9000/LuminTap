@@ -87,6 +87,14 @@ object ApduLab {
             var line = rawLine
             line = line.trim()
             if (line.isEmpty() || line.startsWith("#")) continue
+            val original = line
+            if ("=>" in line) {
+                val expected = line.substringAfter("=>").trim()
+                if (expected.startsWith("SW=", true)) {
+                    require(hex(expected.substring(3)).size == 2) { "SW=9000" }
+                } else response(expected)
+                line = line.substringBefore("=>").trim()
+            }
             if (line.contains("{MAC}")) {
                 if (algorithm == RAW || !hasChallenge || hex(key).size == 0)
                     throw IllegalArgumentException("MAC needs an algorithm, key and GET CHALLENGE")
@@ -99,7 +107,7 @@ object ApduLab {
                 val c = command(line.replace("{MAC}", "0000000000000000"))
                 if (((c[1].toInt() and 255)) == 132) hasChallenge = true
             }
-            lines.add(line)
+            lines.add(original)
         }
         if (aidText.trim().isEmpty() && lines.isEmpty())
             throw IllegalArgumentException("Enter AID or APDU")
@@ -122,8 +130,8 @@ object ApduLab {
             if (!lines.isEmpty()) status(result, 144, 0)
         }
         var challenge: ByteArray? = null
-        for (rawLine in lines) {
-            var line = rawLine
+        for ((step, rawLine) in lines.withIndex()) {
+            var line = rawLine.substringBefore("=>").trim()
             val proof = line.contains("{MAC}")
             if (proof || line.contains("{CHALLENGE}")) {
                 if (challenge == null || challenge.size == 0) throw IOException("No challenge")
@@ -132,6 +140,14 @@ object ApduLab {
             }
             val c = command(line)
             val r = exchange(link, c, trace)
+            if ("=>" in rawLine) {
+                val expected = rawLine.substringAfter("=>").trim()
+                val ok = if (expected.startsWith("SW=", true))
+                    r.copyOfRange(r.size - 2, r.size).contentEquals(hex(expected.substring(3)))
+                else r.contentEquals(response(expected))
+                if (!ok) throw IOException("ASSERT FAIL · step " + (step + 1))
+                trace.append("ASSERT PASS · step ").append(step + 1).append('\n')
+            }
             if (proof) status(r, 144, 0)
             if (
                 ((c[1].toInt() and 255)) == 132 &&
@@ -145,8 +161,11 @@ object ApduLab {
 
     private fun exchange(link: Link, c: ByteArray, trace: StringBuilder): ByteArray {
         trace.append("\u2192 ").append(hex(c)).append('\n')
+        val start = System.nanoTime()
         val r = link.send(c)
+        val micros = (System.nanoTime() - start) / 1000
         trace.append("\u2190 ").append(hex(r)).append('\n')
+        trace.append("RTT ").append(micros).append(" µs\n")
         if (r.size < 2) throw IOException("Missing SW1 SW2")
         return r
     }

@@ -41,6 +41,12 @@ if (!(Test-Path "$kotlinLib/kotlin-compiler.jar")) {
     if ((Get-FileHash $zip).Hash -ne "0352c0a45bd22f80f6b26e485cd04da8047baa5de54865281fb9f89a4a7bcf2a") { throw "Invalid Kotlin compiler checksum" }
     Expand-Archive $zip -DestinationPath tools/kotlin-2.0.21 -Force
 }
+$qr = "tools/zxing-core-3.5.3.jar"
+if (!(Test-Path $qr)) {
+    RunChecked curl.exe -fLsS --retry 3 -o $qr https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar
+}
+if ((Get-FileHash $qr -Algorithm SHA256).Hash -ne "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82") { throw "Invalid ZXing checksum" }
+
 if (Test-Path out/build) { Remove-Item -Recurse -Force out/build }
 New-Item -ItemType Directory -Path out/build | Out-Null
 
@@ -50,10 +56,10 @@ RunChecked aapt2 link -I $jar --manifest AndroidManifest.xml --java out/build/ge
 
 # Only the resource identifiers are generated Java.
 RunChecked javac -encoding UTF-8 --release 11 -classpath $jar -d out/build/resources out/build/gen/net/stellafield/lumintap/R.java
-RunChecked java -cp "$kotlinLib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -jvm-target 11 -cp "out/build/resources;$jar;$kotlinLib/kotlin-stdlib.jar" -d out/build/classes src
+RunChecked java -cp "$kotlinLib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -jvm-target 11 -cp "out/build/resources;$jar;$qr;$kotlinLib/kotlin-stdlib.jar" -d out/build/classes src
 
 # Run the original JVM regression suites against the Kotlin classes.
-$testClasspath = "out/build/classes;out/build/resources;$jar;$kotlinLib/kotlin-stdlib.jar"
+$testClasspath = "out/build/classes;out/build/resources;$jar;$qr;$kotlinLib/kotlin-stdlib.jar"
 $testFiles = (Get-ChildItem tests -Filter "*.java").FullName
 RunChecked javac -encoding UTF-8 --release 11 -cp $testClasspath -d out/build/tests @testFiles
 foreach ($suite in 'ApduLabTest', 'NfcPlanTest', 'ToolboxFilesTest','CoreParityTest') {
@@ -72,10 +78,10 @@ RunChecked java -Xmx2G `
     --pg-conf proguard-rules.pro `
     --output out/build `
     out/build/program.jar `
-    "$kotlinLib/kotlin-stdlib.jar"
+    $qr "$kotlinLib/kotlin-stdlib.jar"
 
 # Package the optimized DEX
-RunChecked jar uf out/build/base.apk -C out/build classes.dex
+RunChecked jar uf out/build/base.apk -C out/build classes.dex LICENSE NOTICE
 # Zipalign (16KB page alignment when supported)
 $alignOk = $false
 try {

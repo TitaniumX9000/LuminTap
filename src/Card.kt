@@ -5,6 +5,7 @@ import android.os.Bundle
 import java.util.Arrays
 
 class Card : HostApduService() {
+    private val feedback = TapFeedback.Session()
     private var routingToDiyToolbox: Boolean = false
     val t: Type4 = Type4()
 
@@ -22,7 +23,7 @@ class Card : HostApduService() {
         }
         if (diyToolboxActive && routingToDiyToolbox) {
             commands++
-            return DiyProtocol.exchange(c ?: ByteArray(0))
+            return feedback.response(this, DiyProtocol.exchange(c ?: ByteArray(0)))
         }
         if (!active) {
             t.clear()
@@ -33,10 +34,11 @@ class Card : HostApduService() {
         val before = t.read
         val result = t.exchange(c)
         if (t.read && !before) reads++
-        return result
+        return feedback.response(this, result)
     }
 
     override fun onDeactivated(reason: Int) {
+        feedback.reset()
         routingToDiyToolbox = false
         t.clear()
         DiyProtocol.reset()

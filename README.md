@@ -2,7 +2,9 @@
 
 **One wallet for NFC-A identities, custom APDU responders and Type 4 NDEF tags.** LuminTap is an Android NFC reader and HCE toolkit. Build and test APDU exchanges, share an NDEF tag or schedule system NFC. Rootless UID emulation requires a compatible ROM.
 
-[1.9 Preview automation guide](docs/automation.md) · Weekly schedules, card selection, timers, desktop widget and Tasker / MacroDroid broadcasts.
+[NFC Studio · 2.0 Preview](docs/studio.md) · Multi-record NDEF, offline QR, APDU assertions, BER-TLV and redacted trace export.
+
+[1.9 Preview automation guide](docs/automation.md) · Weekly schedules, card selection, timers, desktop widget and vFlow / Tasker / MacroDroid broadcasts.
 
 [Compatibility matrix and test guide](docs/compatibility.md) · The 1.8 development build adds Settings → Compatibility for local diagnostics and two-phone tests.
 
@@ -82,7 +84,7 @@ adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETT
 - **One-Tap Quick Settings Tile**: Tap while active to stop emulation and yield NFC routing back to **Google Wallet / Alipay / NFC Pay**; tap while idle to emulate your default card.
 - **Automation** Tap a switch to toggle or the row to configure it. Auto-Wake includes a default card and timeout. Haptics and app language are under Preferences. NFC Schedule turns the radio back on after each combined off window. Without exact alarm access, transitions may be delayed.
 - **MIFARE Classic Read-Only Encryption Check**: Checks standard default keys when scanning to explain clearly whether a card uses encrypted sectors.
-- **DIY Toolbox**: AES-256-GCM / HMAC-SHA256 challenge-response simulator with live Virtual Tap APDU trace, private HCE AID (`F05441504C414254`), and one-tap **Add to Wallet**.
+- **NFC Studio**: AES-256-GCM / HMAC-SHA256 challenge-response simulator with live Virtual Tap APDU trace, private HCE AID (`F05441504C414254`), and one-tap **Add to Wallet**.
 - **Dump import** — Import a 1024-byte Classic 1K dump or 2048 hex digits via the system picker. Review all 64 blocks before saving. Key presets preserve the trailer access bytes. This edits local data only.
 - **Sector editor** — Pick a sector and switch between Text and Hex. Text edits the three data blocks of a binary sector while preserving the trailer. Hex exposes all four blocks. Save applies all pending edits together.
 - **Settings** — Auto-Wake, NFC Schedule and Scan on Launch are at the top. Open Permissions to review access and available features.
@@ -107,7 +109,7 @@ Run the local test with two lines of `80CA000000`. The initial state is `start`.
 
 ## ISO-DEP reader and custom HCE
 
-Open **DIY Toolbox → Custom HCE**. Try **Run local test** before enabling NFC. To test with two devices, keep the HCE screen open and unlocked, tap **Start HCE**, then use **Reader · Send APDU → Raw APDU → Load HCE example** on the other phone. Tap **Start** and bring the phones together. Use a private AID you control. Leaving the HCE page stops the responder.
+Open **NFC Studio → Custom HCE**. Try **Run local test** before enabling NFC. To test with two devices, keep the HCE screen open and unlocked, tap **Start HCE**, then use **Reader · Send APDU → Raw APDU → Load HCE example** on the other phone. Tap **Start** and bring the phones together. Use a private AID you control. Leaving the HCE page stops the responder.
 
 | Reader sends | Phone replies | Meaning |
 |---|---|---|
@@ -141,7 +143,7 @@ This is separate from the optional authentication of a custom APDU profile. It d
 
 ## Build & Test
 
-The [v1.6.0 tag](https://github.com/TitaniumX9000/LuminTap/tree/v1.6.0) preserves the retired Rust engine. Current builds need neither Cargo nor the NDK. The build uses R8 and runs JVM regression tests before packaging. Both build scripts download Kotlin 2.0.21 on first use and verify its SHA-256 checksum.
+The [v1.6.0 tag](https://github.com/TitaniumX9000/LuminTap/tree/v1.6.0) preserves the retired Rust engine. Current builds need neither Cargo nor the NDK. The build uses R8 and runs JVM regression tests before packaging. Both build scripts download Kotlin 2.0.21 and [ZXing Core 3.5.3](https://github.com/zxing/zxing/tree/zxing-3.5.3/core) on first use and verify SHA-256. ZXing is licensed under Apache 2.0.
 
 Use JDK 21 and the Android SDK (platform 35 and build tools 35.0.0).
 

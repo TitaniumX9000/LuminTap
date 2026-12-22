@@ -9,25 +9,14 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.nfc.NfcAdapter
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
-import android.os.VibrationEffect
-import android.os.Vibrator
-import java.lang.reflect.Method
-import java.lang.reflect.Proxy
-import java.util.concurrent.Executor
-import java.util.function.Consumer
 
 class FieldMonitorSvc : Service() {
     private var workerThread: HandlerThread? = null
     private var workerHandler: Handler? = null
-    private var oemExt: Any? = null
-    private var callbackProxy: Any? = null
-    private var unregisterMethod: Method? = null
     private var lastTriggerMs: Long = 0L
     private var lastFieldActive: Boolean = false
     private val revertTask: Runnable = Runnable {
@@ -53,7 +42,9 @@ class FieldMonitorSvc : Service() {
         if (!running) {
             lastFieldActive = false
             workerHandler?.post(revertTask)
-            val registered = registerOemCallback()
+            val registered = FieldEvents.monitor(this) { active ->
+                workerHandler?.post { handleRfField(active) }
+            }
             Diagnostics.log(this, if (registered) Event.CALLBACK_READY else Event.CALLBACK_FAILED)
             if (registered) {
                 running = true
@@ -75,7 +66,7 @@ class FieldMonitorSvc : Service() {
     override fun onDestroy() {
         running = false
         starting = false
-        unregisterOemCallback()
+        FieldEvents.monitor(this, null)
         StopReceiver.sendRefresh(this)
         if (workerHandler != null) {
             workerHandler?.removeCallbacksAndMessages(null)
@@ -93,77 +84,6 @@ class FieldMonitorSvc : Service() {
         return null
     }
 
-    private fun registerOemCallback(): Boolean {
-        val nfc: NfcAdapter? = NfcAdapter.getDefaultAdapter(this)
-        if (nfc == null) return false
-        if (
-            checkSelfPermission(AccessBackend.PERM_WRITE_SECURE) !=
-                PackageManager.PERMISSION_GRANTED
-        )
-            return false
-        try {
-            val getExt = NfcAdapter::class.java.getMethod("getNfcOemExtension")
-            val oemCls = Class.forName("android.nfc.NfcOemExtension")
-            val cbCls = Class.forName("android.nfc.NfcOemExtension\$Callback")
-            val reg = oemCls.getMethod("registerCallback", Executor::class.java, cbCls)
-            unregisterMethod = oemCls.getMethod("unregisterCallback", cbCls)
-            oemExt = getExt.invoke(nfc)
-            if (oemExt == null) return false
-            callbackProxy =
-                Proxy.newProxyInstance(
-                    cbCls.getClassLoader(),
-                    arrayOf(cbCls),
-                    callback@{ proxy, method, args ->
-                        val name = method.getName()
-                        if (("hashCode" == name)) return@callback System.identityHashCode(proxy)
-                        if (("equals" == name))
-                            return@callback args != null && args.size == 1 && proxy === args[0]
-                        if (("toString" == name)) return@callback "LuminTapOemCallback"
-                        if (("onRfFieldDetected" == name) && args != null && args.size == 1) {
-                            val active = (true == args[0])
-                            val wh: Handler? = workerHandler
-                            if (wh != null) wh.post(Runnable { handleRfField(active) })
-                            return@callback null
-                        }
-                        if (("onEnableRequested" == name) || ("onDisableRequested" == name)) {
-                            acceptBoolean(args, true)
-                            return@callback null
-                        }
-                        if (
-                            ("onApplyRouting" == name) ||
-                                ("onNdefRead" == name) ||
-                                ("onTagDispatch" == name) ||
-                                ("onRoutingChanged" == name) ||
-                                ("onNdefMessage" == name)
-                        ) {
-                            acceptBoolean(args, false)
-                            return@callback null
-                        }
-                        if (("onGetOemAppSearchIntent" == name) && args != null && args.size >= 2) {
-                            acceptNull(args[args.size - 1])
-                            return@callback null
-                        }
-                        return@callback null
-                    },
-                )
-            reg.invoke(oemExt, Executor { it.run() }, callbackProxy)
-            return true
-        } catch (t: Throwable) {
-            android.util.Log.w("LuminTap", "registerOemCallback failed", t)
-            return false
-        }
-    }
-
-    private fun unregisterOemCallback() {
-        try {
-            if (oemExt != null && unregisterMethod != null && callbackProxy != null) {
-                unregisterMethod?.invoke(oemExt, callbackProxy)
-            }
-        } catch (ignored: Throwable) {}
-        oemExt = null
-        callbackProxy = null
-    }
-
     private fun handleRfField(active: Boolean) {
         val now = android.os.SystemClock.elapsedRealtime()
         val rising = active && !lastFieldActive
@@ -179,7 +99,7 @@ class FieldMonitorSvc : Service() {
         Diagnostics.log(this, Event.FIELD)
         if (backend.startAutomatic(card)) {
             Diagnostics.log(this, Event.AUTO_STARTED)
-            if (store.isAutoHaptic()) tickHaptic()
+            TapFeedback.pulse(this)
             StopReceiver.sendRefresh(this)
         }
         if (!backend.isAutomatic()) return
@@ -188,15 +108,6 @@ class FieldMonitorSvc : Service() {
             wh.removeCallbacks(revertTask)
             wh.postDelayed(revertTask, store.getAutoRevertSeconds() * 1000L)
         }
-    }
-
-    private fun tickHaptic() {
-        try {
-            val v: Vibrator? = getSystemService(Vibrator::class.java)
-            if (v != null && v.hasVibrator()) {
-                v.vibrate(VibrationEffect.createOneShot(45, VibrationEffect.DEFAULT_AMPLITUDE))
-            }
-        } catch (ignored: Throwable) {}
     }
 
     companion object {
@@ -267,20 +178,5 @@ class FieldMonitorSvc : Service() {
                 .build()
         }
 
-        private fun acceptBoolean(args: Array<Any>?, `val`: Boolean) {
-            if (args == null) return
-            for (a in args) {
-                if (a is Consumer<*>) {
-                    (a as Consumer<Boolean>).accept(`val`)
-                    return
-                }
-            }
-        }
-
-        private fun acceptNull(arg: Any) {
-            if (arg is Consumer<*>) {
-                (arg as Consumer<Any?>).accept(null)
-            }
-        }
     }
 }

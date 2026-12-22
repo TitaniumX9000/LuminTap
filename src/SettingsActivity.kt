@@ -133,7 +133,8 @@ class SettingsActivity : LocalActivity() {
 
     private fun render() {
         content.removeAllViews()
-        if (screen == R.string.automation) automationPage()
+        if (screen == R.string.studio) renderStudio()
+        else if (screen == R.string.automation) automationPage()
         else if (screen == R.string.diagnostics) diagnostics()
         else if (screen == R.string.permissions_title) renderPermissions()
         else if (screen == R.string.set_sec_about) renderAbout()
@@ -246,7 +247,11 @@ class SettingsActivity : LocalActivity() {
             getString(R.string.set_auto_haptic_sub),
             store.isAutoHaptic(),
             true,
-            { sw, subTv, checked -> store.setAutoHaptic(checked) },
+            { _, _, checked ->
+                store.setAutoHaptic(checked)
+                FieldEvents.refresh(this)
+                if (checked) TapFeedback.pulse(this)
+            },
         )
         addNavRow(gSched, R.drawable.ic_info, getString(R.string.language), languageName(),
             null, 0, 0, false, Runnable { chooseLanguage() })
@@ -731,6 +736,44 @@ class SettingsActivity : LocalActivity() {
         )
     }
 
+    private fun renderStudio() {
+        fun tool(group: LinearLayout, icon: Int, title: Int, detail: Int, last: Boolean, action: () -> Unit) {
+            addNavRow(group, icon, getString(title), getString(detail), null, 0, 0, !last, Runnable(action))
+        }
+        addSectionHeader(getString(R.string.studio_cards))
+        val cards = createGroupCard()
+        tool(cards, R.drawable.ic_code, R.string.apdu_hce, R.string.studio_apdu, false) {
+            startActivity(Intent(this, ApduActivity::class.java))
+        }
+        tool(cards, R.drawable.ic_nfc, R.string.ndef_title, R.string.studio_ndef, false) {
+            startActivity(Intent(this, NdefActivity::class.java))
+        }
+        tool(cards, R.drawable.ic_lock, R.string.studio_private, R.string.studio_private_help, true) {
+            startActivity(Intent(this, DiyToolboxActivity::class.java))
+        }
+        addSectionHeader(getString(R.string.studio_reader))
+        val readers = createGroupCard()
+        tool(readers, R.drawable.ic_nfc, R.string.physical_reader, R.string.studio_reader_help, false) {
+            startActivity(Intent(this, ReaderToolboxActivity::class.java))
+        }
+        tool(readers, R.drawable.ic_code, R.string.studio_bytes, R.string.studio_bytes_help, false) {
+            val input = EditText(this).apply { hint = "6F 05 84 03 41 42 43"; typeface = Theme.mono() }
+            Theme.dialog(this).setTitle(R.string.studio_bytes).setView(input)
+                .setNegativeButton(R.string.btn_cancel, null).setPositiveButton(R.string.studio_decode) { _, _ ->
+                    runCatching {
+                        val data = ToolboxProtocols.hex(input.text.toString())
+                        require(data.isNotEmpty())
+                        val result = Studio.inspect(data)
+                        Theme.dialog(this).setTitle("HEX · " + data.size + " B")
+                            .setMessage(result).setPositiveButton(android.R.string.ok, null).show()
+                    }.onFailure { toast(getString(R.string.studio_invalid)) }
+                }.show()
+        }
+        tool(readers, R.drawable.ic_info, R.string.diagnostics, R.string.diag_sub, true) {
+            openScreen(R.string.diagnostics)
+        }
+    }
+
     private fun renderTools() {
         val g5 = createGroupCard()
         addNavRow(
@@ -742,7 +785,7 @@ class SettingsActivity : LocalActivity() {
             0,
             0,
             true,
-            Runnable { startActivity(Intent(this, DiyToolboxActivity::class.java)) },
+            Runnable { openScreen(R.string.studio) },
         )
         addNavRow(
             g5,
@@ -1384,19 +1427,23 @@ class SettingsActivity : LocalActivity() {
 
     private fun tokenDialog(card: AccessIdentity, seconds: Int) {
         val component = ComponentName(this, AutomationReceiver::class.java)
+        fun copyToken(command: Boolean) {
+            if (store.findById(card.id) == null) return
+            val token = Automation.issue(this, card.id, seconds)
+            val value = if (command) Automation.vFlow(component.flattenToString(), token) else token
+            val clip = ClipData.newPlainText("LuminTap", value)
+            clip.description.extras = android.os.PersistableBundle().apply {
+                putBoolean("android.content.extra.IS_SENSITIVE", true)
+            }
+            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+            render()
+        }
         Theme.dialog(this).setTitle(card.name + " · " + getString(R.string.seconds_fmt, seconds))
-            .setMessage(getString(R.string.external_details) + "\n\nAction\n" + Automation.RUN +
-                "\n\nPackage\n" + packageName + "\n\nClass\n" + component.className)
+            .setMessage(getString(R.string.studio_vflow_note) + "\n\n" + getString(R.string.external_details) +
+                "\n\nAction\n" + Automation.RUN + "\n\nPackage\n" + packageName + "\n\nClass\n" + component.className)
             .setNegativeButton(R.string.btn_cancel, null)
-            .setPositiveButton(R.string.external_copy) { _, _ ->
-                if (store.findById(card.id) == null) return@setPositiveButton
-                val clip = ClipData.newPlainText("LuminTap", Automation.issue(this, card.id, seconds))
-                clip.description.extras = android.os.PersistableBundle().apply {
-                    putBoolean("android.content.extra.IS_SENSITIVE", true)
-                }
-                getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
-                render()
-            }.show()
+            .setNeutralButton(R.string.external_copy) { _, _ -> copyToken(false) }
+            .setPositiveButton(R.string.studio_vflow) { _, _ -> copyToken(true) }.show()
     }
 
     private fun editWindow(index: Int, cardMode: Boolean = false) {

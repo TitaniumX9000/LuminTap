@@ -3,7 +3,7 @@
     <string name="title">LuminTap</string>
     <string name="settings_title">设置</string>
     <string name="card_detail_title">卡片详情</string>
-    <string name="diy_toolbox_title">DIY 工具箱</string>
+    <string name="diy_toolbox_title">私有 HCE v2</string>
     <string name="wallet_desc">LuminTap 门禁卡包</string>
     <string name="wallet_short">LuminTap</string>
     <string name="wallet_long">打开 LuminTap 切换卡片</string>
@@ -14,7 +14,7 @@
     <string name="status_reading">● 读卡中</string>
     <string name="status_emulating">● 模拟中</string>
     <string name="status_type4">● Type 4</string>
-    <string name="status_diy_toolbox">● DIY 工具箱</string>
+    <string name="status_diy_toolbox">● NFC Studio</string>
     <string name="status_nfc_off">● NFC 关闭</string>
     <string name="status_no_perm">● 需授权</string>
 
@@ -24,7 +24,7 @@
     <string name="hero_scanning_sub">正在监听 NFC-A 卡片，读到后自动停止</string>
     <string name="hero_emu_sub">正在模拟 · 可息屏直接刷卡</string>
     <string name="hero_type4_title">Type 4 测试中</string>
-    <string name="hero_diy_toolbox_title">DIY 工具箱 HCE 模拟中</string>
+    <string name="hero_diy_toolbox_title">NFC Studio HCE 模拟中</string>
     <string name="hero_nfc_off_title">NFC 未开启</string>
     <string name="hero_nfc_off_sub">开启系统 NFC 后即可读卡与模拟</string>
     <string name="hero_no_perm_title">需要系统授权</string>
@@ -66,7 +66,7 @@
     <string name="banner_launch_nfc_sub">开启后贴卡可直接唤起 LuminTap</string>
     <string name="dialog_launch_nfc_title">碰卡打开 LuminTap</string>
     <string name="dialog_launch_nfc_msg">请在系统设置中允许 LuminTap 通过 NFC 启动，再解锁手机，回到桌面贴卡。</string>
-    <string name="diy_toolbox_banner_title">DIY 工具箱</string>
+    <string name="diy_toolbox_banner_title">NFC Studio</string>
     <string name="diy_toolbox_banner_sub">自定义 HCE、APDU 读写与扇区文件</string>
 
     <!-- Card Details & Customization -->
@@ -135,7 +135,7 @@
     <string name="set_auto_timeout">自动恢复延迟</string>
     <string name="set_auto_timeout_sub">感应触发后自动恢复随机 UID 的等待时间</string>
     <string name="set_auto_haptic">振动反馈</string>
-    <string name="set_auto_haptic_sub">感应唤醒切换卡片时轻微振动</string>
+    <string name="set_auto_haptic_sub">扫描、感应唤醒和 HCE 首次成功应答时振动</string>
 
     <string name="set_sec_privacy">隐私与启动</string>
     <string name="set_hide_uid">隐藏部分 UID</string>
@@ -144,7 +144,7 @@
     <string name="set_auto_scan_sub">打开应用后立即扫描</string>
 
     <string name="set_sec_tools">数据与工具</string>
-    <string name="set_diy_toolbox_lab">DIY 工具箱</string>
+    <string name="set_diy_toolbox_lab">NFC Studio</string>
     <string name="set_diy_toolbox_lab_sub">实体卡读写与 HCE 模拟</string>
     <string name="set_export">导出卡片备份 (JSON)</string>
     <string name="set_export_sub">保存为文件或复制到剪贴板</string>
@@ -173,7 +173,7 @@
     <string name="seconds_fmt">%1$d 秒</string>
     <string name="seconds_rec_fmt">%1$d 秒（推荐）</string>
 
-    <!-- DIY 工具箱 -->
+    <!-- NFC Studio -->
     <string name="diy_toolbox_disclaimer">可一次配置 0–15 共 16 个扇区，为每个扇区分别设置数据，并选择共用密钥或每扇区独立密钥。本地对测和私有 HCE 使用 v2（AES-256-GCM）。请仅使用测试密钥。</string>
     <string name="diy_toolbox_key_mode">扇区密钥模式</string>
     <string-array name="diy_toolbox_key_modes">
@@ -188,14 +188,14 @@
     <string name="diy_toolbox_ciphertext">AES-256-GCM · 示例报文（Hex）</string>
     <string name="diy_toolbox_reader_key">模拟读卡器密钥（可故意输错测试拒绝！）</string>
     <string name="diy_toolbox_btn_tap">模拟刷卡测试</string>
-    <string name="diy_toolbox_btn_hce_start">开启 DIY 工具箱 HCE 模拟</string>
-    <string name="diy_toolbox_btn_hce_stop">停止 DIY 工具箱 HCE</string>
+    <string name="diy_toolbox_btn_hce_start">开启 NFC Studio HCE 模拟</string>
+    <string name="diy_toolbox_btn_hce_stop">停止 NFC Studio HCE</string>
     <string name="diy_toolbox_btn_wrong_key">试错密钥</string>
     <string name="diy_toolbox_trace_title">实时 APDU 挑战-应答报文</string>
     <string name="diy_toolbox_aid_label">私有 HCE AID：%1$s</string>
-    <string name="diy_toolbox_saved">已加密并更新 DIY 工具箱卡片配置</string>
-    <string name="diy_toolbox_hce_started">DIY 工具箱 HCE 已启动 · 等待外部读卡器指令</string>
-    <string name="diy_toolbox_hce_stopped">DIY 工具箱 HCE 已停止</string>
+    <string name="diy_toolbox_saved">已加密并更新 NFC Studio卡片配置</string>
+    <string name="diy_toolbox_hce_started">NFC Studio HCE 已启动 · 等待外部读卡器指令</string>
+    <string name="diy_toolbox_hce_stopped">NFC Studio HCE 已停止</string>
     <string name="diy_toolbox_btn_add_wallet">加入卡包</string>
     <string name="diy_toolbox_btn_update_wallet">保存到该卡片</string>
     <string name="diy_toolbox_wallet_name">卡包中的名称</string>
@@ -204,8 +204,8 @@
     <string name="diy_toolbox_wallet_added">已加入卡包 · %1$s</string>
     <string name="diy_toolbox_wallet_updated">已更新加密卡 · %1$s</string>
     <string name="badge_cipher">加密</string>
-    <string name="detail_open_cipher">在 DIY 工具箱中编辑</string>
-    <string name="detail_cipher_sub">多协议 DIY 工具箱配置 · 扇区 S%1$02d · HCE %2$s</string>
+    <string name="detail_open_cipher">在 NFC Studio中编辑</string>
+    <string name="detail_cipher_sub">多协议 NFC Studio配置 · 扇区 S%1$02d · HCE %2$s</string>
 
     <!-- Toasts / Snackbars -->
     <string name="toast_adb_copied">已复制 ADB 授权命令</string>
@@ -386,7 +386,7 @@
     <string name="apdu_start">启动 HCE</string>
     <string name="apdu_back">返回</string>
     <string name="trace_title">APDU 会话</string>
-    <string name="trace_export">导出 TXT</string>
+    <string name="trace_export">导出</string>
     <string name="trace_empty">暂无收发记录</string>
     <string name="trace_clear">清空</string>
     <string name="profile_save">保存至卡包</string>
@@ -401,7 +401,7 @@
     <string name="rule_from">当前状态 · 初始为 start，* 表示任意状态</string>
     <string name="rule_to">下一状态 · 留空则保持</string>
     <string name="rule_public">认证前也允许此指令</string>
-    <string name="ndef_title">NDEF 标签</string>
+    <string name="ndef_title">NDEF Studio</string>
     <string name="ndef_text">文本</string>
     <string name="ndef_name">姓名</string>
     <string name="ndef_phone">手机号</string>
@@ -474,7 +474,7 @@
     <string name="pin_card">添加卡片到桌面</string>
     <string name="pin_help">轻触可启停身份卡或打开 APDU、NDEF 卡。桌面会显示卡名。</string>
     <string name="pin_fail">当前桌面无法添加快捷方式</string>
-    <string name="external_add">Tasker / MacroDroid</string>
+    <string name="external_add">vFlow / Tasker / MacroDroid</string>
     <string name="external_help">为指定身份卡和时长生成专用令牌。持有者可在手机解锁时启动这张卡。仅交给可信自动化应用。</string>
     <string name="external_revoke">撤销全部令牌（%1$d）</string>
     <string name="external_details">发送显式广播，添加名为 token 的字符串参数。下方按钮仅复制令牌。</string>
@@ -494,4 +494,46 @@
     <string name="overnight">次日</string>
     <string name="rule_card">卡片</string>
     <string name="notif_card_plan">感应时按计划选卡 · %1$d 秒</string>
+    <string name="studio">NFC Studio</string>
+    <string name="studio_cards">卡片模拟</string>
+    <string name="studio_apdu">自定义 AID、状态规则与本地对测</string>
+    <string name="studio_ndef">多记录编辑、实体标签读写、二维码互转</string>
+    <string name="studio_private">私有 HCE v2</string>
+    <string name="studio_private_help">AES-GCM、虚拟刷卡与扇区文件</string>
+    <string name="studio_reader">读取与测试</string>
+    <string name="studio_reader_help">ISO-DEP 脚本、SUN 和 DESFire</string>
+    <string name="studio_bytes">字节与 BER-TLV</string>
+    <string name="studio_bytes_help">粘贴十六进制，查看文本和嵌套标签</string>
+    <string name="studio_decode">解析</string>
+    <string name="trace_safe">仅导出概要</string>
+    <string name="trace_full">完整报文 · 可能包含敏感数据</string>
+    <string name="studio_template">测试配置</string>
+    <string name="studio_export">复制 JSON</string>
+    <string name="studio_import">导入 JSON</string>
+    <string name="studio_warning">不包含密钥输入框。规则和脚本可能含敏感数据，分享前请检查。</string>
+    <string name="studio_invalid">内容无效或格式不支持</string>
+    <string name="studio_apply">载入草稿</string>
+    <string name="studio_records">记录与标签工具</string>
+    <string name="studio_append">追加当前记录</string>
+    <string name="studio_list">已追加记录 · 点按移除</string>
+    <string name="studio_single">仅使用当前记录</string>
+    <string name="studio_queue">使用已追加的记录</string>
+    <string name="studio_queue_help">选择已追加记录时仅使用列表。切换格式可继续追加。</string>
+    <string name="studio_read">读取实体标签</string>
+    <string name="studio_write">写入实体标签</string>
+    <string name="studio_overwrite">覆盖下一张可写 NDEF 标签的全部记录？请只使用自己的标签。</string>
+    <string name="studio_hold">请贴近已格式化的 NDEF 标签。</string>
+    <string name="studio_written">已写入并读回验证</string>
+    <string name="studio_write_fail">写入或验证失败，重试前请检查标签内容。</string>
+    <string name="studio_read_fail">无可读 NDEF 消息或超过 4094 字节</string>
+    <string name="studio_wifi">Wi-Fi · WPA2 或开放网络</string>
+    <string name="studio_secret">密码 · 留空表示开放网络 · 明文保存</string>
+    <string name="studio_wifi_error">SSID 需 1–32 字节，密码需 8–63 字节或留空</string>
+    <string name="studio_qr_show">显示二维码 · 文本或网址</string>
+    <string name="studio_qr_read">从图片读取二维码</string>
+    <string name="studio_qr_fail">无法识别二维码或文本过长</string>
+    <string name="studio_vflow">复制 vFlow 命令</string>
+    <string name="studio_vflow_note">在 vFlow 中使用 Shizuku 执行 Shell 命令。命令内含私密令牌，请勿分享工作流或执行日志。</string>
+    <string name="studio_verify">行末加 => SW=9000 或 => 完整应答，即可逐条验证。</string>
+    <string name="studio_record_limit">支持 1–32 条记录，总计不超过 4094 字节</string>
 </resources>

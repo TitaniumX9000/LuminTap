@@ -14,6 +14,14 @@
 - **桌面快捷方式** 固定单张身份卡、APDU 或 NDEF 卡。卡片名称会显示在桌面上，请自行移除已不用的快捷方式。
 - **Tasker / MacroDroid** 只允许已解锁设备按令牌设定的身份卡和时长启动。点选卡片和时长后复制令牌。任何获得令牌的应用均可重复触发该项操作，请勿分享或将令牌放入日志。删除卡片会撤销关联令牌，也可以在自动化页撤销全部令牌。
 
+## vFlow
+
+在「设置 → 自动化 → vFlow / Tasker / MacroDroid」选择身份卡和时长，点「复制 vFlow 命令」。在 vFlow 工作流中添加执行 Shell 命令的动作，粘贴命令，选择已授权的 Shizuku 执行模式。运行时请解锁手机、开启 NFC，并确保没有其他模拟会话。Preview 和正式版各有独立的包名与授权。
+
+每条命令都含一个可复用的私密令牌。不要分享原命令、含令牌的工作流、执行日志或截图。不再使用时，在自动化页撤销令牌。广播发送成功只说明已投递，请在 LuminTap 检查计时状态。此集成使用 [vFlow Shell Command](https://github.com/ChaoMixian/vFlow/blob/master/app/src/main/java/com/chaomixian/vflow/core/workflow/module/shizuku/ShellCommandModule.kt)，无需另装 LuminTap 插件。
+
+Select a card and duration under Automation, copy the vFlow command, then paste it in a Shell Command action using Shizuku. Keep the workflow private. A delivered broadcast does not guarantee activation. Check the active card in LuminTap.
+
 ## Tasker / MacroDroid
 
 Create a timer token under Settings → Automation. Configure **Send Intent** as a broadcast with the following values. Use the exact package shown in the app.

@@ -358,7 +358,7 @@ class Home : LocalActivity() {
             )
         diyToolboxLp.topMargin = Theme.dp(this, 6f)
         diyToolboxRow.setOnClickListener({ v ->
-            startActivity(Intent(this, DiyToolboxActivity::class.java))
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_SCREEN, R.string.studio))
         })
         val diyToolboxIconWrap = FrameLayout(this)
         diyToolboxIconWrap.setBackground(Theme.rounded(this, t.tertiaryCont, 14f))
@@ -577,7 +577,7 @@ class Home : LocalActivity() {
             val explicitScan = scanning
             scanning = false
             if (explicitScan)
-                scannedBox.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+                TapFeedback.pulse(this)
             else if (foregroundResumed) holdResult()
             lastScanned = scanned
             renderScanned(scanned)
@@ -1360,6 +1360,7 @@ class Home : LocalActivity() {
     protected override fun onResume() {
         super.onResume()
         foregroundResumed = true
+        if (backend.isActiveLocally()) FieldEvents.refresh(this)
         if (backend.temporaryUntil() in 1L..android.os.SystemClock.elapsedRealtime())
             backend.expireTemporary(false)
         if ((Intent.ACTION_MAIN == getIntent().getAction())) maybePromptFirstRunPermissions()

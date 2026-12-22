@@ -325,6 +325,7 @@ class AccessBackend {
         }
         Quick.refresh(ctx)
         CardWidget.refresh(ctx)
+        FieldEvents.refresh(ctx)
     }
 
     fun apply(identity: AccessIdentity): Result {

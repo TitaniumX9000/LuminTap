@@ -11,6 +11,9 @@ import android.os.SystemClock
 internal object Automation {
     const val EXPIRE = "net.stellafield.lumintap.EXPIRE"
     const val RUN = "net.stellafield.lumintap.RUN"
+    fun vFlow(component: String, token: String) =
+        "am broadcast --user current -n $component -a $RUN --es token $token"
+
     val durations = listOf(30, 60, 300)
     private fun prefs(c: Context) = c.getSharedPreferences("automation", 0)
 

@@ -115,8 +115,52 @@ class ApduActivity : HceEditor() {
                     scroll.smoothScrollTo(0, 0)
                 },
             )
+        root.addView(Theme.text(this, getString(R.string.studio_verify), 13f, t.onSurfaceVar, false))
         root.addView(localTest, space())
+        root.addView(button(R.string.studio_template, R.drawable.ic_code, this::template), space())
         root.addView(Theme.text(this, getString(R.string.apdu_scope), 12f, t.onSurfaceVar, false))
+    }
+
+    private fun template() {
+        if (live) return
+        val data = input("", true)
+        data.hint = "JSON"
+        Theme.dialog(this).setTitle(R.string.studio_template)
+            .setMessage(R.string.studio_warning).setView(data)
+            .setNeutralButton(R.string.studio_export) { _, _ ->
+                val json = org.json.JSONObject().put("type", "LuminTap.APDU.1")
+                    .put("aid", text(aid)).put("select", text(select)).put("rules", text(rules))
+                    .put("script", text(script)).put("auth", auth.selectedItemPosition).toString()
+                if (json.length > 65536) return@setNeutralButton show(getString(R.string.studio_invalid))
+                val clip = android.content.ClipData.newPlainText("APDU", json)
+                clip.description.extras = android.os.PersistableBundle().apply {
+                    putBoolean("android.content.extra.IS_SENSITIVE", true)
+                }
+                getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(clip)
+            }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .setPositiveButton(R.string.studio_apply) { _, _ ->
+                runCatching {
+                    require(data.length() <= 65536)
+                    val json = org.json.JSONObject(text(data))
+                    require(json.getString("type") == "LuminTap.APDU.1")
+                    val method = json.getInt("auth")
+                    require(method in 0..2)
+                    val app = json.getString("aid")
+                    val result = json.getString("select")
+                    val routes = json.getString("rules")
+                    val commands = json.getString("script")
+                    val algorithm = ApduLab.algorithmAt(method)
+                    ApduLab.Session.validateProfile(app, result, routes, algorithm)
+                    ApduLab.validate(app, commands, "00".repeat(16), algorithm)
+                    key.setText("")
+                    aid.setText(app)
+                    select.setText(result)
+                    rules.setText(routes)
+                    auth.setSelection(method)
+                    script.setText(commands)
+                }.onFailure { show(getString(R.string.studio_invalid)) }
+            }.show()
     }
 
     private fun algorithm(): Int {

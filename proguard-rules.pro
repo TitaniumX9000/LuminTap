@@ -22,3 +22,9 @@
 
 # 保留必要元数据
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+
+# Android EnumMap resolves the retained ZXing enum constants reflectively.
+-keepclassmembers enum com.google.zxing.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}

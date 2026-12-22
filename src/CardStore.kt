@@ -209,7 +209,7 @@ class CardStore {
         if (raw == null || raw.isEmpty()) return DiyToolboxProfile.defaults()
         val config: DiyToolboxProfile? = decodeDiyToolboxProfile(raw)
         if (config == null)
-            throw IllegalStateException("Stored DIY Toolbox configuration is invalid")
+            throw IllegalStateException("Stored Studio configuration is invalid")
         return config
     }
 

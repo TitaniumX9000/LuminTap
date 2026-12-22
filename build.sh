@@ -24,15 +24,20 @@ if [[ ! -f "$KOTLIN_LIB/kotlin-compiler.jar" ]]; then
   echo "0352c0a45bd22f80f6b26e485cd04da8047baa5de54865281fb9f89a4a7bcf2a  $archive" | shasum -a 256 -c -
   unzip -qo "$archive" -d tools/kotlin-2.0.21
 fi
+QR=tools/zxing-core-3.5.3.jar
+if [[ ! -f "$QR" ]]; then
+  curl -fLsS --retry 3 -o "$QR" https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar
+fi
+echo "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82  $QR" | shasum -a 256 -c -
 rm -rf out/build
 mkdir -p out/build
 
 "$BUILD_TOOLS/aapt2" compile --dir res -o out/build/res.zip
 "$BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml --java out/build/gen -o out/build/base.apk out/build/res.zip
 javac -encoding UTF-8 --release 11 -classpath "$ANDROID_JAR" -d out/build/resources out/build/gen/net/stellafield/lumintap/R.java
-java -cp "$KOTLIN_LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -jvm-target 11 -cp "out/build/resources:$ANDROID_JAR:$KOTLIN_LIB/kotlin-stdlib.jar" -d out/build/classes src
+java -cp "$KOTLIN_LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -jvm-target 11 -cp "out/build/resources:$ANDROID_JAR:$QR:$KOTLIN_LIB/kotlin-stdlib.jar" -d out/build/classes src
 # Run the original JVM regression suites against the Kotlin classes.
-TEST_CP="out/build/classes:out/build/resources:$ANDROID_JAR:$KOTLIN_LIB/kotlin-stdlib.jar"
+TEST_CP="out/build/classes:out/build/resources:$ANDROID_JAR:$QR:$KOTLIN_LIB/kotlin-stdlib.jar"
 javac -encoding UTF-8 --release 11 -cp "$TEST_CP" -d out/build/tests tests/*.java
 for suite in ApduLabTest NfcPlanTest ToolboxFilesTest CoreParityTest; do
   java -cp "out/build/tests:$TEST_CP" "net.stellafield.lumintap.$suite"
@@ -40,8 +45,8 @@ done
 jar cf out/build/program.jar -C out/build/resources . -C out/build/classes .
 java -Xmx2G -cp "$BUILD_TOOLS/lib/d8.jar" com.android.tools.r8.R8 --release --min-api 30 \
   --lib "$ANDROID_JAR" --lib "$KOTLIN_LIB/annotations-13.0.jar" --pg-conf proguard-rules.pro \
-  --output out/build out/build/program.jar "$KOTLIN_LIB/kotlin-stdlib.jar"
-jar uf out/build/base.apk -C out/build classes.dex
+  --output out/build out/build/program.jar "$QR" "$KOTLIN_LIB/kotlin-stdlib.jar"
+jar uf out/build/base.apk -C out/build classes.dex LICENSE NOTICE
 
 "$BUILD_TOOLS/zipalign" -P 16 -f 4 out/build/base.apk out/build/aligned.apk || "$BUILD_TOOLS/zipalign" -f 4 out/build/base.apk out/build/aligned.apk
 

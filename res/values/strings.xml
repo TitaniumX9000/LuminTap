@@ -3,7 +3,7 @@
     <string name="title">LuminTap</string>
     <string name="settings_title">Settings</string>
     <string name="card_detail_title">Card Details</string>
-    <string name="diy_toolbox_title">DIY Toolbox</string>
+    <string name="diy_toolbox_title">Private HCE v2</string>
     <string name="wallet_desc">LuminTap Access Wallet</string>
     <string name="wallet_short">LuminTap</string>
     <string name="wallet_long">Open LuminTap to switch cards</string>
@@ -14,7 +14,7 @@
     <string name="status_reading">● Reading</string>
     <string name="status_emulating">● Active</string>
     <string name="status_type4">● Type 4</string>
-    <string name="status_diy_toolbox">● DIY Toolbox</string>
+    <string name="status_diy_toolbox">● NFC Studio</string>
     <string name="status_nfc_off">● NFC Off</string>
     <string name="status_no_perm">● Grant Req.</string>
 
@@ -24,7 +24,7 @@
     <string name="hero_scanning_sub">Listening for NFC-A tags (auto-stops after read)</string>
     <string name="hero_emu_sub">Emulating · Works with screen off</string>
     <string name="hero_type4_title">Type 4 NDEF Active</string>
-    <string name="hero_diy_toolbox_title">DIY Toolbox HCE Active</string>
+    <string name="hero_diy_toolbox_title">NFC Studio HCE Active</string>
     <string name="hero_nfc_off_title">NFC is Off</string>
     <string name="hero_nfc_off_sub">Enable NFC in Settings to read and emulate cards</string>
     <string name="hero_no_perm_title">Permission Needed</string>
@@ -66,7 +66,7 @@
     <string name="banner_launch_nfc_sub">Allow it so tapping a card opens LuminTap directly</string>
     <string name="dialog_launch_nfc_title">Open LuminTap with NFC</string>
     <string name="dialog_launch_nfc_msg">Allow LuminTap in system settings, then unlock your phone and tap a compatible tag from the home screen.</string>
-    <string name="diy_toolbox_banner_title">DIY Toolbox</string>
+    <string name="diy_toolbox_banner_title">NFC Studio</string>
     <string name="diy_toolbox_banner_sub">Custom HCE, APDU reader and sector files</string>
 
     <!-- Card Details & Customization -->
@@ -135,7 +135,7 @@
     <string name="set_auto_timeout">Auto-Revert Delay</string>
     <string name="set_auto_timeout_sub">Wait time before restoring random UID</string>
     <string name="set_auto_haptic">Haptic Feedback</string>
-    <string name="set_auto_haptic_sub">Light vibration when a reader field triggers a card</string>
+    <string name="set_auto_haptic_sub">Vibrate on scan, Auto-Wake and first successful HCE reply</string>
 
     <string name="set_sec_privacy">Privacy &amp; Startup</string>
     <string name="set_hide_uid">Mask Partial UID</string>
@@ -144,7 +144,7 @@
     <string name="set_auto_scan_sub">Start scanning when the app opens</string>
 
     <string name="set_sec_tools">Data &amp; Tools</string>
-    <string name="set_diy_toolbox_lab">DIY Toolbox</string>
+    <string name="set_diy_toolbox_lab">NFC Studio</string>
     <string name="set_diy_toolbox_lab_sub">Physical cards and HCE</string>
     <string name="set_export">Export Backup (JSON)</string>
     <string name="set_export_sub">Save a file or copy to clipboard</string>
@@ -173,7 +173,7 @@
     <string name="seconds_fmt">%1$d s</string>
     <string name="seconds_rec_fmt">%1$d s (Recommended)</string>
 
-    <!-- DIY Toolbox -->
+    <!-- NFC Studio -->
     <string name="diy_toolbox_disclaimer">Configure all 16 sectors (0–15), each with its own data and either a shared key or an independent key. Virtual Tap and private HCE use v2 with AES-256-GCM. Use test secrets only.</string>
     <string name="diy_toolbox_key_mode">Sector key mode</string>
     <string-array name="diy_toolbox_key_modes">
@@ -193,9 +193,9 @@
     <string name="diy_toolbox_btn_wrong_key">Wrong Key</string>
     <string name="diy_toolbox_trace_title">Live APDU Challenge-Response Trace</string>
     <string name="diy_toolbox_aid_label">Private HCE AID: %1$s</string>
-    <string name="diy_toolbox_saved">DIY Toolbox card config applied &amp; encrypted</string>
-    <string name="diy_toolbox_hce_started">DIY Toolbox HCE active · Ready for reader APDUs</string>
-    <string name="diy_toolbox_hce_stopped">DIY Toolbox HCE stopped</string>
+    <string name="diy_toolbox_saved">NFC Studio card config applied &amp; encrypted</string>
+    <string name="diy_toolbox_hce_started">NFC Studio HCE active · Ready for reader APDUs</string>
+    <string name="diy_toolbox_hce_stopped">NFC Studio HCE stopped</string>
     <string name="diy_toolbox_btn_add_wallet">Add to Wallet</string>
     <string name="diy_toolbox_btn_update_wallet">Save to Card</string>
     <string name="diy_toolbox_wallet_name">Wallet Card Name</string>
@@ -204,8 +204,8 @@
     <string name="diy_toolbox_wallet_added">Added to wallet · %1$s</string>
     <string name="diy_toolbox_wallet_updated">Updated encrypted card · %1$s</string>
     <string name="badge_cipher">Cipher</string>
-    <string name="detail_open_cipher">Open DIY Toolbox</string>
-    <string name="detail_cipher_sub">Multi-protocol DIY Toolbox profile · Sector S%1$02d · HCE %2$s</string>
+    <string name="detail_open_cipher">Open NFC Studio</string>
+    <string name="detail_cipher_sub">Multi-protocol NFC Studio profile · Sector S%1$02d · HCE %2$s</string>
 
     <!-- Toasts / Snackbars -->
     <string name="toast_adb_copied">Copied ADB grant command</string>
@@ -386,7 +386,7 @@
     <string name="apdu_start">Start HCE</string>
     <string name="apdu_back">Back</string>
     <string name="trace_title">APDU log</string>
-    <string name="trace_export">Export TXT</string>
+    <string name="trace_export">Export</string>
     <string name="trace_empty">No exchanges yet</string>
     <string name="trace_clear">Clear</string>
     <string name="profile_save">Save to wallet</string>
@@ -401,7 +401,7 @@
     <string name="rule_from">Current state · start initially, * for any</string>
     <string name="rule_to">Next state · blank to stay</string>
     <string name="rule_public">Also allow before authentication</string>
-    <string name="ndef_title">NDEF tag</string>
+    <string name="ndef_title">NDEF Studio</string>
     <string name="ndef_text">Text</string>
     <string name="ndef_name">Full name</string>
     <string name="ndef_phone">Phone</string>
@@ -474,7 +474,7 @@
     <string name="pin_card">Pin a card to Home screen</string>
     <string name="pin_help">Tap to toggle a UID card or open an APDU or NDEF profile. The card name is visible to the launcher.</string>
     <string name="pin_fail">This launcher cannot pin the shortcut</string>
-    <string name="external_add">Tasker / MacroDroid</string>
+    <string name="external_add">vFlow / Tasker / MacroDroid</string>
     <string name="external_help">Create a private token for one card and timer. Anyone holding it can start this card when the phone is unlocked. Only share it with a trusted automation app.</string>
     <string name="external_revoke">Revoke all tokens (%1$d)</string>
     <string name="external_details">Send an explicit broadcast with a string extra named token. Copy only the token using the button below.</string>
@@ -494,4 +494,46 @@
     <string name="overnight">Next day</string>
     <string name="rule_card">Card</string>
     <string name="notif_card_plan">Card chosen on tap · %1$d s</string>
+    <string name="studio">NFC Studio</string>
+    <string name="studio_cards">Emulate</string>
+    <string name="studio_apdu">AID, stateful rules and local tests</string>
+    <string name="studio_ndef">Compose, read and write records · QR images</string>
+    <string name="studio_private">Private HCE v2</string>
+    <string name="studio_private_help">AES-GCM, virtual tap and sector files</string>
+    <string name="studio_reader">Read and test</string>
+    <string name="studio_reader_help">ISO-DEP scripts, SUN and DESFire</string>
+    <string name="studio_bytes">Bytes and BER-TLV</string>
+    <string name="studio_bytes_help">Paste hex to inspect text and nested tags</string>
+    <string name="studio_decode">Inspect</string>
+    <string name="trace_safe">Metadata only</string>
+    <string name="trace_full">Raw trace · may include private data</string>
+    <string name="studio_template">Test configuration</string>
+    <string name="studio_export">Copy JSON</string>
+    <string name="studio_import">Import JSON</string>
+    <string name="studio_warning">The key field is excluded. Rules and scripts may still contain secrets. Review before sharing.</string>
+    <string name="studio_invalid">Invalid content or unsupported format</string>
+    <string name="studio_apply">Apply to draft</string>
+    <string name="studio_records">Records and tag tools</string>
+    <string name="studio_append">Append current record</string>
+    <string name="studio_list">Saved records · tap to remove</string>
+    <string name="studio_single">Current record only</string>
+    <string name="studio_queue">Use appended records</string>
+    <string name="studio_queue_help">With appended records selected, only the list is used. Switch to a format to add another.</string>
+    <string name="studio_read">Read physical tag</string>
+    <string name="studio_write">Write physical tag</string>
+    <string name="studio_overwrite">Overwrite the next writable NDEF tag? Existing records will be replaced. Only use your own tags.</string>
+    <string name="studio_hold">Hold a formatted NDEF tag near the phone.</string>
+    <string name="studio_written">Written and read back successfully</string>
+    <string name="studio_write_fail">Write or verification failed. Check the tag before retrying.</string>
+    <string name="studio_read_fail">No readable NDEF message or message exceeds 4094 bytes</string>
+    <string name="studio_wifi">Wi-Fi · WPA2 or open</string>
+    <string name="studio_secret">Password · empty for open · saved in clear text</string>
+    <string name="studio_wifi_error">SSID 1–32 bytes, password 8–63 bytes or empty</string>
+    <string name="studio_qr_show">Show QR · text or URL</string>
+    <string name="studio_qr_read">Read QR from image</string>
+    <string name="studio_qr_fail">No supported QR code or text too long</string>
+    <string name="studio_vflow">Copy vFlow command</string>
+    <string name="studio_vflow_note">In vFlow use Shell Command with Shizuku. The command contains a private token. Keep workflows and logs private.</string>
+    <string name="studio_verify">Add => SW=9000 or => full response to assert each step.</string>
+    <string name="studio_record_limit">Use 1–32 records, up to 4094 bytes total</string>
 </resources>
