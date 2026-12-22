@@ -63,6 +63,14 @@ Please share your model, full ROM build, compatibility report and separate resul
 
 ## Install
 
+### Upgrade from 1.7 or reinstall
+
+1. In the old app, choose Settings → Export Backup (JSON) → Save file. Save to Downloads. Use Import Backup (JSON) → Open file to check the card count, then cancel.
+2. **This file covers identity cards only**, including public identifiers, notes and styling. Save keys, sector data, APDU / NDEF configurations and schedules separately. Keep the file private.
+3. Try installing over the existing app first. If Android refuses, check the source and version. Only uninstall once you have saved everything you need. Install the target version, then use Settings → Import Backup (JSON) to review and restore the file. Recheck permissions and the default card. Downgrading may also require uninstalling.
+
+### First launch
+
 **2.0 preview** checks NFC, HCE and ROM support for identity emulation on first launch. Skip any permission and revisit Settings → About → Getting started at any time.
 
 On Android 12 or later, open local pairing and Wireless debugging side by side on Wi-Fi. Enter the connection port first, then open the pairing dialog and enter its separate port and six-digit code. The client connects only to loopback and requests WRITE_SECURE_SETTINGS for the current installation. Forget LuminTap afterward and restore the previous wireless debugging setting. Shizuku, desktop ADB and configured root access are also available.
