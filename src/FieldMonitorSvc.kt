@@ -1,5 +1,7 @@
 package net.stellafield.lumintap
 
+import net.stellafield.lumintap.Diagnostics.Event
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -31,6 +33,7 @@ class FieldMonitorSvc : Service() {
     private val revertTask: Runnable = Runnable {
         val backend = AccessBackend(this)
         if (backend.stopAutomatic()) {
+            Diagnostics.log(this, Event.AUTO_RESTORED)
             StopReceiver.sendRefresh(this)
         }
     }
@@ -50,7 +53,9 @@ class FieldMonitorSvc : Service() {
         if (!running) {
             lastFieldActive = false
             workerHandler?.post(revertTask)
-            if (registerOemCallback()) {
+            val registered = registerOemCallback()
+            Diagnostics.log(this, if (registered) Event.CALLBACK_READY else Event.CALLBACK_FAILED)
+            if (registered) {
                 running = true
                 starting = false
                 StopReceiver.sendRefresh(this)
@@ -171,7 +176,9 @@ class FieldMonitorSvc : Service() {
         if (card == null) return
         val backend = AccessBackend(this)
         if (!store.isAutoEnabled()) return
+        Diagnostics.log(this, Event.FIELD)
         if (backend.startAutomatic(card)) {
+            Diagnostics.log(this, Event.AUTO_STARTED)
             if (store.isAutoHaptic()) tickHaptic()
             StopReceiver.sendRefresh(this)
         }

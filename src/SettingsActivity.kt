@@ -28,7 +28,7 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
-class SettingsActivity : Activity() {
+class SettingsActivity : LocalActivity() {
     private var screen: Int = 0
     private lateinit var t: Theme
     private lateinit var backend: AccessBackend
@@ -133,7 +133,8 @@ class SettingsActivity : Activity() {
 
     private fun render() {
         content.removeAllViews()
-        if (screen == R.string.permissions_title) renderPermissions()
+        if (screen == R.string.diagnostics) diagnostics()
+        else if (screen == R.string.permissions_title) renderPermissions()
         else if (screen == R.string.set_sec_about) renderAbout()
         else if (screen == R.string.set_sec_tools) renderTools()
         else if (screen == R.string.set_sec_quick) renderQuick()
@@ -158,6 +159,58 @@ class SettingsActivity : Activity() {
         }
     }
 
+    private var peer: PeerCheck? = null
+
+    override fun onPause() {
+        peer?.stop()
+        super.onPause()
+    }
+
+    private fun diagnostics() {
+        fun label(ok: Boolean) = getString(if (ok) R.string.diag_yes else R.string.diag_no)
+        val status = createGroupCard()
+        val nfc = android.nfc.NfcAdapter.getDefaultAdapter(this)?.isEnabled == true
+        val hce = packageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION)
+        val restricted = getSystemService(android.app.ActivityManager::class.java)?.isBackgroundRestricted
+        val info = listOf(
+            "NFC · " + label(nfc) + "    HCE · " + label(hce),
+            "UID · " + backend.checkCapability().name,
+            getString(R.string.diag_rf) + " · " + (if (FieldMonitorSvc.running) label(true) else getString(R.string.diag_idle)),
+            getString(R.string.feature_exact) + " · " + label(NfcScheduler.canScheduleExactAlarms(this)),
+            getString(if (restricted == true) R.string.diag_restricted else R.string.diag_normal)
+        )
+        addInfoRow(status, R.drawable.ic_nfc, Build.MODEL + " · Android " + Build.VERSION.RELEASE,
+            info.joinToString("\n") + "\n\n" + getString(R.string.diag_limits), false)
+
+        fun action(group: LinearLayout, id: Int, divider: Boolean = true, block: () -> Unit) {
+            addNavRow(group, R.drawable.ic_nfc, getString(id), null, null, 0, 0, divider, Runnable(block))
+        }
+        val tests = createGroupCard()
+        addInfoRow(tests, R.drawable.ic_info, getString(R.string.peer), getString(R.string.peer_help), true)
+        fun start(mode: PeerCheck.Mode) {
+            val check = peer ?: PeerCheck(this).also { peer = it }
+            check.start(mode)
+        }
+        if (hce) action(tests, R.string.peer_card) { start(PeerCheck.Mode.CARD) }
+        action(tests, R.string.peer_verify, false) { start(PeerCheck.Mode.APDU) }
+        val compare = createGroupCard()
+        addInfoRow(compare, R.drawable.ic_info, "NFC-A", getString(R.string.peer_compare), true)
+        action(compare, R.string.peer_uid) { start(PeerCheck.Mode.UID) }
+        action(compare, R.string.peer_ndef) { start(PeerCheck.Mode.NDEF) }
+        action(compare, R.string.peer_reset, false) { peer?.stop(); peer = null; toast(getString(R.string.peer_reset)) }
+
+        val logs = createGroupCard()
+        addSwitchRow(logs, R.drawable.ic_code, getString(R.string.diag_log), getString(R.string.diag_log_help),
+            Diagnostics.enabled(this), true, { _, _, checked -> Diagnostics.enable(this, checked) })
+        action(logs, R.string.diag_view) {
+            val report = Diagnostics.report(this, backend)
+            AlertDialog.Builder(this).setTitle(R.string.diagnostics).setMessage(report)
+                .setPositiveButton(R.string.diag_copy) { _, _ -> copy("LuminTap", report) }
+                .setNegativeButton(android.R.string.cancel, null).show()
+        }
+        action(logs, R.string.diag_clear, false) { Diagnostics.clear(this); toast(getString(R.string.diag_clear)) }
+    }
+
     private fun renderMain() {
         val g3 = createGroupCard()
         addAutoSwitch(g3, true, Runnable { openScreen(R.string.set_auto_toggle) })
@@ -179,15 +232,28 @@ class SettingsActivity : Activity() {
             getString(R.string.set_hide_uid),
             getString(R.string.set_hide_uid_sub),
             store.isUidHidden(),
-            false,
+            true,
             { sw, subTv, checked ->
                 store.setUidHidden(checked)
                 StopReceiver.sendRefresh(this)
             },
         )
+        addSwitchRow(
+            gSched,
+            R.drawable.ic_vibrate,
+            getString(R.string.set_auto_haptic),
+            getString(R.string.set_auto_haptic_sub),
+            store.isAutoHaptic(),
+            true,
+            { sw, subTv, checked -> store.setAutoHaptic(checked) },
+        )
+        addNavRow(gSched, R.drawable.ic_info, getString(R.string.language), languageName(),
+            null, 0, 0, false, Runnable { chooseLanguage() })
         addSectionHeader(getString(R.string.settings_manage))
         val menu = createGroupCard()
         addPermissionSummary(menu)
+        addNavRow(menu, R.drawable.ic_nfc, getString(R.string.diagnostics), getString(R.string.diag_sub),
+            null, 0, 0, true, Runnable { openScreen(R.string.diagnostics) })
         addNavRow(
             menu,
             R.drawable.ic_tile,
@@ -305,17 +371,8 @@ class SettingsActivity : Activity() {
             getString(R.string.seconds_fmt, store.getAutoRevertSeconds()),
             t.primaryCont,
             t.onPrimaryCont,
-            true,
-            this::pickTimeout,
-        )
-        addSwitchRow(
-            gSched,
-            R.drawable.ic_vibrate,
-            getString(R.string.set_auto_haptic),
-            getString(R.string.set_auto_haptic_sub),
-            store.isAutoHaptic(),
             false,
-            { sw, subTv, checked -> store.setAutoHaptic(checked) },
+            this::pickTimeout,
         )
     }
 
@@ -406,6 +463,8 @@ class SettingsActivity : Activity() {
             getString(R.string.schedule_explain),
             false,
         )
+        addDivider(group)
+        addInfoRow(group, R.drawable.ic_bolt, getString(R.string.power), getString(R.string.power_help), false)
         addSectionHeader(getString(R.string.schedule_windows))
         val windows = createGroupCard()
         val entries = store.schedule().windows
@@ -537,32 +596,14 @@ class SettingsActivity : Activity() {
             },
         )
         val secureOk = backend.hasWriteSecureSettings()
-        val shizukuInst = !secureOk && ShizukuGrant.isInstalled(this)
-        val shizukuRun = shizukuInst && ShizukuGrant.isRunning(this)
-        addNavRow(
-            g1,
-            R.drawable.ic_shield,
-            getString(R.string.set_write_secure),
-            getString(
-                (if (secureOk) R.string.set_write_secure_ok
-                else
-                    ((if (shizukuRun) R.string.set_shizuku_grant_now
-                    else R.string.set_write_secure_no)))
-            ),
-            getString((if (secureOk) R.string.badge_granted else R.string.badge_needed)),
-            (if (secureOk) t.okCont else t.warnCont),
-            (if (secureOk) t.onOkCont else t.onWarnCont),
-            true,
-            Runnable {
-                if (!secureOk && shizukuRun) {
-                    runShizukuGrant()
-                } else {
-                    copy("LuminTap ADB Grant", AccessBackend.ADB_GRANT_CMD)
-                    toast(getString(R.string.toast_adb_copied))
-                }
-            },
-        )
-        if (!secureOk) addShizukuGrant(g1, shizukuInst, shizukuRun)
+        if (secureOk) {
+            addInfoRow(g1, R.drawable.ic_shield, getString(R.string.set_write_secure),
+                getString(R.string.set_write_secure_ok), true)
+        } else {
+            addNavRow(g1, R.drawable.ic_shield, getString(R.string.set_write_secure),
+                getString(R.string.grant_help), getString(R.string.badge_needed), t.warnCont,
+                t.onWarnCont, true, Runnable { grantOptions() })
+        }
         val notifOk = notificationsAllowed()
         addNavRow(
             g1,
@@ -605,43 +646,15 @@ class SettingsActivity : Activity() {
         )
     }
 
-    private fun addShizukuGrant(g1: LinearLayout, shizukuInst: Boolean, shizukuRun: Boolean) {
-        val shizukuAuth = shizukuRun && ShizukuGrant.isPermissionGranted(this)
-        var shizukuSub: String
-        var shizukuBadge: String
-        var shizukuBg: Int
-        var shizukuFg: Int
-        if (shizukuAuth) {
-            shizukuSub = getString(R.string.set_shizuku_grant_now)
-            shizukuBadge = getString(R.string.badge_grant)
-            shizukuBg = t.primaryCont
-            shizukuFg = t.onPrimaryCont
-        } else if (shizukuRun) {
-            shizukuSub = getString(R.string.set_shizuku_need_auth)
-            shizukuBadge = getString(R.string.badge_authorize)
-            shizukuBg = t.warnCont
-            shizukuFg = t.onWarnCont
-        } else if (shizukuInst) {
-            shizukuSub = getString(R.string.set_shizuku_stopped)
-            shizukuBadge = getString(R.string.badge_stopped)
-            shizukuBg = t.surfaceHigh
-            shizukuFg = t.onSurfaceVar
-        } else {
-            shizukuSub = getString(R.string.set_shizuku_missing)
-            shizukuBadge = getString(R.string.badge_unsupported)
-            shizukuBg = t.surfaceHigh
-            shizukuFg = t.onSurfaceVar
-        }
-        addNavRow(
-            g1,
-            R.drawable.ic_bolt,
-            getString(R.string.set_shizuku),
-            shizukuSub,
-            shizukuBadge,
-            shizukuBg,
-            shizukuFg,
-            true,
-            Runnable {
+    private fun grantOptions() {
+        val installed = ShizukuGrant.isInstalled(this)
+        val options = mutableListOf(getString(R.string.set_write_secure_no))
+        if (installed) options.add(0, "Shizuku")
+        AlertDialog.Builder(this).setTitle(R.string.set_write_secure)
+            .setItems(options.toTypedArray()) { _, index ->
+                val shizukuInst = installed && index == 0
+                val shizukuRun = shizukuInst && ShizukuGrant.isRunning(this)
+                val shizukuAuth = shizukuRun && ShizukuGrant.isPermissionGranted(this)
                 if (shizukuRun && !shizukuAuth) {
                     if (
                         ShizukuGrant.requestPermission(this, ShizukuGrant.REQ_CODE_SECURE_SETTINGS)
@@ -661,8 +674,7 @@ class SettingsActivity : Activity() {
                     copy("LuminTap ADB Grant", AccessBackend.ADB_GRANT_CMD)
                     toast(getString(R.string.toast_adb_copied))
                 }
-            },
-        )
+            }.show()
     }
 
     private fun renderQuick() {

@@ -337,7 +337,12 @@ class AccessBackend {
         }
     }
 
-    private fun apply(identity: AccessIdentity, automatic: Boolean): Result {
+    private fun apply(identity: AccessIdentity, automatic: Boolean): Result =
+        applyIdentity(identity, automatic).also {
+            Diagnostics.log(ctx, if (it.ok) Diagnostics.Event.UID_STARTED else Diagnostics.Event.UID_FAILED)
+        }
+
+    private fun applyIdentity(identity: AccessIdentity, automatic: Boolean): Result {
         synchronized(LOCK) {
             val cap = checkCapability()
             if (cap == Capability.NO_NFC) return Result(false, -1, msg(-1))
@@ -387,7 +392,11 @@ class AccessBackend {
         }
     }
 
-    fun stopAndRestore(): Result {
+    fun stopAndRestore(): Result = restoreIdentity().also {
+        Diagnostics.log(ctx, if (it.ok) Diagnostics.Event.UID_STOP else Diagnostics.Event.RESTORE_FAILED)
+    }
+
+    private fun restoreIdentity(): Result {
         synchronized(LOCK) {
             if (adapter == null) return Result(false, -1, msg(-1))
             if (!adapter.isEnabled()) {

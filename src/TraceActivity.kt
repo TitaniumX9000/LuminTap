@@ -8,7 +8,7 @@ import android.widget.TextView
 import android.widget.Toast
 import java.nio.charset.StandardCharsets
 
-abstract class TraceActivity : Activity() {
+abstract class TraceActivity : LocalActivity() {
     val traceLog: ApduTrace = ApduTrace()
     private var export: String? = null
     private var viewer: TextView? = null

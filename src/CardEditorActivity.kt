@@ -22,7 +22,7 @@ import android.widget.Toast
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-abstract class CardEditorActivity : Activity() {
+abstract class CardEditorActivity : LocalActivity() {
     protected lateinit var t: Theme
     protected lateinit var store: CardStore
     private lateinit var backend: AccessBackend

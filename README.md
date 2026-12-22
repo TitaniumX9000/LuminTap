@@ -2,6 +2,8 @@
 
 **One wallet for NFC-A identities, custom APDU responders and Type 4 NDEF tags.** LuminTap is an Android NFC reader and HCE toolkit. Build and test APDU exchanges, share an NDEF tag or schedule system NFC. Rootless UID emulation requires a compatible ROM.
 
+[Compatibility matrix and test guide](docs/compatibility.md) · The 1.8 development build adds Settings → Compatibility for local diagnostics and two-phone tests.
+
 **New in 1.7** · Kotlin-only APK with R8, JSON file backups and [DIY private HCE v2](#diy-private-hce-v2). Existing private v1 readers need an update. After a scan, close the result to release silent reader mode or tap Scan Card to read again.
 
 | Goal | Where to start |
@@ -76,7 +78,7 @@ adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETT
 - **UID backup** — Save JSON with the system file picker or copy it. Review files or pasted backups before importing. Backups contain card identifiers and notes. Store them privately.
 - **Material Design 3 Expressive Wallet**: Dynamic color, full Light/Dark mode, 8 card themes, 4 finishes (`Waves`, `Minimal`, `Grid`, `Lines`), 8 category icons, UID masking, and automatic English / Simplified Chinese localization.
 - **One-Tap Quick Settings Tile**: Tap while active to stop emulation and yield NFC routing back to **Google Wallet / Alipay / NFC Pay**; tap while idle to emulate your default card.
-- **Automation** Tap a switch to toggle or the row to configure it. Auto-Wake includes a default card, timeout and haptics. NFC Schedule turns the radio back on after each combined off window. Without exact alarm access, transitions may be delayed.
+- **Automation** Tap a switch to toggle or the row to configure it. Auto-Wake includes a default card and timeout. Haptics and app language are under Preferences. NFC Schedule turns the radio back on after each combined off window. Without exact alarm access, transitions may be delayed.
 - **MIFARE Classic Read-Only Encryption Check**: Checks standard default keys when scanning to explain clearly whether a card uses encrypted sectors.
 - **DIY Toolbox**: AES-256-GCM / HMAC-SHA256 challenge-response simulator with live Virtual Tap APDU trace, private HCE AID (`F05441504C414254`), and one-tap **Add to Wallet**.
 - **Dump import** — Import a 1024-byte Classic 1K dump or 2048 hex digits via the system picker. Review all 64 blocks before saving. Key presets preserve the trailer access bytes. This edits local data only.

@@ -1,5 +1,7 @@
 package net.stellafield.lumintap
 
+import net.stellafield.lumintap.Diagnostics.Event
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -20,6 +22,7 @@ class NfcScheduleReceiver : BroadcastReceiver() {
                 (Intent.ACTION_TIME_CHANGED == action) ||
                 (Intent.ACTION_TIMEZONE_CHANGED == action)
         ) {
+            if (action == NfcScheduler.ACTION_TICK) Diagnostics.log(app, Event.ALARM_TICK)
             val pr = goAsync()
             Thread(
                     Runnable {

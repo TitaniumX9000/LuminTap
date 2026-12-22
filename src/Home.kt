@@ -35,7 +35,7 @@ import java.util.LinkedHashSet
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-class Home : Activity() {
+class Home : LocalActivity() {
     lateinit var t: Theme
     var nfc: NfcAdapter? = null
     var ce: CardEmulation? = null

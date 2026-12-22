@@ -1,5 +1,7 @@
 package net.stellafield.lumintap
 
+import net.stellafield.lumintap.Diagnostics.Event
+
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -67,17 +69,22 @@ object NfcScheduler {
         val now = ZonedDateTime.now()
         val next: ZonedDateTime? = plan.next(now)
         if (next == null) return
-        setNfcEnabled(ctx, !plan.offAt(now))
+        val enable = !plan.offAt(now)
+        val ok = setNfcEnabled(ctx, enable)
+        Diagnostics.log(ctx, if (!ok) Event.REQUEST_FAILED else if (enable) Event.REQUEST_ON else Event.REQUEST_OFF)
         val trigger = next.toInstant().toEpochMilli()
         val pi = pendingIntent(ctx)
         try {
             if (canScheduleExactAlarms(ctx)) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+                Diagnostics.log(ctx, Event.EXACT)
             } else {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+                Diagnostics.log(ctx, Event.INEXACT)
             }
         } catch (ignored: SecurityException) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi)
+            Diagnostics.log(ctx, Event.INEXACT)
         }
     }
 

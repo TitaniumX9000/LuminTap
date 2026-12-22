@@ -16,6 +16,14 @@ public final class ApduLabTest {
         catch (IllegalArgumentException expected) {}
     }
     public static void main(String[] args) throws Exception {
+        ApduLab.Session peer = PeerProtocol.INSTANCE.card();
+        if (!PeerProtocol.INSTANCE.verify(peer::reply))
+            throw new AssertionError("Peer SELECT + READ");
+        if (PeerProtocol.INSTANCE.verify(c -> hex("9000")) ||
+                PeerProtocol.INSTANCE.verify(c -> hex("6A82")))
+            throw new AssertionError("Peer accepted wrong payload or missing route");
+        peer.reset();
+        expect(peer, ApduLab.READ, "6999");
         ApduLab.Session open = new ApduLab.Session(AID, "6F009000",
                 "# note\n80 CA 00 00 00 => 41429000\n00B0000002 => 01029000", 2, "");
         expect(open, ApduLab.READ, "6999");
