@@ -60,7 +60,7 @@ class Quick : TileService() {
                 .start()
             return
         }
-        var target: AccessIdentity? = store.findById(store.getAutoCardId())
+        var target: AccessIdentity? = store.findById(store.currentCardId())
         if (target == null) {
             val all = store.list()
             if (!all.isEmpty()) target = all.get(0)

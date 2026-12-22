@@ -1,0 +1,6 @@
+<resources>
+    <color name="widget_shell">@android:color/system_accent1_900</color>
+    <color name="widget_pill">@android:color/system_accent1_800</color>
+    <color name="widget_active">@android:color/system_accent1_700</color>
+    <color name="widget_ink">@android:color/system_accent1_100</color>
+</resources>

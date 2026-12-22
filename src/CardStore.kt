@@ -122,6 +122,8 @@ class CardStore {
         }
         if (id != null) {
             prefs.edit().remove(DIY_TOOLBOX_PROFILE_PREFIX + id).apply()
+            saveRules(rules().filterNot { it.id == id })
+            Automation.revokeCard(app, id)
         }
         persist(all)
     }
@@ -234,6 +236,8 @@ class CardStore {
         if (stop) edit.putBoolean(KEY_AUTO_ENABLED, false)
         edit.apply()
         if (stop) FieldMonitorSvc.stop(app)
+        CardWidget.refresh(app)
+        FieldMonitorSvc.refreshNotification(app)
     }
 
     fun isAutoEnabled(): Boolean {
@@ -309,6 +313,23 @@ class CardStore {
 
     fun setDiyToolboxReaderKey(key: String?) {
         prefs.edit().putString(KEY_DIY_TOOLBOX_READER_KEY, (key.orEmpty())).apply()
+    }
+
+    internal fun rules() = CardRule.decode(prefs.getString("card_rules", "").orEmpty())
+
+    internal fun saveRules(rules: List<CardRule>) {
+        prefs.edit().putString("card_rules", rules.joinToString("\n") { it.encode() }).apply()
+        StopReceiver.sendRefresh(app)
+        FieldMonitorSvc.refreshNotification(app)
+    }
+
+    fun currentCardId(): String {
+        val rules = rules()
+        if (rules.isEmpty()) return getAutoCardId()
+        val cards = list()
+        return CardRule.choose(rules, java.time.ZonedDateTime.now()) { id ->
+            cards.any { it.id == id }
+        } ?: getAutoCardId()
     }
 
     fun isScheduleEnabled(): Boolean {
@@ -470,6 +491,7 @@ class CardStore {
                 .append(c.patternId)
         }
         prefs.edit().putString(KEY_INDEX, sb.toString()).apply()
+        CardWidget.refresh(app)
     }
 
     companion object {

@@ -1,77 +1,98 @@
 package net.stellafield.lumintap
 
 import java.time.ZonedDateTime
-import java.util.ArrayList
 import java.util.BitSet
 
-class NfcPlan {
-    class Window {
-        val off: Int
-        val on: Int
+class NfcPlan(input: List<Window>) {
+    // ISO weekdays. An overnight interval belongs to the day it starts.
+    data class Window @JvmOverloads constructor(val off: Int, val on: Int, val days: Int = ALL) {
+        init {
+            require(off in 0 until DAY && on in 0 until DAY && off != on && days in 1..ALL)
+        }
 
-        constructor(off: Int, on: Int) {
-            if (off < 0 || off >= DAY || on < 0 || on >= DAY || on == off)
-                throw IllegalArgumentException("Invalid NFC window")
-            this.off = off
-            this.on = on
+        fun contains(time: ZonedDateTime): Boolean {
+            val minute = time.hour * 60 + time.minute
+            val today = time.dayOfWeek.value - 1
+            val day = if (off > on && minute < on) (today + 6) % 7 else today
+            return days and (1 shl day) != 0 &&
+                (if (off < on) minute in off until on else minute >= off || minute < on)
+        }
+
+        fun encode() = "$off,$on" + if (days == ALL) "" else ",$days"
+    }
+
+    val windows = input.toMutableList()
+    private val quiet = BitSet(WEEK)
+
+    init {
+        for (w in windows) for (day in 0..6) {
+            if (w.days and (1 shl day) == 0) continue
+            val start = day * DAY + w.off
+            val end = day * DAY + w.on + if (w.off > w.on) DAY else 0
+            quiet.set(start, minOf(end, WEEK))
+            if (end > WEEK) quiet.set(0, end - WEEK)
         }
     }
 
-    val windows: MutableList<Window>
-    private val quiet: BitSet = BitSet(DAY)
+    fun conflicts(index: Int): Boolean =
+        conflict(windows[index], index) >= 0
 
-    constructor(windows: MutableList<Window>) {
-        this.windows = ArrayList(windows)
-        for (w in windows) {
-            if (w.off < w.on) quiet.set(w.off, w.on)
-            else {
-                quiet.set(w.off, DAY)
-                quiet.set(0, w.on)
-            }
-        }
+    fun conflict(candidate: Window, skip: Int): Int {
+        val bits = NfcPlan(listOf(candidate)).quiet
+        return windows.indices.firstOrNull {
+            it != skip && bits.intersects(NfcPlan(listOf(windows[it])).quiet)
+        } ?: -1
     }
 
-    fun usable(): Boolean {
-        return !quiet.isEmpty() && quiet.cardinality() < DAY
-    }
+    fun usable() = !quiet.isEmpty && quiet.cardinality() < WEEK
 
-    fun offAt(time: ZonedDateTime): Boolean {
-        return quiet.get(time.getHour() * 60 + time.getMinute())
-    }
+    fun offAt(time: ZonedDateTime) =
+        quiet[(time.dayOfWeek.value - 1) * DAY + time.hour * 60 + time.minute]
 
     fun next(now: ZonedDateTime): ZonedDateTime? {
         if (!usable()) return null
         val off = offAt(now)
         var t = now.withSecond(0).withNano(0)
-        for (i in 0 until 3 * DAY) {
+        // A spring-forward gap can skip the only short window in a week.
+        repeat(15 * DAY) {
             t = t.plusMinutes(1)
             if (offAt(t) != off) return t
         }
         return null
     }
 
-    fun encode(): String {
-        val out = StringBuilder()
-        for (w in windows) out.append(w.off).append(',').append(w.on).append(';')
-        return out.toString()
-    }
+    fun encode() = windows.joinToString("") { it.encode() + ";" }
 
     companion object {
-        const val DAY: Int = 1440
+        const val DAY = 1440
+        const val ALL = 127
+        private const val WEEK = 7 * DAY
 
-        @JvmStatic
-        fun decode(value: String?, oldOff: Int, oldOn: Int): NfcPlan {
-            var value = value
-            val windows: MutableList<Window> = ArrayList()
-            if (value == null) value = oldOff.toString() + "," + oldOn
-            for (row in value.split(Regex(";")).toTypedArray()) {
-                val times = row.split(Regex(",")).toTypedArray()
-                if (times.size != 2) continue
-                try {
-                    windows.add(Window(Integer.parseInt(times[0]), Integer.parseInt(times[1])))
-                } catch (ignored: IllegalArgumentException) {}
-            }
-            return NfcPlan(windows)
+        fun parse(row: String): Window? {
+            val parts = row.split(',')
+            if (parts.size !in 2..3) return null
+            return try {
+                Window(parts[0].toInt(), parts[1].toInt(), parts.getOrNull(2)?.toInt() ?: ALL)
+            } catch (_: IllegalArgumentException) { null }
         }
+
+        @JvmStatic fun decode(value: String?, oldOff: Int, oldOn: Int) =
+            NfcPlan((value ?: "$oldOff,$oldOn").split(';').mapNotNull(::parse))
+    }
+}
+
+internal data class CardRule(val window: NfcPlan.Window, val id: String) {
+    fun encode() = window.encode() + ":" + id
+
+    companion object {
+        fun decode(value: String) = value.lines().mapNotNull { row ->
+            val id = row.substringAfter(':', "")
+            val window = NfcPlan.parse(row.substringBefore(':'))
+            if (window == null || id.isBlank()) null else CardRule(window, id)
+        }
+
+        // First matching, still-existing card wins. Never rewrite the fallback.
+        fun choose(rules: List<CardRule>, now: ZonedDateTime, valid: (String) -> Boolean) =
+            rules.firstOrNull { it.window.contains(now) && valid(it.id) }?.id
     }
 }

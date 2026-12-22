@@ -10,6 +10,12 @@ class QuickToggle : LocalActivity() {
         super.onCreate(savedInstanceState)
         val intent: Intent? = getIntent()
         val action = (if (intent == null) "" else intent.getAction())
+        val profile = intent?.getStringExtra(HceProfiles.ID)
+        if (profile != null) {
+            HceProfiles.list(this, null).firstOrNull { it.id == profile }?.open(this, true)
+            finish()
+            return
+        }
         val backend = AccessBackend(this)
         val store = CardStore(this)
         val app = getApplicationContext()
@@ -39,6 +45,11 @@ class QuickToggle : LocalActivity() {
                 Intent(this, Home::class.java)
                     .addFlags((Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
             )
+            finish()
+            return
+        }
+        if (ApduService.session != null || Card.diyToolboxActive) {
+            Toast.makeText(this, R.string.peer_busy, Toast.LENGTH_SHORT).show()
             finish()
             return
         }

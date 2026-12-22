@@ -58,8 +58,24 @@ object NfcScheduler {
         return String.format(Locale.ROOT, "%02d:%02d", m / 60, m % 60)
     }
 
-    @Synchronized
-    fun reschedule(ctx: Context) {
+    private fun override(ctx: Context) = ctx.getSharedPreferences("radio_override", 0)
+
+    fun overrideActive(ctx: Context): Boolean =
+        override(ctx).getLong("until", 0) > System.currentTimeMillis()
+
+    @Synchronized fun temporaryOn(ctx: Context): Boolean {
+        val store = CardStore(ctx)
+        val plan = store.schedule()
+        val now = ZonedDateTime.now()
+        if (!store.isScheduleEnabled() || !plan.offAt(now)) return false
+        val end = plan.next(now) ?: return false
+        if (!setNfcEnabled(ctx, true)) return false
+        override(ctx).edit().putLong("until", end.toInstant().toEpochMilli()).apply()
+        return true
+    }
+
+    @Synchronized fun reschedule(ctx: Context, reset: Boolean = true) {
+        if (reset) override(ctx).edit().clear().apply()
         val store = CardStore(ctx)
         val am: AlarmManager? = ctx.getSystemService(AlarmManager::class.java)
         if (am == null) return
@@ -69,7 +85,7 @@ object NfcScheduler {
         val now = ZonedDateTime.now()
         val next: ZonedDateTime? = plan.next(now)
         if (next == null) return
-        val enable = !plan.offAt(now)
+        val enable = !plan.offAt(now) || overrideActive(ctx)
         val ok = setNfcEnabled(ctx, enable)
         Diagnostics.log(ctx, if (!ok) Event.REQUEST_FAILED else if (enable) Event.REQUEST_ON else Event.REQUEST_OFF)
         val trigger = next.toInstant().toEpochMilli()

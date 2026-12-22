@@ -172,7 +172,7 @@ class FieldMonitorSvc : Service() {
         if (trigger) lastTriggerMs = now
         if (!trigger || ApduService.session != null) return
         val store = CardStore(this)
-        val card: AccessIdentity? = store.findById(store.getAutoCardId())
+        val card: AccessIdentity? = store.findById(store.currentCardId())
         if (card == null) return
         val backend = AccessBackend(this)
         if (!store.isAutoEnabled()) return
@@ -250,9 +250,10 @@ class FieldMonitorSvc : Service() {
                     (PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
                 )
             val store = CardStore(ctx)
-            val def: AccessIdentity? = store.findById(store.getAutoCardId())
+            val def: AccessIdentity? = store.findById(store.currentCardId())
             val text =
-                (if (def != null)
+                (if (store.rules().isNotEmpty()) ctx.getString(R.string.notif_card_plan, store.getAutoRevertSeconds())
+                else if (def != null)
                     ctx.getString(R.string.notif_mon_ready, def.name, store.getAutoRevertSeconds())
                 else ctx.getString(R.string.notif_mon_idle))
             val b =

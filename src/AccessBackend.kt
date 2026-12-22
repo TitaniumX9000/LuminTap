@@ -301,12 +301,15 @@ class AccessBackend {
     }
 
     private fun saveActive(id: AccessIdentity?, automatic: Boolean) {
+        if (prefs.contains("temporary_until")) Automation.cancel(ctx)
         if (id == null) {
             prefs.edit().clear().apply()
             Notifier.clear(ctx)
         } else {
             prefs
                 .edit()
+                .remove("temporary_until")
+                .remove("temporary_retry")
                 .putBoolean(KEY_ACTIVE, true)
                 .putBoolean(KEY_AUTO_OWNER, automatic)
                 .putString(KEY_ACTIVE_ID, id.id)
@@ -321,10 +324,47 @@ class AccessBackend {
             Notifier.showActive(ctx, id)
         }
         Quick.refresh(ctx)
+        CardWidget.refresh(ctx)
     }
 
     fun apply(identity: AccessIdentity): Result {
         return apply(identity, false)
+    }
+
+    fun temporary(card: AccessIdentity, seconds: Int): Result = synchronized(LOCK) {
+        if (seconds !in Automation.durations || !NfcScheduler.canScheduleExactAlarms(ctx))
+            return Result(false, -1, ctx.getString(R.string.timer_alarm))
+        if (isActiveLocally() || ApduService.session != null || Card.diyToolboxActive)
+            return Result(false, -1, ctx.getString(R.string.peer_busy))
+        val end = android.os.SystemClock.elapsedRealtime() + seconds * 1000L
+        if (!Automation.arm(ctx, end)) return Result(false, -1, ctx.getString(R.string.timer_alarm))
+        val result = apply(card)
+        if (result.ok) {
+            prefs.edit().putLong("temporary_until", end).apply()
+            Diagnostics.log(ctx, Diagnostics.Event.TEMP_START)
+            StopReceiver.sendRefresh(ctx)
+        } else Automation.cancel(ctx)
+        result
+    }
+
+    fun stopTemporary() = synchronized(LOCK) {
+        if (temporaryUntil() != 0L) expireTemporary(true)
+    }
+
+    fun temporaryUntil() = prefs.getLong("temporary_until", 0L)
+
+    fun expireTemporary(force: Boolean) = synchronized(LOCK) {
+        val end = temporaryUntil()
+        if (end == 0L) return@synchronized
+        if (!force && end > android.os.SystemClock.elapsedRealtime() &&
+            Automation.arm(ctx, end)) return@synchronized
+        if (stopAndRestore().ok) Diagnostics.log(ctx, Diagnostics.Event.TEMP_END)
+        else if (isActiveLocally() && temporaryUntil() == end && !prefs.getBoolean("temporary_retry", false)) {
+            // Keep the deadline visible and allow a retry after a transient OEM error.
+            prefs.edit().putBoolean("temporary_retry", true).apply()
+            Automation.arm(ctx, android.os.SystemClock.elapsedRealtime() + 30000L)
+        }
+        StopReceiver.sendRefresh(ctx)
     }
 
     fun isAutomatic(): Boolean {

@@ -2,6 +2,8 @@
 
 **One wallet for NFC-A identities, custom APDU responders and Type 4 NDEF tags.** LuminTap is an Android NFC reader and HCE toolkit. Build and test APDU exchanges, share an NDEF tag or schedule system NFC. Rootless UID emulation requires a compatible ROM.
 
+[1.9 Preview automation guide](docs/automation.md) · Weekly schedules, card selection, timers, desktop widget and Tasker / MacroDroid broadcasts.
+
 [Compatibility matrix and test guide](docs/compatibility.md) · The 1.8 development build adds Settings → Compatibility for local diagnostics and two-phone tests.
 
 **New in 1.7** · Kotlin-only APK with R8, JSON file backups and [DIY private HCE v2](#diy-private-hce-v2). Existing private v1 readers need an update. After a scan, close the result to release silent reader mode or tap Scan Card to read again.
@@ -10,7 +12,7 @@
 |---|---|
 | Scan and organize NFC cards | Inspect UID, ATQA, SAK and chip type. Choose colors, patterns, icons and notes in the same editor when scanning, adding or editing a card. Scanned identity fields stay locked until you confirm a warning. |
 | Use an access card | Check Settings → Permissions for device support. Toggle the default card with the Quick Settings tile or enable Auto-Wake and NFC Schedule. |
-| Schedule system NFC on/off | Set multiple daily off windows such as 23:00–07:00 and 12:30–13:30 without adding or emulating a card. Overnight and overlapping windows are supported. |
+| Schedule system NFC on/off | Set weekly off windows such as 23:00–07:00 and 12:30–13:30 without adding or emulating a card. Overnight windows are supported. New overlaps are rejected. |
 | Build a custom HCE responder | Set an AID, SELECT response and APDU rules. Test locally or with an external ISO-DEP reader. |
 | Edit a MIFARE Classic 1K dump | Import or export binary, hex or complete MCT sector text. Switch between Text and Hex with color-coded manufacturer blocks and sector trailers. |
 | Test physical smart cards | The foreground reader retains tag handling after Stop until you leave the page. Use it for custom ISO 7816-4 APDU challenge-response, NTAG 424 DNA SUN verification and SDM configuration, or MIFARE DESFire EV2/EV3 AES-128 mutual authentication. |

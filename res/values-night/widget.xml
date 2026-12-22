@@ -1,0 +1,6 @@
+<resources>
+    <color name="widget_shell">#171C25</color>
+    <color name="widget_pill">#273244</color>
+    <color name="widget_active">#384E72</color>
+    <color name="widget_ink">#DFE7FF</color>
+</resources>

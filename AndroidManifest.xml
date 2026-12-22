@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="net.stellafield.lumintap"
-    android:versionCode="23"
-    android:versionName="1.8.0">
+    android:versionCode="24"
+    android:versionName="1.9.0">
 
     <queries>
         <package android:name="moe.shizuku.privileged.api"/>
@@ -101,6 +101,15 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+
+        <receiver android:name=".CardWidget" android:exported="false"
+            android:label="@string/widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/card_widget"/>
+        </receiver>
+        <receiver android:name=".AutomationReceiver" android:exported="true"/>
 
         <receiver
             android:name=".StopReceiver"

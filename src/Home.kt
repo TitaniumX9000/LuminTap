@@ -1086,7 +1086,7 @@ class Home : LocalActivity() {
         walletList.removeAllViews()
         val cards = store.list()
         val active: AccessIdentity? = backend.getActiveIdentity()
-        val autoId = store.getAutoCardId()
+        val autoId = store.currentCardId()
         val hideUid = store.isUidHidden()
         val profiles = HceProfiles.list(this, null)
         val total = cards.size + profiles.size
@@ -1360,12 +1360,14 @@ class Home : LocalActivity() {
     protected override fun onResume() {
         super.onResume()
         foregroundResumed = true
+        if (backend.temporaryUntil() in 1L..android.os.SystemClock.elapsedRealtime())
+            backend.expireTemporary(false)
         if ((Intent.ACTION_MAIN == getIntent().getAction())) maybePromptFirstRunPermissions()
         if (
             store.isAutoEnabled() &&
                 !FieldMonitorSvc.running &&
                 !FieldMonitorSvc.starting &&
-                store.findById(store.getAutoCardId()) != null &&
+                store.findById(store.currentCardId()) != null &&
                 backend.checkCapability() == AccessBackend.Capability.READY
         ) {
             FieldMonitorSvc.start(this)
