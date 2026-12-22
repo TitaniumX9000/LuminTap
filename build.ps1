@@ -47,6 +47,12 @@ if (!(Test-Path $qr)) {
 }
 if ((Get-FileHash $qr -Algorithm SHA256).Hash -ne "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82") { throw "Invalid ZXing checksum" }
 
+$pairing = "tools/Spake2.java"
+if (!(Test-Path $pairing)) {
+    RunChecked curl.exe -fLsS --retry 3 -o $pairing https://raw.githubusercontent.com/xswl369/android-wireless-debug/05205b6417cac315ad4ab4c83d7680e4dc20d626/wirelessdebug/src/main/java/com/wirelessdebug/service/Spake2.java
+}
+if ((Get-FileHash $pairing -Algorithm SHA256).Hash -ne "13d31cbaea7dfe3842a8aaf73cccb43dd735eb3ab8dc21bec0bbb2c44976eb79") { throw "Invalid pairing dependency checksum" }
+
 if (Test-Path out/build) { Remove-Item -Recurse -Force out/build }
 New-Item -ItemType Directory -Path out/build | Out-Null
 
@@ -55,7 +61,7 @@ RunChecked aapt2 compile --dir res -o out/build/res.zip
 RunChecked aapt2 link -I $jar --manifest AndroidManifest.xml --java out/build/gen -o out/build/base.apk out/build/res.zip
 
 # Only the resource identifiers are generated Java.
-RunChecked javac -encoding UTF-8 --release 11 -classpath $jar -d out/build/resources out/build/gen/net/stellafield/lumintap/R.java
+RunChecked javac -encoding UTF-8 --release 11 -classpath $jar -d out/build/resources out/build/gen/net/stellafield/lumintap/R.java $pairing
 RunChecked java -cp "$kotlinLib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -jvm-target 11 -cp "out/build/resources;$jar;$qr;$kotlinLib/kotlin-stdlib.jar" -d out/build/classes src
 
 # Run the original JVM regression suites against the Kotlin classes.

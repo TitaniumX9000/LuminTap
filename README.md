@@ -62,6 +62,10 @@ Please share your model, full ROM build, compatibility report and separate resul
 
 ## Install
 
+**2.0 preview** checks NFC, HCE and ROM support for identity emulation on first launch. Skip any permission and revisit Settings → About → Getting started at any time.
+
+On Android 12 or later, open local pairing and Wireless debugging side by side on Wi-Fi. Enter the connection port first, then open the pairing dialog and enter its separate port and six-digit code. The client connects only to loopback and requests WRITE_SECURE_SETTINGS for the current installation. Forget LuminTap afterward and restore the previous wireless debugging setting. Shizuku, desktop ADB and configured root access are also available.
+
 1. Download `LuminTap-*.apk` from **[Releases](https://github.com/TitaniumX9000/LuminTap/releases/latest)** and install it.
 2. For identity emulation on compatible builds, grant `WRITE_SECURE_SETTINGS` once via Shizuku or ADB:
 

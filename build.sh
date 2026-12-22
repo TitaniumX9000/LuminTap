@@ -29,12 +29,17 @@ if [[ ! -f "$QR" ]]; then
   curl -fLsS --retry 3 -o "$QR" https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar
 fi
 echo "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82  $QR" | shasum -a 256 -c -
+PAIRING=tools/Spake2.java
+if [[ ! -f "$PAIRING" ]]; then
+  curl -fLsS --retry 3 -o "$PAIRING" https://raw.githubusercontent.com/xswl369/android-wireless-debug/05205b6417cac315ad4ab4c83d7680e4dc20d626/wirelessdebug/src/main/java/com/wirelessdebug/service/Spake2.java
+fi
+echo "13d31cbaea7dfe3842a8aaf73cccb43dd735eb3ab8dc21bec0bbb2c44976eb79  $PAIRING" | shasum -a 256 -c -
 rm -rf out/build
 mkdir -p out/build
 
 "$BUILD_TOOLS/aapt2" compile --dir res -o out/build/res.zip
 "$BUILD_TOOLS/aapt2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml --java out/build/gen -o out/build/base.apk out/build/res.zip
-javac -encoding UTF-8 --release 11 -classpath "$ANDROID_JAR" -d out/build/resources out/build/gen/net/stellafield/lumintap/R.java
+javac -encoding UTF-8 --release 11 -classpath "$ANDROID_JAR" -d out/build/resources out/build/gen/net/stellafield/lumintap/R.java "$PAIRING"
 java -cp "$KOTLIN_LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-reflect -no-stdlib -jvm-target 11 -cp "out/build/resources:$ANDROID_JAR:$QR:$KOTLIN_LIB/kotlin-stdlib.jar" -d out/build/classes src
 # Run the original JVM regression suites against the Kotlin classes.
 TEST_CP="out/build/classes:out/build/resources:$ANDROID_JAR:$QR:$KOTLIN_LIB/kotlin-stdlib.jar"

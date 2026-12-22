@@ -284,7 +284,9 @@ class Theme {
             v.setText(s)
             v.setTextSize(sp)
             v.setTextColor(color)
-            v.setTypeface(font(medium))
+            v.typeface = if (medium && sp >= 18f) Typeface.create(Typeface.DEFAULT, 720, false) else font(medium)
+            if (medium && sp >= 18f) v.letterSpacing = -.026f
+            if (medium && sp >= 21f) v.isAccessibilityHeading = true
             return v
         }
 
@@ -358,7 +360,8 @@ class Theme {
                 dp(ctx, 18f),
                 dp(ctx, 11f),
             )
-            b.setMinimumHeight(dp(ctx, 46f))
+            b.setMinimumHeight(dp(ctx, 50f))
+            Expressive.press(b)
             b.setClickable(true)
             b.setFocusable(true)
             if (iconRes != 0) {
@@ -371,7 +374,9 @@ class Theme {
                 b.addView(iv)
             }
             val tv = text(ctx, label, 14f, fg, true)
-            tv.setSingleLine(true)
+            tv.setMaxLines(2)
+            tv.gravity = Gravity.CENTER
+            tv.ellipsize = android.text.TextUtils.TruncateAt.END
             b.addView(tv)
             b.setOnClickListener({ v -> if (onClick != null) onClick.run() })
             return b
@@ -390,6 +395,7 @@ class Theme {
             box.gravity = Gravity.CENTER
             box.setBackground(rippleRounded(ctx, bg, withAlpha(fg, 38), 100f))
             box.setLayoutParams(ViewGroup.LayoutParams(dp(ctx, sizeDp), dp(ctx, sizeDp)))
+            Expressive.press(box)
             box.setContentDescription(desc)
             box.setClickable(true)
             box.setFocusable(true)

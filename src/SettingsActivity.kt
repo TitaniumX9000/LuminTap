@@ -81,7 +81,7 @@ class SettingsActivity : LocalActivity() {
         bkLp.rightMargin = Theme.dp(this, 12f)
         bar.addView(back, bkLp)
         screen = getIntent().getIntExtra(EXTRA_SCREEN, R.string.settings_title)
-        bar.addView(Theme.text(this, getString(screen), 26f, t.onSurface, true))
+        bar.addView(Theme.text(this, getString(screen), 29f, t.onSurface, true))
         val scroll = ScrollView(this)
         scroll.setVerticalScrollBarEnabled(false)
         val root = LinearLayout(this)
@@ -678,36 +678,7 @@ class SettingsActivity : LocalActivity() {
         )
     }
 
-    private fun grantOptions() {
-        val installed = ShizukuGrant.isInstalled(this)
-        val options = mutableListOf(getString(R.string.set_write_secure_no))
-        if (installed) options.add(0, "Shizuku")
-        AlertDialog.Builder(this).setTitle(R.string.set_write_secure)
-            .setItems(options.toTypedArray()) { _, index ->
-                val shizukuInst = installed && index == 0
-                val shizukuRun = shizukuInst && ShizukuGrant.isRunning(this)
-                val shizukuAuth = shizukuRun && ShizukuGrant.isPermissionGranted(this)
-                if (shizukuRun && !shizukuAuth) {
-                    if (
-                        ShizukuGrant.requestPermission(this, ShizukuGrant.REQ_CODE_SECURE_SETTINGS)
-                    ) {
-                        toast(getString(R.string.toast_shizuku_requested))
-                    } else {
-                        toast(getString(R.string.toast_shizuku_failed, "IPC"))
-                    }
-                } else if (shizukuRun) {
-                    runShizukuGrant()
-                } else if (shizukuInst) {
-                    if (!ShizukuGrant.openShizuku(this)) {
-                        copy("LuminTap ADB Grant", AccessBackend.ADB_GRANT_CMD)
-                        toast(getString(R.string.toast_adb_copied))
-                    }
-                } else {
-                    copy("LuminTap ADB Grant", AccessBackend.ADB_GRANT_CMD)
-                    toast(getString(R.string.toast_adb_copied))
-                }
-            }.show()
-    }
+    private fun grantOptions() = AccessOptions.show(this) { render() }
 
     private fun renderQuick() {
         val g2 = createGroupCard()
@@ -864,6 +835,8 @@ class SettingsActivity : LocalActivity() {
 
     private fun renderAbout() {
         val g6 = createGroupCard()
+        addNavRow(g6, R.drawable.ic_spark, getString(R.string.guide_replay), null, null, 0, 0, true,
+            Runnable { startActivity(Intent(this, Welcome::class.java).putExtra("replay",true)) })
         val coreDesc = "Kotlin · Android JCA"
         val appVer = version()
         addInfoRow(g6, R.drawable.ic_info, "LuminTap " + appVer, coreDesc, true)
@@ -1095,7 +1068,7 @@ class SettingsActivity : LocalActivity() {
     }
 
     private fun addSectionHeader(title: String) {
-        val tv = Theme.text(this, title, 12.5F, t.primary, true)
+        val tv = Theme.text(this, title, 15f, t.primary, true)
         tv.setPadding(Theme.dp(this, 8f), Theme.dp(this, 16f), 0, Theme.dp(this, 8f))
         content.addView(tv)
     }
@@ -1103,7 +1076,7 @@ class SettingsActivity : LocalActivity() {
     private fun createGroupCard(): LinearLayout {
         val card = LinearLayout(this)
         card.orientation = LinearLayout.VERTICAL
-        card.setBackground(Theme.rounded(this, t.surfaceLow, 24f))
+        card.setBackground(Theme.rounded(this, t.surface, 28f))
         content.addView(
             card,
             LinearLayout.LayoutParams(
@@ -1116,13 +1089,13 @@ class SettingsActivity : LocalActivity() {
 
     private fun addDivider(group: LinearLayout) {
         val div = View(this)
-        div.setBackgroundColor(Theme.withAlpha(t.outlineVar, 120))
+        div.setBackgroundColor(t.bg)
         val lp =
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                Math.max(1, Theme.dp(this, 0.7F)),
+                Theme.dp(this, 3f),
             )
-        lp.leftMargin = Theme.dp(this, 56f)
+        lp.leftMargin = 0
         group.addView(div, lp)
     }
 
@@ -1149,6 +1122,7 @@ class SettingsActivity : LocalActivity() {
             Theme.dp(this, 14f),
             Theme.dp(this, 14f),
         )
+        Expressive.press(row)
         row.setOnClickListener({ v -> onClick.run() })
         val iv = ImageView(this)
         iv.setImageResource(iconRes)
@@ -1744,27 +1718,6 @@ class SettingsActivity : LocalActivity() {
     private fun copy(label: String, text: String) {
         val cm: ClipboardManager? = getSystemService(ClipboardManager::class.java)
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, text))
-    }
-
-    private fun runShizukuGrant() {
-        ShizukuGrant.grantWriteSecureSettings(
-            this,
-            { ok, detail ->
-                runOnUiThread(
-                    Runnable task@{
-                        if (isFinishing() || isDestroyed()) return@task
-                        if (ok) {
-                            toast(getString(R.string.toast_shizuku_granted))
-                        } else if (("Requested Shizuku permission" == detail)) {
-                            toast(getString(R.string.toast_shizuku_requested))
-                        } else {
-                            toast(getString(R.string.toast_shizuku_failed, detail))
-                        }
-                        render()
-                    }
-                )
-            },
-        )
     }
 
     private fun toast(msg: String) {

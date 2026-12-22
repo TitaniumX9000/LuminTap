@@ -8,7 +8,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.nfc.NdefMessage
 import android.nfc.NdefRecord
@@ -105,20 +104,15 @@ class Home : LocalActivity() {
         }
         ready = Type4.test()
         buildLayout()
-        if (
-            Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission("android.permission.POST_NOTIFICATIONS") !=
-                    PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 3001)
-        }
+        val welcome = intent.action == Intent.ACTION_MAIN && Welcome.needed(this)
+        if (welcome && b == null) startActivityForResult(Intent(this, Welcome::class.java), 903)
         val filter = IntentFilter(ACTION_STATE_CHANGED)
         if (Build.VERSION.SDK_INT >= 33)
             registerReceiver(stateRx, filter, Context.RECEIVER_NOT_EXPORTED)
         else registerReceiver(stateRx, filter)
         handleIncomingIntent(getIntent())
         refreshUi()
-        if (store.isAutoScanOnLaunch() && !backend.isActiveLocally() && !hceActive) {
+        if (!welcome && store.isAutoScanOnLaunch() && !backend.isActiveLocally() && !hceActive) {
             startReader()
         }
     }
@@ -175,8 +169,10 @@ class Home : LocalActivity() {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
         top.addView(brandCol)
-        val title = Theme.text(this, "LuminTap", 30f, t.onSurface, true)
-        title.setLetterSpacing(-0.02F)
+        val title = Theme.text(this, "LuminTap", 29f, t.onSurface, true)
+        title.letterSpacing = -.045f
+        title.setSingleLine(true)
+        title.setAutoSizeTextTypeUniformWithConfiguration(16, 29, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         brandCol.addView(title)
         statusPill = Theme.text(this, getString(R.string.status_idle), 11.5F, t.onSurfaceVar, true)
         statusPill.setPadding(
@@ -192,7 +188,7 @@ class Home : LocalActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             )
         spLp.rightMargin = Theme.dp(this, 6f)
-        top.addView(statusPill, spLp)
+        brandCol.addView(statusPill, spLp)
         val eyeBtn = LinearLayout(this)
         eyeBtn.gravity = Gravity.CENTER
         eyeBtn.setBackground(
@@ -253,7 +249,7 @@ class Home : LocalActivity() {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
         heroTop.addView(heroTextCol)
-        heroTitle = Theme.text(this, getString(R.string.hero_ready_title), 24f, t.onSurface, true)
+        heroTitle = Theme.text(this, getString(R.string.hero_ready_title), 30f, t.onSurface, true)
         heroTextCol.addView(heroTitle)
         heroSub = Theme.text(this, getString(R.string.hero_ready_sub), 13.5F, t.onSurfaceVar, false)
         heroSub.setPadding(0, Theme.dp(this, 4f), Theme.dp(this, 8f), Theme.dp(this, 2f))
@@ -268,7 +264,7 @@ class Home : LocalActivity() {
         heroPulse = PulseHeroView(this)
         heroTop.addView(
             heroPulse,
-            LinearLayout.LayoutParams(Theme.dp(this, 64f), Theme.dp(this, 64f)),
+            LinearLayout.LayoutParams(Theme.dp(this, 86f), Theme.dp(this, 86f)),
         )
         heroActions = LinearLayout(this)
         heroActions.orientation = LinearLayout.HORIZONTAL
@@ -311,7 +307,7 @@ class Home : LocalActivity() {
         )
         root.addView(secRow)
         val secTitle =
-            Theme.text(this, getString(R.string.section_my_cards), 13.5F, t.primary, true)
+            Theme.text(this, getString(R.string.section_my_cards), 21f, t.onSurface, true)
         secRow.addView(
             secTitle,
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
@@ -335,16 +331,8 @@ class Home : LocalActivity() {
         val diyToolboxRow = LinearLayout(this)
         diyToolboxRow.orientation = LinearLayout.HORIZONTAL
         diyToolboxRow.gravity = Gravity.CENTER_VERTICAL
-        diyToolboxRow.setBackground(
-            Theme.rippleBordered(
-                this,
-                t.surfaceLow,
-                Theme.withAlpha(t.outlineVar, 120),
-                0.9F,
-                Theme.withAlpha(t.primary, 34),
-                20f,
-            )
-        )
+        diyToolboxRow.background = Expressive.shape(this, t.tertiaryCont, 14, 32, 32, 32)
+        Expressive.press(diyToolboxRow)
         diyToolboxRow.setPadding(
             Theme.dp(this, 16f),
             Theme.dp(this, 14f),
@@ -361,13 +349,13 @@ class Home : LocalActivity() {
             startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_SCREEN, R.string.studio))
         })
         val diyToolboxIconWrap = FrameLayout(this)
-        diyToolboxIconWrap.setBackground(Theme.rounded(this, t.tertiaryCont, 14f))
+        diyToolboxIconWrap.setBackground(Theme.rounded(this, t.onTertiaryCont, 24f))
         val tiwLp = LinearLayout.LayoutParams(Theme.dp(this, 40f), Theme.dp(this, 40f))
         tiwLp.rightMargin = Theme.dp(this, 12f)
         diyToolboxIconWrap.setLayoutParams(tiwLp)
         val diyToolboxIv = ImageView(this)
-        diyToolboxIv.setImageResource(R.drawable.ic_lock)
-        diyToolboxIv.setColorFilter(t.onTertiaryCont)
+        diyToolboxIv.setImageResource(R.drawable.ic_spark)
+        diyToolboxIv.setColorFilter(t.tertiaryCont)
         diyToolboxIconWrap.addView(
             diyToolboxIv,
             FrameLayout.LayoutParams(Theme.dp(this, 20f), Theme.dp(this, 20f), Gravity.CENTER),
@@ -376,7 +364,7 @@ class Home : LocalActivity() {
         val diyToolboxCol = LinearLayout(this)
         diyToolboxCol.orientation = LinearLayout.VERTICAL
         diyToolboxCol.addView(
-            Theme.text(this, getString(R.string.diy_toolbox_banner_title), 14.5F, t.onSurface, true)
+            Theme.text(this, getString(R.string.diy_toolbox_banner_title), 18f, t.onTertiaryCont, true)
         )
         diyToolboxRow.addView(
             diyToolboxCol,
@@ -445,6 +433,7 @@ class Home : LocalActivity() {
     protected override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action == Welcome.SCAN || intent.action == Welcome.STUDIO) pendingGuide = intent.action
         handleIncomingIntent(intent)
     }
 
@@ -468,68 +457,16 @@ class Home : LocalActivity() {
         if (tag != null) processTag(tag)
     }
 
-    private fun maybePromptFirstRunPermissions() {
-        if (!store.hasPromptedLaunchNfc()) {
-            val state = backend.checkTagLaunchState()
-            if (state == AccessBackend.TagLaunchState.UNLISTED) {
-                store.setPromptedLaunchNfc(true)
-                SettingsActivity.offerTagLaunch(this, backend, this::refreshUi)
-                return
-            }
-            if (
-                state == AccessBackend.TagLaunchState.DENIED &&
-                    AccessBackend.canOpenLaunchViaNfcSettings(this)
-            ) {
-                store.setPromptedLaunchNfc(true)
-                Theme.dialog(this)
-                    .setTitle(getString(R.string.dialog_launch_nfc_title))
-                    .setMessage(getString(R.string.dialog_launch_nfc_msg))
-                    .setPositiveButton(
-                        getString(R.string.btn_go_settings),
-                        { d, w ->
-                            if (!AccessBackend.openLaunchViaNfcSettings(this)) {
-                                showSnack(getString(R.string.toast_no_settings_page))
-                            }
-                        },
-                    )
-                    .setNegativeButton(getString(R.string.btn_not_now), null)
-                    .show()
-                return
-            }
-        }
-        maybePromptSchedulePerm()
-    }
+    private var pendingGuide: String? = null
 
-    private fun maybePromptSchedulePerm() {
-        if (store.hasPromptedSchedulePerm()) return
-        if (NfcScheduler.canScheduleExactAlarms(this) && backend.hasWriteSecureSettings()) {
-            store.setPromptedSchedulePerm(true)
-            return
+    private fun openGuideTarget() {
+        val target = pendingGuide ?: return
+        pendingGuide = null
+        if (target == Welcome.STUDIO)
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_SCREEN, R.string.studio))
+        else if (target == Welcome.SCAN && !backend.isActiveLocally() && !hceActive) {
+            if (nfc?.isEnabled == true) startReader() else NfcPages.open(this)
         }
-        store.setPromptedSchedulePerm(true)
-        Theme.dialog(this)
-            .setTitle(getString(R.string.dialog_sched_perm_title))
-            .setMessage(
-                (if (backend.hasWriteSecureSettings()) R.string.ui_exact_only
-                else
-                    (if (NfcScheduler.canScheduleExactAlarms(this)) R.string.ui_secure_only
-                    else R.string.dialog_sched_perm_msg))
-            )
-            .setPositiveButton(
-                getString(R.string.btn_go_settings),
-                { d, w ->
-                    if (!NfcScheduler.canScheduleExactAlarms(this)) {
-                        NfcScheduler.openExactAlarmSettings(this)
-                    } else {
-                        startActivity(
-                            Intent(this, SettingsActivity::class.java)
-                                .putExtra(SettingsActivity.EXTRA_SCREEN, R.string.permissions_title)
-                        )
-                    }
-                },
-            )
-            .setNegativeButton(getString(R.string.btn_not_now), null)
-            .show()
     }
 
     private fun processTag(tag: Tag) {
@@ -721,6 +658,7 @@ class Home : LocalActivity() {
 
     protected override fun onActivityResult(request: Int, result: Int, data: Intent?) {
         super.onActivityResult(request, result, data)
+        if (request == 903 && result == RESULT_OK) pendingGuide = data?.action
         if (request == 801 && result == RESULT_OK) {
             lastScanned = null
             stopReader()
@@ -851,7 +789,7 @@ class Home : LocalActivity() {
             statusPill.setText(getString(R.string.status_nfc_off))
             statusPill.setTextColor(t.onWarnCont)
             statusPill.setBackground(Theme.rounded(this, t.warnCont, 100f))
-            heroCard.setBackground(Theme.rounded(this, t.warnCont, 28f))
+            heroCard.setBackground(Expressive.shape(this, t.warnCont,38,38,12,38))
             heroTitle.setText(getString(R.string.hero_nfc_off_title))
             heroTitle.setTextColor(t.onWarnCont)
             heroSub.setText(getString(R.string.hero_nfc_off_sub))
@@ -878,14 +816,14 @@ class Home : LocalActivity() {
                 Theme.rounded(this, (if (scanning) t.primaryCont else t.surfaceHigh), 100f)
             )
             heroCard.setBackground(
-                Theme.rounded(this, (if (scanning) t.primaryCont else t.surface), 28f)
+                Expressive.shape(this, if (scanning) t.tertiaryCont else t.primaryCont, 38, 38, 12, 38)
             )
             heroTitle.setText(
                 getString(
                     (if (scanning) R.string.hero_scanning_title else R.string.hero_ready_title)
                 )
             )
-            heroTitle.setTextColor((if (scanning) t.onPrimaryCont else t.onSurface))
+            heroTitle.setTextColor(if (scanning) t.onTertiaryCont else t.onPrimaryCont)
             heroSub.visibility = View.GONE
             heroSub.setTextColor((if (scanning) t.onPrimaryCont else t.onSurfaceVar))
             if (cap != AccessBackend.Capability.READY) {
@@ -931,7 +869,9 @@ class Home : LocalActivity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                 )
-            pLp.rightMargin = Theme.dp(this, 10f)
+            pLp.width = 0
+            pLp.weight = 1f
+            pLp.rightMargin = Theme.dp(this, 8f)
             heroActions.addView(primaryBtn, pLp)
             if (!scanning) {
                 heroActions.addView(
@@ -1363,7 +1303,6 @@ class Home : LocalActivity() {
         if (backend.isActiveLocally()) FieldEvents.refresh(this)
         if (backend.temporaryUntil() in 1L..android.os.SystemClock.elapsedRealtime())
             backend.expireTemporary(false)
-        if ((Intent.ACTION_MAIN == getIntent().getAction())) maybePromptFirstRunPermissions()
         if (
             store.isAutoEnabled() &&
                 !FieldMonitorSvc.running &&
@@ -1376,6 +1315,7 @@ class Home : LocalActivity() {
         updateEyeIcon()
         refreshUi()
         enableFgDispatch()
+        openGuideTarget()
     }
 
     protected override fun onPause() {

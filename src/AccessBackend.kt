@@ -504,8 +504,6 @@ class AccessBackend {
         const val PERM_WRITE_SECURE: String = "android.permission.WRITE_SECURE_SETTINGS"
         const val ACTION_CHANGE_TAG_INTENT_PREFERENCE: String =
             "android.nfc.action.CHANGE_TAG_INTENT_PREFERENCE"
-        const val ADB_GRANT_CMD: String =
-            "adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETTINGS"
         const val STATUS_OK: Int = 0
         const val STATUS_NFC_NOT_ENABLED: Int = 1
         const val STATUS_FAILED_INTERNAL: Int = 2

@@ -1,28 +1,11 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- High-contrast deep teal contactless waves centered cleanly at (54, 54) -->
-    <path
-        android:fillColor="#004D45"
-        android:pathData="M42.1,54 m-3.3,0 a3.3,3.3 0 1,0 6.6,0 a3.3,3.3 0 1,0 -6.6,0"/>
-    <path
-        android:strokeColor="#00695C"
-        android:strokeWidth="4.0"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M49.1,47.5 A9.5,9.5 0 0,1 49.1,60.5"/>
-    <path
-        android:strokeColor="#00897B"
-        android:strokeWidth="4.0"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M55.4,42 A17,17 0 0,1 55.4,66"/>
-    <path
-        android:strokeColor="#00A896"
-        android:strokeWidth="4.0"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M61.7,36.5 A24.5,24.5 0 0,1 61.7,71.5"/>
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="50" android:pivotY="46" android:rotation="-22">
+        <path android:fillColor="#BDABFF" android:pathData="M28,37 Q28,31 34,31 H65 Q71,31 71,37 V55 Q71,61 65,61 H34 Q28,61 28,55 Z"/>
+    </group>
+    <group android:pivotX="55" android:pivotY="58" android:rotation="9">
+        <path android:fillColor="#D4FA78" android:fillType="evenOdd" android:pathData="M29,48 Q29,40 37,40 H73 Q81,40 81,48 V68 Q81,76 73,76 H37 Q29,76 29,68 Z"/>
+        <path android:fillColor="#201B38" android:pathData="M63,44 C64,53 67,56 77,58 C67,60 64,63 63,72 C61,63 58,60 49,58 C58,56 61,53 63,44 Z M36,66 A2,2 0 0,1 38,64 H46 A2,2 0 0,1 46,68 H38 A2,2 0 0,1 36,66 Z"/>
+    </group>
 </vector>

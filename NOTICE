@@ -3,3 +3,6 @@ LuminTap
 This product includes portions of ZXing Core 3.5.3.
 Copyright ZXing authors. Licensed under the Apache License, Version 2.0.
 https://github.com/zxing/zxing
+
+SPAKE2 client dependency from xswl369/android-wireless-debug, Apache License 2.0.
+https://raw.githubusercontent.com/xswl369/android-wireless-debug/05205b6417cac315ad4ab4c83d7680e4dc20d626/wirelessdebug/src/main/java/com/wirelessdebug/service/Spake2.java

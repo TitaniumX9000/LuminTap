@@ -41,6 +41,9 @@
             android:name="moe.shizuku.client.V3_SUPPORT"
             android:value="true"/>
 
+        <activity android:name=".Welcome" android:exported="false"/>
+        <activity android:name=".PairActivity" android:exported="false" android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"/>
         <activity
             android:name=".Home"
             android:exported="true"
