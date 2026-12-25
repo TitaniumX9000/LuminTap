@@ -137,9 +137,7 @@ abstract class CardEditorActivity : LocalActivity() {
             Theme.dp(this, 14f),
             Theme.dp(this, 12f),
         )
-        val aiv = ImageView(this)
-        aiv.setImageResource(R.drawable.ic_bolt)
-        aiv.setColorFilter(t.primary)
+        val aiv = Theme.tintedIcon(this, R.drawable.ic_bolt, t.primary)
         val ailp = LinearLayout.LayoutParams(Theme.dp(this, 22f), Theme.dp(this, 22f))
         ailp.rightMargin = Theme.dp(this, 14f)
         autoRow.addView(aiv, ailp)
@@ -156,7 +154,7 @@ abstract class CardEditorActivity : LocalActivity() {
             store.setAutoCardId((if (checked) card.id else ""))
             FieldMonitorSvc.refreshNotification(this)
             refreshPreviewAndActions()
-            StopReceiver.sendRefresh(this)
+            AppState.publish(this, AppState.WALLET)
             toast(
                 (if (checked) getString(R.string.toast_auto_set, card.name)
                 else getString(R.string.toast_auto_clear))
@@ -183,7 +181,7 @@ abstract class CardEditorActivity : LocalActivity() {
                                     nfcExec.execute(Runnable { backend.stopAndRestore() })
                                 store.delete(card.id)
                                 FieldMonitorSvc.refreshNotification(this)
-                                StopReceiver.sendRefresh(this)
+                                AppState.publish(this, AppState.WALLET)
                                 toast(getString(R.string.toast_deleted, card.name))
                                 finish()
                             },
@@ -229,19 +227,10 @@ abstract class CardEditorActivity : LocalActivity() {
     protected fun onCardSaved(saved: AccessIdentity) {
         CardWidget.refresh(this)
         card = saved
-        if (isCurrentActive()) {
-            getSharedPreferences("lumintap_backend", MODE_PRIVATE)
-                .edit()
-                .putString("active_name", card.name)
-                .putInt("active_style", card.styleId)
-                .putInt("active_icon", card.iconId)
-                .putInt("active_pattern", card.patternId)
-                .apply()
-            Notifier.showActive(this, card)
-        }
+        backend.updateAppearance(card)
         Quick.refresh(this)
         FieldMonitorSvc.refreshNotification(this)
-        StopReceiver.sendRefresh(this)
+        AppState.publish(this, AppState.WALLET)
         refreshPreviewAndActions()
     }
 
@@ -327,7 +316,7 @@ abstract class CardEditorActivity : LocalActivity() {
                         } catch (ignored: Throwable) {}
                     }
                 }
-                StopReceiver.sendRefresh(this)
+                AppState.publish(this, AppState.WALLET)
                 runOnUiThread(
                     Runnable task@{
                         nfcBusy = false
@@ -388,9 +377,7 @@ abstract class CardEditorActivity : LocalActivity() {
             Theme.dp(this, 16f),
             Theme.dp(this, 14f),
         )
-        val iv = ImageView(this)
-        iv.setImageResource(iconRes)
-        iv.setColorFilter(color)
+        val iv = Theme.tintedIcon(this, iconRes, color)
         val ilp = LinearLayout.LayoutParams(Theme.dp(this, 21f), Theme.dp(this, 21f))
         ilp.rightMargin = Theme.dp(this, 14f)
         row.addView(iv, ilp)

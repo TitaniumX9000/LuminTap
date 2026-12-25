@@ -112,6 +112,20 @@ class AccessBackend {
         this.emulateArity = arity
         this.derpStateMethod = state
         this.initError = err
+        // vermeer releases its UID on client death. Never replay a previous
+        // process's card or extend a timed session after a cold start.
+        if (Build.DEVICE.equals("vermeer", true) && !checkedSession) synchronized(LOCK) {
+            if (!checkedSession) {
+                checkedSession = true
+                if (isActiveLocally()) {
+                    if (temporaryUntil() != 0L) Automation.cancel(ctx)
+                    prefs.edit().clear().apply()
+                    Notifier.clear(ctx)
+                    CardWidget.refresh(ctx)
+                    Quick.refresh(ctx)
+                }
+            }
+        }
     }
 
     private fun invokeEmulate(
@@ -301,9 +315,11 @@ class AccessBackend {
     }
 
     private fun saveActive(id: AccessIdentity?, automatic: Boolean) {
+        val wasWarm = session() == UidSession.PREACTIVATED
         if (prefs.contains("temporary_until")) Automation.cancel(ctx)
         if (id == null) {
             prefs.edit().clear().apply()
+            ctx.stopService(android.content.Intent(ctx, UidSessionService::class.java))
             Notifier.clear(ctx)
         } else {
             prefs
@@ -312,6 +328,7 @@ class AccessBackend {
                 .remove("temporary_retry")
                 .putBoolean(KEY_ACTIVE, true)
                 .putBoolean(KEY_AUTO_OWNER, automatic)
+                .remove(KEY_WARM)
                 .putString(KEY_ACTIVE_ID, id.id)
                 .putString(KEY_ACTIVE_NAME, id.name)
                 .putString(KEY_ACTIVE_UID, id.uidHex())
@@ -326,6 +343,16 @@ class AccessBackend {
         Quick.refresh(ctx)
         CardWidget.refresh(ctx)
         FieldEvents.refresh(ctx)
+        if (wasWarm) FieldMonitorSvc.refreshNotification(ctx)
+    }
+
+    internal fun updateAppearance(card: AccessIdentity) = synchronized(LOCK) {
+        if (getActiveIdentity()?.sameHardware(card) == true) {
+            prefs.edit().putString(KEY_ACTIVE_NAME, card.name)
+                .putInt(KEY_ACTIVE_STYLE, card.styleId).putInt(KEY_ACTIVE_ICON, card.iconId)
+                .putInt(KEY_ACTIVE_PATTERN, card.patternId).apply()
+            Notifier.showActive(ctx, card)
+        }
     }
 
     fun apply(identity: AccessIdentity): Result {
@@ -343,7 +370,7 @@ class AccessBackend {
         if (result.ok) {
             prefs.edit().putLong("temporary_until", end).apply()
             Diagnostics.log(ctx, Diagnostics.Event.TEMP_START)
-            StopReceiver.sendRefresh(ctx)
+            AppState.publish(ctx, AppState.SESSION)
         } else Automation.cancel(ctx)
         result
     }
@@ -365,17 +392,31 @@ class AccessBackend {
             prefs.edit().putBoolean("temporary_retry", true).apply()
             Automation.arm(ctx, android.os.SystemClock.elapsedRealtime() + 30000L)
         }
-        StopReceiver.sendRefresh(ctx)
+        AppState.publish(ctx, AppState.SESSION)
     }
 
-    fun isAutomatic(): Boolean {
-        return isActiveLocally() && prefs.getBoolean(KEY_AUTO_OWNER, false)
+    internal fun session() = UidSession.from(isActiveLocally(), prefs.getBoolean(KEY_AUTO_OWNER, false),
+        temporaryUntil() != 0L, prefs.getBoolean(KEY_WARM, false))
+
+    fun isAutomatic() = session().automatic
+
+    fun stopAutomatic(expiring: Boolean = false): Boolean = synchronized(LOCK) {
+        session().mayStop(expiring) && stopAndRestore().ok
     }
 
-    fun stopAutomatic(): Boolean {
-        synchronized(LOCK) {
-            return isAutomatic() && stopAndRestore().ok
+    internal fun reconcilePlan(card: AccessIdentity?): Boolean = synchronized(LOCK) {
+        val active = getActiveIdentity()
+        val same = card != null && active?.id == card.id && active.sameHardware(card)
+        when (session().plan(card != null, same)) {
+            UidSession.Change.KEEP -> return@synchronized true
+            UidSession.Change.STOP -> return@synchronized stopAutomatic() || !isAutomatic()
+            UidSession.Change.SWITCH -> if (!stopAutomatic()) return@synchronized false
+            UidSession.Change.PROMOTE -> Unit
+            UidSession.Change.START -> Unit
         }
+        if (!isActiveLocally() && !startAutomatic(requireNotNull(card))) return@synchronized false
+        prefs.edit().putBoolean(KEY_WARM, true).apply()
+        true
     }
 
     private fun apply(identity: AccessIdentity, automatic: Boolean): Result =
@@ -406,6 +447,12 @@ class AccessBackend {
                 val code = (if ((ret is Int)) ret as Int else STATUS_FAILED_INTERNAL)
                 if (code == STATUS_OK) {
                     saveActive(identity, automatic)
+                    if (!automatic) try {
+                        ctx.startForegroundService(android.content.Intent(ctx, UidSessionService::class.java))
+                    } catch (e: RuntimeException) {
+                        stopAndRestore()
+                        throw e
+                    }
                     return Result(true, code, ctx.getString(R.string.ui_active, identity.name))
                 }
                 return Result(
@@ -507,9 +554,11 @@ class AccessBackend {
         const val STATUS_OK: Int = 0
         const val STATUS_NFC_NOT_ENABLED: Int = 1
         const val STATUS_FAILED_INTERNAL: Int = 2
+        @Volatile private var checkedSession = false
         private val LOCK: Any = Any()
         private const val PREF: String = "lumintap_backend"
         private const val KEY_ACTIVE: String = "active"
+        private const val KEY_WARM = "preactivated"
         private const val KEY_AUTO_OWNER: String = "auto_owner"
         private const val KEY_ACTIVE_ID: String = "active_id"
         private const val KEY_ACTIVE_NAME: String = "active_name"

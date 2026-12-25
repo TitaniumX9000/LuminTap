@@ -30,14 +30,18 @@ internal object AccessOptions {
         }
         val head = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16),dp(14),dp(14),dp(14))
+            val verticalPadding = dp(if (guide) 13 else 14)
+            setPadding(dp(16), verticalPadding, dp(if (guide) 16 else 14), verticalPadding)
             background = Theme.rippleRounded(host,0,Theme.withAlpha(t.primary,36),24f)
         }
-        val icon = ImageView(this).apply {
-            setImageResource(R.drawable.ic_shield)
-            setColorFilter(t.primary)
+        val iconSize = if (guide) 23 else 38
+        val icon =
+            if (guide) Theme.tintedIcon(host, R.drawable.ic_shield, t.primary)
+            else Theme.settingsRowIcon(host, R.drawable.ic_shield)
+        val iconLp = LinearLayout.LayoutParams(dp(iconSize), dp(iconSize)).apply {
+            rightMargin = dp(if (guide) 14 else 16)
         }
-        head.addView(icon,dp(24),dp(24))
+        head.addView(icon, iconLp)
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(Theme.text(this,getString(R.string.set_write_secure),16f,t.onSurface,true))
         val summary = when {
@@ -47,9 +51,12 @@ internal object AccessOptions {
             else -> R.string.grant_help
         }
         column.addView(Theme.text(this,getString(summary),13f,if (revoke) t.onSurfaceVar else t.primary,!revoke))
-        head.addView(column,LinearLayout.LayoutParams(0,-2,1f).apply { setMargins(dp(14),0,dp(6),0) })
-        val arrow = ImageView(this).apply { setImageResource(R.drawable.ic_chevron); setColorFilter(t.primary) }
-        head.addView(arrow,dp(22),dp(22))
+        head.addView(column,LinearLayout.LayoutParams(0,-2,1f).apply {
+            rightMargin = dp(6)
+        })
+        val arrow = Theme.tintedIcon(this, R.drawable.ic_chevron, t.primary)
+        val arrowSize = dp(if (guide) 20 else 22)
+        head.addView(arrow, arrowSize, arrowSize)
         container.addView(head)
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

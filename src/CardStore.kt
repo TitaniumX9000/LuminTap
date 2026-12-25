@@ -230,6 +230,7 @@ class CardStore {
     }
 
     fun setAutoCardId(id: String?) {
+        app.getSharedPreferences("widget_ui",0).edit().remove("profile").apply()
         val clear = id == null || id.isEmpty()
         val edit = prefs.edit().putString(KEY_AUTO_ID, (if (clear) "" else id))
         val stop = clear && isAutoEnabled()
@@ -319,7 +320,8 @@ class CardStore {
 
     internal fun saveRules(rules: List<CardRule>) {
         prefs.edit().putString("card_rules", rules.joinToString("\n") { it.encode() }).apply()
-        StopReceiver.sendRefresh(app)
+        FieldMonitorSvc.refreshPlan()
+        AppState.publish(app, AppState.PLAN)
         FieldMonitorSvc.refreshNotification(app)
     }
 

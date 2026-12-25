@@ -64,6 +64,12 @@ jobs:
           ./build.sh
           cp LuminTap.apk "LuminTap-${{ steps.meta.outputs.version }}.apk"
 
+      - name: Check signed APK size
+        run: |
+          bytes=$(stat -c %s LuminTap.apk)
+          echo "Signed APK · $bytes bytes (budget 409600)" >> "$GITHUB_STEP_SUMMARY"
+          test "$bytes" -le 409600
+
       - name: Remove temporary keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/taplab-release.jks"

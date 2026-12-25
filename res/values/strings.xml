@@ -454,7 +454,11 @@
     <string name="automation">Automation</string>
     <string name="automate_sub">Card schedules, timers and shortcuts</string>
     <string name="card_rules">Card schedule</string>
-    <string name="rule_help">Auto-Wake and the tile use the scheduled UID card on the next tap. Otherwise they use the default. Active cards stay unchanged.</string>
+    <string name="rule_help">Auto-Wake and the tile use the scheduled card or fall back to the default. Enable UID preactivation per window to keep a card ready.</string>
+    <string name="uid_warm">UID preactivation</string>
+    <string name="uid_first">Some readers check the UID before Auto-Wake responds. Tap again or enable UID preactivation in Automation → Card schedule.</string>
+    <string name="uid_warm_help">The first tap can be too early for Auto-Wake. With Auto-Wake and NFC on, keep this UID active even when locked, then return to on-demand activation. Manual sessions take priority.</string>
+    <string name="uid_warm_ready">UID preactivated · %1$s</string>
     <string name="card_rule_add">Add card schedule</string>
     <string name="card_rule_from">From</string>
     <string name="rule_until">Until</string>
@@ -472,7 +476,7 @@
     <string name="timer_end">Stop temporary card</string>
     <string name="timer_no_card">Save a UID card first</string>
     <string name="pin_card">Pin a card to Home screen</string>
-    <string name="pin_help">Tap to toggle a UID card or open an APDU or NDEF profile. The card name is visible to the launcher.</string>
+    <string name="pin_help">Tap to toggle emulation. Start cards requiring a key in Wallet. Card names are visible to the launcher.</string>
     <string name="pin_fail">This launcher cannot pin the shortcut</string>
     <string name="external_add">vFlow / Tasker / MacroDroid</string>
     <string name="external_help">Create a private token for one card and timer. Anyone holding it can start this card when the phone is unlocked. Only share it with a trusted automation app.</string>
@@ -486,9 +490,9 @@
     <string name="conflict">Overlaps %1$s</string>
     <string name="legacy_conflict">Existing windows overlap. Edit or delete the marked windows. Until then, existing schedules run as before.</string>
     <string name="widget">Default card widget</string>
-    <string name="widget_help">Tap either half to cycle default cards without starting emulation. The launcher displays card names and images.</string>
-    <string name="widget_prev">Previous default card</string>
-    <string name="widget_next">Next default card</string>
+    <string name="widget_help">Tap the sides to browse and the center to start or stop. Selecting a UID card updates the default. HCE cards leave Auto-Wake unchanged. The launcher sees names and artwork.</string>
+    <string name="widget_prev">Previous card</string>
+    <string name="widget_next">Next card</string>
     <string name="widget_add">Add widget</string>
     <string name="widget_manual">Long press the Home screen to add a widget</string>
     <string name="overnight">Next day</string>
@@ -601,7 +605,6 @@
     <string name="nav_studio">Studio</string>
     <string name="nav_settings">Settings</string>
     <string name="diag_issue">Copy and open issue</string>
-    <string name="widget_default_next">Next default card</string>
     <string name="vault_limit">Backup exceeds 16 MiB. Reduce the number of photos and try again.</string>
     <string name="vault_stop">Stop emulation, Auto-Wake and NFC Schedule first.</string>
     <string name="vault_in_use">A backup is in progress.</string>
@@ -631,6 +634,20 @@
     <string name="access_expand">Show methods</string>
     <string name="access_collapse">Hide methods</string>
     <string name="edit_data">Edit data</string>
-    <string name="foreground_only">Foreground only</string>
-    <string name="open_session">Open session</string>
+    <string name="route_failed">Check NFC and system routing. Could not sync routes.</string>
+    <string name="route_duplicate">This AID is active. Stop its card first.</string>
+    <string name="route_reserved">Use a private AID starting with F or a standard NDEF card. Test other AIDs in Studio.</string>
+    <string name="route_key">Enter the key in Wallet. It stays in memory only. Enable again after process exit.</string>
+    <string name="widget_toggle">Toggle selected card</string>
+    <string name="widget_idle">Tap center to start</string>
+    <string name="widget_live">Active · Tap to stop</string>
+    <string name="widget_key">Enter key in Wallet</string>
+    <string name="routes_title">Active HCE routes</string>
+    <string name="routes_stop">Stop all HCE cards</string>
+    <string name="top_card">Pin to top</string>
+    <string name="unpin_card">Unpin</string>
+    <string name="uid_copy">Copy UID</string>
+    <string name="trace_replay">Offline replay</string>
+    <string name="trace_hint">Paste a full → / ← trace to compare replies with this draft. No NFC traffic. Random challenges may differ.</string>
+    <string name="vault_delta">Card changes · %1$d added, %2$d changed, %3$d removed</string>
 </resources>

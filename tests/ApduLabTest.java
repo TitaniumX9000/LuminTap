@@ -15,7 +15,38 @@ public final class ApduLabTest {
         try { call.run(); throw new AssertionError(); }
         catch (IllegalArgumentException expected) {}
     }
+    private static void multiAid() {
+        AidRouter router = new AidRouter();
+        java.util.List<ApduLab.Responder> routes = Arrays.asList(
+            new ApduLab.Session("F001020304", "019000", ApduLab.SAMPLE_RULE, ApduLab.RAW, ""),
+            new ApduLab.Session("F001020305", "029000", ApduLab.SAMPLE_RULE, ApduLab.RAW, ""));
+        String[][] vectors = {
+            { ApduLab.READ, "6A82" },
+            { "00A4040005F001020304", "019000" },
+            { "00A4040005F00102030500", "029000" },
+            { "00A4040005F001020306", "6A82" },
+            { ApduLab.READ, "6A82" },
+            { "00A4040005F001020304", "019000" },
+            { "00A4040010FF", "6A82" },
+            { ApduLab.READ, "6A82" }
+        };
+        for (String[] v : vectors)
+            if (!hex(router.reply(routes, hex(v[0]))).equals(v[1])) throw new AssertionError(v[0]);
+        router.reply(routes, hex(vectors[1][0]));
+        router.reset();
+        if (!hex(router.reply(routes, hex(ApduLab.READ))).equals("6A82"))
+            throw new AssertionError("Selection survived field loss");
+    }
+
     public static void main(String[] args) throws Exception {
+        multiAid();
+        ApduLab.Session replay = new ApduLab.Session(AID,"9000",ApduLab.SAMPLE_RULE,ApduLab.RAW,"");
+        ApduTrace captured = new ApduTrace();
+        captured.add("→ " + SELECT + "\n← 9000\n→ " + ApduLab.READ + "\n← 4C756D696E5461709000");
+        if (!ApduTrace.replay(captured.text(),replay).startsWith("✓ 2/2")) throw new AssertionError("Replay");
+        if (!ApduTrace.replay("→ " + SELECT + "\n← 6A82",replay).contains("≠ #1")) throw new AssertionError("Mismatch");
+        invalid(() -> ApduTrace.replay("→ " + SELECT,replay));
+        invalid(() -> ApduTrace.replay("← 9000",replay));
         Studio studio = Studio.INSTANCE;
         if (!studio.tlv(hex("6F058403414243")).contains("84 [3] 414243")) throw new AssertionError();
         invalid(() -> studio.tlv(hex("6F028402")));

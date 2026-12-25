@@ -51,6 +51,36 @@ class ApduTrace {
     }
 
     companion object {
+        @JvmStatic fun replay(text: String, local: ApduLab.Responder): String {
+            require(text.length in 1..LIMIT)
+            val out = StringBuilder()
+            var pending: String? = null
+            var step = 0
+            var failed = 0
+            local.reset()
+            for (line in text.lineSequence().map { it.trim() }) {
+                when {
+                    line.startsWith("→") -> {
+                        require(pending == null && ++step <= 256)
+                        pending = hex(local.reply(ApduLab.command(line.drop(1).trim())))
+                        out.appendLine(line).appendLine("← $pending")
+                    }
+                    line.startsWith("←") -> {
+                        val expected = hex(ApduLab.response(line.drop(1).trim()))
+                        require(pending != null)
+                        if (pending != expected) {
+                            failed++
+                            out.appendLine("≠ #$step · $expected")
+                        }
+                        pending = null
+                    }
+                }
+                require(out.length <= LIMIT)
+            }
+            require(step > 0 && pending == null)
+            return "✓ " + (step-failed) + "/$step · ≠ $failed\n$out"
+        }
+
         private const val LIMIT: Int = 65536
 
         @JvmStatic

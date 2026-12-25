@@ -34,13 +34,11 @@ import java.util.LinkedHashSet
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-class Home : LocalActivity() {
-    lateinit var t: Theme
+class Home : PanelHost() {
+    private lateinit var pages: LuminPages
     var nfc: NfcAdapter? = null
     var ce: CardEmulation? = null
     var service: ComponentName? = null
-    lateinit var backend: AccessBackend
-    lateinit var store: CardStore
     lateinit var frame: FrameLayout
     lateinit var scroll: ScrollView
     lateinit var root: LinearLayout
@@ -82,16 +80,14 @@ class Home : LocalActivity() {
     val stateRx: BroadcastReceiver =
         object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
-                refreshUi()
+                val mask = AppState.changes(i)
+                if (mask and (AppState.WALLET or AppState.SESSION or AppState.SETTINGS) != 0) refreshUi()
+                if (mask and (AppState.SETTINGS or AppState.PLAN) != 0) refreshSettings()
             }
         }
 
     protected override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        t = Theme.of(this)
-        Theme.applyEdgeToEdge(this, t)
-        backend = AccessBackend(this)
-        store = CardStore(this)
         Card.setCustomPayload(Type4.encodeTextFile("en", store.getNdefText()))
         nfc = NfcAdapter.getDefaultAdapter(this)
         if (nfc != null) {
@@ -106,13 +102,13 @@ class Home : LocalActivity() {
         buildLayout()
         val welcome = intent.action == Intent.ACTION_MAIN && Welcome.needed(this)
         if (welcome && b == null) startActivityForResult(Intent(this, Welcome::class.java), 903)
-        val filter = IntentFilter(ACTION_STATE_CHANGED)
+        val filter = IntentFilter(AppState.ACTION)
         if (Build.VERSION.SDK_INT >= 33)
             registerReceiver(stateRx, filter, Context.RECEIVER_NOT_EXPORTED)
         else registerReceiver(stateRx, filter)
+        if (b != null) pages.open(b.getInt("tab"),false)
         handleIncomingIntent(getIntent())
-        refreshUi()
-        if (!welcome && store.isAutoScanOnLaunch() && !backend.isActiveLocally() && !hceActive) {
+        if (pages.current == 0 && !welcome && store.isAutoScanOnLaunch() && !backend.isActiveLocally() && !hceActive && !WalletHce.active(this)) {
             startReader()
         }
     }
@@ -169,11 +165,15 @@ class Home : LocalActivity() {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
         top.addView(brandCol)
+        val titleRow = LinearLayout(this)
+        titleRow.orientation = LinearLayout.HORIZONTAL
+        titleRow.gravity = Gravity.CENTER_VERTICAL
         val title = Theme.text(this, "LuminTap", 29f, t.onSurface, true)
         title.letterSpacing = -.045f
         title.setSingleLine(true)
+        title.ellipsize = TextUtils.TruncateAt.END
         title.setAutoSizeTextTypeUniformWithConfiguration(16, 29, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-        brandCol.addView(title)
+        titleRow.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         statusPill = Theme.text(this, getString(R.string.status_idle), 11.5F, t.onSurfaceVar, true)
         statusPill.setPadding(
             Theme.dp(this, 11f),
@@ -187,31 +187,9 @@ class Home : LocalActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             )
-        spLp.rightMargin = Theme.dp(this, 6f)
-        brandCol.addView(statusPill, spLp)
-        val eyeBtn = LinearLayout(this)
-        eyeBtn.gravity = Gravity.CENTER
-        eyeBtn.setBackground(
-            Theme.rippleRounded(this, t.surface, Theme.withAlpha(t.primary, 34), 100f)
-        )
-        eyeBtn.setContentDescription("Toggle UID mask")
-        eyeBtn.setClickable(true)
-        eyeBtn.setOnClickListener({ v ->
-            val next = !store.isUidHidden()
-            store.setUidHidden(next)
-            updateEyeIcon()
-            refreshUi()
-            showSnack(
-                getString((if (next) R.string.toast_uid_hidden else R.string.toast_uid_shown))
-            )
-        })
-        eyeIcon = ImageView(this)
-        eyeIcon.setColorFilter(t.onSurfaceVar)
-        eyeBtn.addView(eyeIcon, LinearLayout.LayoutParams(Theme.dp(this, 20f), Theme.dp(this, 20f)))
-        val ebLp = LinearLayout.LayoutParams(Theme.dp(this, 40f), Theme.dp(this, 40f))
-        ebLp.rightMargin = Theme.dp(this, 6f)
-        top.addView(eyeBtn, ebLp)
-        updateEyeIcon()
+        spLp.leftMargin = Theme.dp(this, 8f)
+        titleRow.addView(statusPill, spLp)
+        brandCol.addView(titleRow)
         heroCard = LinearLayout(this)
         heroCard.orientation = LinearLayout.VERTICAL
         heroCard.setPadding(
@@ -302,7 +280,13 @@ class Home : LocalActivity() {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
         )
         sectionCount = Theme.text(this, "", 12f, t.onSurfaceVar, true)
-        secRow.addView(sectionCount)
+        val scCountLp =
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+        scCountLp.rightMargin = Theme.dp(this, 8f)
+        secRow.addView(sectionCount, scCountLp)
         secRow.addView(
             Theme.iconCircleButton(
                 this,
@@ -314,6 +298,28 @@ class Home : LocalActivity() {
                 this::addWalletCard,
             )
         )
+        val eyeBtn = LinearLayout(this)
+        eyeBtn.gravity = Gravity.CENTER
+        eyeBtn.setBackground(
+            Theme.rippleRounded(this, t.surface, Theme.withAlpha(t.primary, 34), 100f)
+        )
+        eyeBtn.setContentDescription("Toggle UID mask")
+        eyeBtn.setClickable(true)
+        eyeBtn.setOnClickListener {
+            val next = !store.isUidHidden()
+            store.setUidHidden(next)
+            updateEyeIcon()
+            refreshUi()
+            showSnack(
+                getString(if (next) R.string.toast_uid_hidden else R.string.toast_uid_shown)
+            )
+        }
+        eyeIcon = Theme.tintedIcon(this, R.drawable.ic_eye, t.onSurfaceVar)
+        eyeBtn.addView(eyeIcon, LinearLayout.LayoutParams(Theme.dp(this, 20f), Theme.dp(this, 20f)))
+        val ebLp = LinearLayout.LayoutParams(Theme.dp(this, 40f), Theme.dp(this, 40f))
+        ebLp.leftMargin = Theme.dp(this, 6f)
+        secRow.addView(eyeBtn, ebLp)
+        updateEyeIcon()
         walletList = LinearLayout(this)
         walletList.orientation = LinearLayout.VERTICAL
         root.addView(walletList)
@@ -340,7 +346,17 @@ class Home : LocalActivity() {
         snackbar.addView(snackbarText)
         frame.addView(snackbar, snLp)
         setContentView(frame)
-        LuminPages.attach(this,0)
+        pages = LuminPages(this, frame, ::createPanel) { wallet ->
+            if (wallet) {
+                enableFgDispatch()
+            } else {
+                disableFgDispatch()
+                val changed = scanning || hceActive
+                releaseReader()
+                if (hceActive) stopType4Hce()
+                if (changed) refreshUi()
+            }
+        }
     }
 
     private fun updateEyeIcon() {
@@ -373,6 +389,7 @@ class Home : LocalActivity() {
     protected override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action != Welcome.STUDIO) pages.open(0,false)
         if (intent.action == Welcome.SCAN || intent.action == Welcome.STUDIO) pendingGuide = intent.action
         handleIncomingIntent(intent)
     }
@@ -403,7 +420,7 @@ class Home : LocalActivity() {
         val target = pendingGuide ?: return
         pendingGuide = null
         if (target == Welcome.STUDIO)
-            startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_SCREEN, R.string.studio))
+            pages.open(1)
         else if (target == Welcome.SCAN && !backend.isActiveLocally() && !hceActive) {
             if (nfc?.isEnabled == true) startReader() else NfcPages.open(this)
         }
@@ -630,6 +647,20 @@ class Home : LocalActivity() {
     }
 
     private fun showStatusDetail() {
+        if (WalletHce.active(this)) {
+            val live = HceProfiles.list(this,null).filter { WalletHce.active(this,it.id) }
+            val rows = live.map { it.name + "  ·  " + it.type + "\n" + WalletHce.aid(it.id) }
+            Theme.dialog(this).setTitle(R.string.routes_title)
+                .setItems(rows.toTypedArray()) { _,i ->
+                    val p = live[i]
+                    Theme.dialog(this).setTitle(p.name).setMessage(WalletHce.aid(p.id))
+                        .setNegativeButton(android.R.string.cancel,null)
+                        .setPositiveButton(R.string.btn_stop_emu) { _,_ -> WalletHce.disable(this,p.id) }.show()
+                }
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(R.string.routes_stop) { _,_ -> WalletHce.stopAll(this) }.show()
+            return
+        }
         val cap = backend.checkCapability()
         val engine = "Kotlin · Android JCA"
         if (cap == AccessBackend.Capability.READY) {
@@ -749,7 +780,11 @@ class Home : LocalActivity() {
             )
         } else {
             statusPill.setText(
-                getString((if (scanning) R.string.status_reading else R.string.status_idle))
+                when {
+                    scanning -> getString(R.string.status_reading)
+                    WalletHce.active(this) -> "HCE · " + WalletHce.count(this)
+                    else -> getString(R.string.status_idle)
+                }
             )
             statusPill.setTextColor((if (scanning) t.onPrimaryCont else t.onSurfaceVar))
             statusPill.setBackground(
@@ -903,32 +938,52 @@ class Home : LocalActivity() {
             .show()
     }
 
-    private fun editCard(id: String, name: String, data: () -> Unit) {
-        Theme.dialog(this).setTitle(name)
-            .setItems(arrayOf(getString(R.string.edit_data),getString(R.string.detail_customize))) { _, index ->
-                if (index == 0) data()
-                else startActivity(Intent(this,FaceEditor::class.java).putExtra("face",id))
+    private fun cardMenu(order: WalletOrder,face: CardFace,more: Boolean) {
+        val uid = face.identity
+        val id = face.id
+        val options = mutableListOf(R.string.edit_data,R.string.detail_customize)
+        if (more) {
+            options.add(if (order.pinned(id)) R.string.unpin_card else R.string.top_card)
+            options.add(if (uid == null) R.string.profile_copy else R.string.uid_copy)
+            options.add(R.string.btn_delete)
+        }
+        Theme.dialog(this).setTitle(face.name)
+            .setItems(options.map { getString(it) }.toTypedArray()) { _,i ->
+                when (options[i]) {
+                    R.string.edit_data -> if (uid == null) HceProfiles.Entry(id,face.name).open(this,false)
+                        else startActivity(Intent(this,DiyToolboxActivity::class.java)
+                            .putExtra(DiyToolboxActivity.EXTRA_CARD_ID,id))
+                    R.string.detail_customize -> startActivity(Intent(this,FaceEditor::class.java).putExtra("face",id))
+                    R.string.top_card,R.string.unpin_card -> { order.pin(id); renderWallet() }
+                    R.string.uid_copy -> uid?.let { copyToClipboard("LuminTap UID",it.uidFormatted(),
+                        getString(R.string.toast_uid_copied,it.uidFormatted())) }
+                    R.string.profile_copy -> { HceProfiles.duplicate(this,id,face.name,face.protocol); renderWallet() }
+                    R.string.btn_delete -> Theme.dialog(this).setTitle(R.string.btn_delete)
+                        .setMessage(getString(R.string.detail_delete_confirm_msg,face.name))
+                        .setNegativeButton(android.R.string.cancel,null)
+                        .setPositiveButton(R.string.btn_delete) { _,_ ->
+                            if (uid == null) HceProfiles.delete(this,id)
+                            else if (backend.getActiveIdentity()?.sameHardware(uid) == true) {
+                                showSnack(getString(R.string.peer_busy))
+                                return@setPositiveButton
+                            } else store.delete(id)
+                            CardWidget.refresh(this)
+                            refreshUi()
+                        }.show()
+                }
             }.show()
-    }
-
-    private fun addHceRow(profile: HceProfiles.Entry) {
-        val row = VirtualCardView(this, CardFace.profile(this,profile), false,false,false,false,
-            Runnable { editCard(profile.id,profile.name) { profile.open(this,false) } },
-            null,null,Runnable { profile.open(this,true) })
-        walletList.addView(row, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = Theme.dp(this@Home,12) })
     }
 
     private fun renderWallet() {
         walletList.removeAllViews()
-        val cards = store.list()
+        val order = WalletOrder(this)
+        val cards = order.cards
         val active: AccessIdentity? = backend.getActiveIdentity()
         val autoId = store.currentCardId()
         val hideUid = store.isUidHidden()
-        val profiles = HceProfiles.list(this, null)
-        val total = cards.size + profiles.size
+        val total = cards.size
         sectionCount.setText((if (total == 0) "" else getString(R.string.card_count_fmt, total)))
         sectionCount.setPadding(0, 0, Theme.dp(this, 12f), 0)
-        for (profile in profiles) addHceRow(profile)
         if (total == 0) {
             val empty = LinearLayout(this)
             empty.orientation = LinearLayout.VERTICAL
@@ -940,9 +995,7 @@ class Home : LocalActivity() {
                 Theme.dp(this, 24f),
                 Theme.dp(this, 28f),
             )
-            val iv = ImageView(this)
-            iv.setImageResource(R.drawable.ic_cat_card)
-            iv.setColorFilter(Theme.withAlpha(t.primary, 180))
+            val iv = Theme.tintedIcon(this, R.drawable.ic_cat_card, Theme.withAlpha(t.primary, 180))
             empty.addView(iv, LinearLayout.LayoutParams(Theme.dp(this, 36f), Theme.dp(this, 36f)))
             val et = Theme.text(this, getString(R.string.empty_title), 16f, t.onSurface, true)
             et.setPadding(0, Theme.dp(this, 10f), 0, Theme.dp(this, 4f))
@@ -950,34 +1003,22 @@ class Home : LocalActivity() {
             walletList.addView(empty)
             return
         }
-        for (c in cards) {
-            val isCurrent = active != null && active.sameHardware(c)
-            val isAuto = (c.id == autoId)
-            val isCipher = store.hasDiyToolboxProfile(c.id)
-            val vcv =
-                VirtualCardView(
-                    this,
-                    CardFace.uid(c),
-                    isCurrent,
-                    isAuto,
-                    hideUid,
-                    isCipher,
-                    Runnable {
-                        editCard(c.id,c.name) {
-                            startActivity(Intent(this,DiyToolboxActivity::class.java)
-                                .putExtra(DiyToolboxActivity.EXTRA_CARD_ID,c.id))
-                        }
-                    },
-                    null,
-                    Runnable {
-                        copyToClipboard(
-                            "LuminTap UID",
-                            c.uidFormatted(),
-                            getString(R.string.toast_uid_copied, c.uidFormatted()),
-                        )
-                    },
-                    Runnable { if (isCurrent) stopAccessEmulation() else applyAccessCard(c) },
-                )
+        for (face in cards) {
+            val c = face.identity
+            val isCurrent = if (c == null) WalletHce.active(this,face.id)
+                else active?.sameHardware(c) == true
+            val vcv = VirtualCardView(this,face,isCurrent,c?.id == autoId && c != null,hideUid,
+                c != null && store.hasDiyToolboxProfile(c.id),
+                Runnable { cardMenu(order,face,false) },null,
+                c?.let { Runnable { copyToClipboard("LuminTap UID",it.uidFormatted(),
+                    getString(R.string.toast_uid_copied,it.uidFormatted())) } },
+                Runnable {
+                    if (c == null) {
+                        if (readerHeld) stopReader()
+                        WalletHce.toggle(this,face.id)
+                    } else if (isCurrent) stopAccessEmulation() else applyAccessCard(c)
+                })
+            order.bind(vcv,face,{ cardMenu(order,face,true) },::renderWallet)
             val lp =
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -989,7 +1030,7 @@ class Home : LocalActivity() {
     }
 
     private fun enableFgDispatch() {
-        if (!foregroundResumed || nfc?.isEnabled != true || readerHeld || hceActive) return
+        if (pages.current != 0 || !foregroundResumed || nfc?.isEnabled != true || readerHeld || hceActive) return
         if (
             lastScanned != null &&
                 scannedBox.visibility == View.VISIBLE &&
@@ -1006,7 +1047,7 @@ class Home : LocalActivity() {
     }
 
     private fun holdResult() {
-        if (readerHeld || hceActive || Card.diyToolboxActive || backend.isActiveLocally()) return
+        if (WalletHce.active(this) || readerHeld || hceActive || Card.diyToolboxActive || backend.isActiveLocally()) return
         val adapter = nfc ?: return
         disableFgDispatch()
         readerHeld =
@@ -1153,6 +1194,7 @@ class Home : LocalActivity() {
     }
 
     private fun startType4Hce() {
+        if (WalletHce.active(this)) { showSnack(getString(R.string.peer_busy)); return }
         if (ce == null) {
             showSnack(getString(R.string.toast_type4_fail))
             return
@@ -1195,6 +1237,7 @@ class Home : LocalActivity() {
 
     protected override fun onResume() {
         super.onResume()
+        WalletHce.sync(this)
         foregroundResumed = true
         if (backend.isActiveLocally()) FieldEvents.refresh(this)
         if (backend.temporaryUntil() in 1L..android.os.SystemClock.elapsedRealtime())
@@ -1210,11 +1253,23 @@ class Home : LocalActivity() {
         }
         updateEyeIcon()
         refreshUi()
+        refreshSettings()
         enableFgDispatch()
         openGuideTarget()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("tab",pages.current)
+        super.onSaveInstanceState(outState)
+    }
+
+    @Deprecated("Back on Android 11–12")
+    override fun onBackPressed() {
+        if (pages.current != 0) pages.open(0) else super.onBackPressed()
+    }
+
     protected override fun onPause() {
+        pages.settle()
         foregroundResumed = false
         disableFgDispatch()
         stopReader()
@@ -1231,7 +1286,6 @@ class Home : LocalActivity() {
     }
 
     companion object {
-        const val ACTION_STATE_CHANGED: String = "net.stellafield.lumintap.STATE_CHANGED"
         const val ACTION_START_TYPE4: String = "net.stellafield.lumintap.START_TYPE4"
 
         fun decodeNdef(m: NdefMessage?): String? {

@@ -2,11 +2,17 @@
 
 **一个卡包管理 NFC-A 身份卡、自定义 APDU 卡和 Type 4 NDEF 标签。** LuminTap 支持 Android NFC 读卡、HCE 卡模拟、APDU 对测和系统 NFC 定时开关。兼容的 ROM 还可免 Root 模拟指定 UID。
 
-[下载 2.0 Preview 2](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-preview.2) · [稳定版](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [English](README.md)
+[下载 2.0.0-rc.1](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.1) · [稳定版](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [English](README.md)
 
-### 2.0 预览版亮点
+### 2.0.0-rc.1 更新亮点
 
-**Preview 2** 轻触已保存的卡片，分别编辑数据和卡面。UID、APDU 和 NDEF 均支持照片、透明度、玻璃效果与纹理。APDU 和 NDEF 会话仅在前台运行，离开会话页即停止。桌面小组件显示默认 UID 卡的卡面，轻触左右半区切换默认卡。
+**2.0.0-rc.1** 带来后台多 AID HCE 路由、单窗口跟手翻页导航、UID 预激活时段、PCR532 外部读卡器实机验证与整体架构重构。
+
+- **后台 HCE 与多 AID 路由**：支持多张 `F*` 私有 AID APDU 卡与一张标准 Type 4 NDEF 卡同时在后台运行，不抢占默认支付钱包；点击顶部状态胶囊即可查看与单独/全部停止。
+- **统一卡包、长按排序与小组件**：三类卡片均可在卡包与小组件直接启停（小组件两侧切卡、中间启停）；支持长按拖动排序、置顶、复制与快捷编辑。
+- **UID 状态机与后台防冻结**：统一五种 UID 状态，手动常驻模拟运行于前台服务，修复后台约 47 秒冻结失效问题；自动化新增 **UID 预激活时段**，规避 Auto-Wake 首次寻卡竞态。
+- **流畅导航与 UI 打磨**：Wallet / Studio / Settings 共用单窗口，支持底栏跟手拖动切换（`vermeer` 连续 16 次拖动卡顿率 0.28%，P95 8 ms）；修复 `Theme.dropdown` 弹窗宽度与遮挡箭头问题，将隐藏 UID 眼睛图标移至「我的卡片 → 添加」旁，并修复单色图标路径毛刺。
+- **架构与安全**：拆分 `SettingsActivity` 为独立页面模块，引入 `AppState` 合并刷新、卡面图片异步内存缓存、加密备份恢复前差异预览与 Studio 离线报文回放。
 
 换机或卸载前，在设置中创建加密备份并妥善保存密码。加密备份包含卡面、HCE 配置、密钥、扇区和定时计划。普通 UID JSON 仅用于身份卡迁移。
 

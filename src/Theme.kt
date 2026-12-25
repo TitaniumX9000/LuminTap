@@ -132,6 +132,8 @@ class Theme {
                 R.string.pattern_grid,
                 R.string.pattern_diagonal,
             )
+        private val ROW_ICON_TINTS =
+            intArrayOf(0xff147574.toInt(), 0xff525dae.toInt(), 0xff885887.toInt(), 0xff995526.toInt())
 
         fun iconFor(iconId: Int): Int {
             return ICON_RES[Math.abs(iconId) % ICON_RES.size]
@@ -175,6 +177,29 @@ class Theme {
 
         fun patternName(ctx: Context, patternId: Int): String {
             return ctx.getString(PATTERN_NAME_RES[Math.abs(patternId) % PATTERN_NAME_RES.size])
+        }
+
+        fun tintedIcon(ctx: Context, iconRes: Int, tint: Int): ImageView {
+            return ImageView(ctx).apply {
+                setImageResource(iconRes)
+                setColorFilter(tint)
+            }
+        }
+
+        fun settingsRowIcon(ctx: Context, iconRes: Int): ImageView {
+            val t = of(ctx)
+            val tint = ROW_ICON_TINTS[iconRes and 3]
+            return tintedIcon(ctx, iconRes, if (t.dark) blend(tint, Color.WHITE, 0.65f) else tint)
+                .apply {
+                    background =
+                        rounded(
+                            ctx,
+                            blend(t.surface, tint, if (t.dark) 0.34f else 0.14f),
+                            20f,
+                        )
+                    val pad = dp(ctx, 8)
+                    setPadding(pad, pad, pad, pad)
+                }
         }
 
         fun of(ctx: Context): Theme {
@@ -293,6 +318,21 @@ class Theme {
         fun dropdown(ctx: Context, labels: Array<String>): android.widget.Spinner {
             val t = of(ctx)
             val spinner = android.widget.Spinner(ctx, android.widget.Spinner.MODE_DROPDOWN)
+            spinner.setDropDownHorizontalOffset(0)
+            spinner.setDropDownVerticalOffset(dp(ctx, 4f))
+            spinner.addOnLayoutChangeListener { v, l, top, r, bottom, _, _, _, _ ->
+                val w = r - l
+                val h = bottom - top
+                if (w > 0 && spinner.dropDownWidth != w) {
+                    spinner.dropDownWidth = w
+                }
+                if (h > 0) {
+                    val targetOffset = h + dp(ctx, 4f)
+                    if (spinner.dropDownVerticalOffset != targetOffset) {
+                        spinner.dropDownVerticalOffset = targetOffset
+                    }
+                }
+            }
             spinner.setBackground(rippleRounded(ctx, t.surface, withAlpha(t.primary, 32), 16f))
             spinner.setPopupBackgroundDrawable(rounded(ctx, t.surfaceHigh, 18f))
             spinner.setAdapter(
@@ -317,14 +357,16 @@ class Theme {
                         label.setPadding(dp(ctx, 14f), dp(ctx, 8f), dp(ctx, 14f), dp(ctx, 8f))
                         if (!menu) {
                             val arrow =
-                                ctx.getDrawable(android.R.drawable.arrow_down_float)!!.mutate()
+                                ctx.getDrawable(R.drawable.ic_arrow_drop_down)!!.mutate()
                             arrow.setTint(t.primary)
+                            arrow.setBounds(0, 0, dp(ctx, 18f), dp(ctx, 18f))
                             label.setCompoundDrawablesRelativeWithIntrinsicBounds(
                                 null,
                                 null,
                                 arrow,
                                 null,
                             )
+                            label.compoundDrawablePadding = dp(ctx, 8f)
                         } else if (selected) label.setBackground(rounded(ctx, t.primaryCont, 14f))
                         return label
                     }
@@ -365,9 +407,7 @@ class Theme {
             b.setClickable(true)
             b.setFocusable(true)
             if (iconRes != 0) {
-                val iv = ImageView(ctx)
-                iv.setImageResource(iconRes)
-                iv.setColorFilter(fg)
+                val iv = tintedIcon(ctx, iconRes, fg)
                 val ilp = LinearLayout.LayoutParams(dp(ctx, 18f), dp(ctx, 18f))
                 ilp.rightMargin = dp(ctx, 8f)
                 iv.setLayoutParams(ilp)
@@ -399,9 +439,7 @@ class Theme {
             box.setContentDescription(desc)
             box.setClickable(true)
             box.setFocusable(true)
-            val iv = ImageView(ctx)
-            iv.setImageResource(iconRes)
-            iv.setColorFilter(fg)
+            val iv = tintedIcon(ctx, iconRes, fg)
             val iconSz = Math.round(sizeDp * 0.5F)
             iv.setLayoutParams(LinearLayout.LayoutParams(dp(ctx, iconSz), dp(ctx, iconSz)))
             box.addView(iv)

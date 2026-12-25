@@ -65,8 +65,7 @@ internal class PeerCheck(private val host: Activity) {
                 check(router.registerAidsForService(component, category, listOf(PeerProtocol.AID)))
                 cleanup = {
                     if (ApduService.session === session) {
-                        ApduService.listener = null
-                        ApduService.session = null
+                        ApduService.detach(session)
                         runCatching { router.unsetPreferredService(host) }
                         val restored = runCatching {
                             if (previous.isEmpty()) router.removeAidsForService(component, category)
@@ -75,8 +74,7 @@ internal class PeerCheck(private val host: Activity) {
                         Diagnostics.log(host, if (restored) Event.HCE_STOP else Event.HCE_FAIL)
                     }
                 }
-                ApduService.session = session
-                ApduService.listener = ApduService.Listener { command, response ->
+                ApduService.attach(session) { command, response ->
                     if (hex(command) == ApduLab.READ && hex(response) == "4C756D696E5461709000")
                         host.runOnUiThread {
                             if (dialog === window) {

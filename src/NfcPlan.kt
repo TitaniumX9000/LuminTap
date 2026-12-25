@@ -81,14 +81,28 @@ class NfcPlan(input: List<Window>) {
     }
 }
 
-internal data class CardRule(val window: NfcPlan.Window, val id: String) {
-    fun encode() = window.encode() + ":" + id
+internal data class CardRule(val window: NfcPlan.Window, val id: String, val warm: Boolean = false) {
+    fun encode() = (if (warm) "w" else "") + window.encode() + ":" + id
 
     companion object {
         fun decode(value: String) = value.lines().mapNotNull { row ->
             val id = row.substringAfter(':', "")
-            val window = NfcPlan.parse(row.substringBefore(':'))
-            if (window == null || id.isBlank()) null else CardRule(window, id)
+            val window = NfcPlan.parse(row.substringBefore(':').removePrefix("w"))
+            if (window == null || id.isBlank()) null else CardRule(window, id, row.startsWith("w"))
+        }
+
+        // Adjacent windows can switch cards without a gap. Walk real minutes across DST.
+        fun nextChange(rules: List<CardRule>, now: ZonedDateTime): ZonedDateTime? {
+            val warm = rules.filter { it.warm }
+            if (warm.isEmpty()) return null
+            fun match(t: ZonedDateTime) = warm.firstOrNull { it.window.contains(t) }
+            val current = match(now)
+            var t = now.withSecond(0).withNano(0)
+            repeat(15 * NfcPlan.DAY) {
+                t = t.plusMinutes(1)
+                if (match(t) != current) return t
+            }
+            return null
         }
 
         // First matching, still-existing card wins. Never rewrite the fallback.

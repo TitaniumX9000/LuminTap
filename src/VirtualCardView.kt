@@ -94,9 +94,7 @@ class VirtualCardView : FrameLayout {
         val iwLp = LinearLayout.LayoutParams(Theme.dp(ctx, 40f), Theme.dp(ctx, 40f))
         iwLp.rightMargin = Theme.dp(ctx, 12f)
         iconWrap.setLayoutParams(iwLp)
-        val catIv = ImageView(ctx)
-        catIv.setImageResource(Theme.iconFor(card.iconId))
-        catIv.setColorFilter(cAccent)
+        val catIv = Theme.tintedIcon(ctx, Theme.iconFor(card.iconId), cAccent)
         iconWrap.addView(
             catIv,
             FrameLayout.LayoutParams(Theme.dp(ctx, 21f), Theme.dp(ctx, 21f), Gravity.CENTER),
@@ -113,7 +111,7 @@ class VirtualCardView : FrameLayout {
         val chipTv =
             Theme.text(
                 ctx,
-                if (card.identity == null) card.protocol + " · " + ctx.getString(R.string.foreground_only) else ((if (isCipher) "UID + HCE \u00b7 " else "UID \u00b7 ")) + card.identity.chipLabel(),
+                if (card.identity == null) card.protocol + " · HCE" else ((if (isCipher) "UID + HCE \u00b7 " else "UID \u00b7 ")) + card.identity.chipLabel(),
                 11.5F,
                 Theme.withAlpha(cAccent, 235),
                 true,
@@ -157,14 +155,11 @@ class VirtualCardView : FrameLayout {
                 Theme.dp(ctx, 12f),
                 Theme.dp(ctx, 6f),
             )
-            val piv = ImageView(ctx)
-            piv.setImageResource(when {
-                card.locked -> R.drawable.ic_lock
-                card.identity == null -> R.drawable.ic_route
+            val piv = Theme.tintedIcon(ctx, when {
                 active -> R.drawable.ic_stop
+                card.locked -> R.drawable.ic_lock
                 else -> R.drawable.ic_play
-            })
-            piv.setColorFilter(pillFg)
+            }, pillFg)
             val pilp = LinearLayout.LayoutParams(Theme.dp(ctx, 14f), Theme.dp(ctx, 14f))
             pilp.rightMargin = Theme.dp(ctx, 4f)
             pill.addView(piv, pilp)
@@ -172,7 +167,6 @@ class VirtualCardView : FrameLayout {
                 Theme.text(
                     ctx,
                     ctx.getString(when {
-                        card.identity == null -> R.string.open_session
                         active -> R.string.btn_stop_emu
                         else -> R.string.btn_start_emu
                     }),
@@ -342,7 +336,7 @@ class VirtualCardView : FrameLayout {
         clipPath.reset()
         clipPath.addRoundRect(bounds, radius, radius, Path.Direction.CW)
         canvas.clipPath(clipPath)
-        artwork.draw(canvas, w, h, card, resources.displayMetrics.density, active)
+        artwork.draw(canvas, w, h, card, resources.displayMetrics.density, active, this)
         if (active) {
             val orb = Paint(Paint.ANTI_ALIAS_FLAG)
             orb.setColor(Theme.withAlpha(cAccent, 32))

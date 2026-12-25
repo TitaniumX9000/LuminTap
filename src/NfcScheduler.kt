@@ -131,7 +131,7 @@ object NfcScheduler {
             if (enable) {
                 val m = NfcAdapter::class.java.getMethod("enable")
                 val res = m.invoke(adapter)
-                StopReceiver.sendRefresh(ctx)
+                AppState.publish(ctx)
                 return (true == res)
             } else {
                 try {
@@ -140,12 +140,12 @@ object NfcScheduler {
                             .java
                             .getMethod("disable", Boolean::class.javaPrimitiveType!!)
                     val res = m.invoke(adapter, true)
-                    StopReceiver.sendRefresh(ctx)
+                    AppState.publish(ctx)
                     return (true == res)
                 } catch (e: NoSuchMethodException) {
                     val m = NfcAdapter::class.java.getMethod("disable")
                     val res = m.invoke(adapter)
-                    StopReceiver.sendRefresh(ctx)
+                    AppState.publish(ctx)
                     return (true == res)
                 }
             }

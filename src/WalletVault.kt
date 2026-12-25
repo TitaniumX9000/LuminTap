@@ -11,7 +11,10 @@ import org.json.JSONObject
 internal class WalletVault(private val a: Activity) {
     private class Oversize : Exception()
     private class Busy : Exception()
-    companion object { private val working = java.util.concurrent.atomic.AtomicBoolean() }
+    companion object {
+        private val working = java.util.concurrent.atomic.AtomicBoolean()
+        fun busy() = working.get()
+    }
     private val cards = "lumintap_cards"
     private val index = "hce_cards"
     private val limit = 16 * 1024 * 1024
@@ -149,10 +152,32 @@ internal class WalletVault(private val a: Activity) {
         require(count == raw.lineSequence().count { it.isNotEmpty() })
         wallet.put("auto_enabled",false).put("sched_enabled",false).remove("launch_nfc_prompted")
         wallet.remove("sched_prompted")
+        // Compare by stable ID without displaying any card contents.
+        fun signatures(root: JSONObject): Map<String,List<Any?>> {
+            val bag = root.getJSONObject(cards)
+            val result = mutableMapOf<String,List<Any?>>()
+            fun add(id: String, payload: Any) {
+                result[id] = listOf(payload,bag.opt("art_"+id),bag.opt("face_"+id),bag.opt("diy_toolbox_profile_"+id))
+            }
+            for (line in bag.optString("index","").lineSequence()) {
+                val id = CardStore.parseTsv(line).firstOrNull()?.id ?: continue
+                add(id,line)
+            }
+            val names = root.getJSONObject(index)
+            for (id in names.keys()) if (id != "migrated") {
+                val profile = root.getJSONObject("card_"+id)
+                add(id,names.getString(id) to profile.keys().asSequence().associateWith { profile.get(it) })
+            }
+            return result
+        }
+        val old = signatures(snapshot())
+        val next = signatures(json)
+        val delta = a.getString(R.string.vault_delta,(next.keys-old.keys).size,
+            next.keys.count { it in old && old[it] != next[it] },(old.keys-next.keys).size)
         a.runOnUiThread {
             if (a.isDestroyed || a.isFinishing) return@runOnUiThread
             Theme.dialog(a).setTitle(R.string.vault_load)
-                .setMessage(a.getString(R.string.vault_confirm,count,ids.size) + "\n\n" + a.getString(R.string.vault_caution))
+                .setMessage(delta + "\n\n" + a.getString(R.string.vault_confirm,count,ids.size) + "\n\n" + a.getString(R.string.vault_caution))
                 .setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton(android.R.string.ok) { _,_ -> work { restore(json) } }.show()
         }
@@ -161,7 +186,7 @@ internal class WalletVault(private val a: Activity) {
     private fun restore(json: JSONObject) {
         val store = CardStore(a)
         if (AccessBackend(a).getActiveIdentity() != null || store.isAutoEnabled() || store.isScheduleEnabled() ||
-            Card.active || Card.diyToolboxActive || ApduService.session != null) throw Busy()
+            Card.active || Card.diyToolboxActive || WalletHce.active(a) || ApduService.session != null) throw Busy()
         val before = snapshot()
         val names = (before.keys().asSequence() + json.keys().asSequence()).toSet()
         fun write(data: JSONObject) {
@@ -181,7 +206,7 @@ internal class WalletVault(private val a: Activity) {
         Automation.revoke(a)
         NfcScheduler.reschedule(a)
         CardWidget.refresh(a)
-        StopReceiver.sendRefresh(a)
+        AppState.publish(a)
         complete()
     }
 }

@@ -582,7 +582,7 @@ class DiyToolboxActivity : CardEditorActivity() {
             ) == true
         if (ok) {
             Card.diyToolboxActive = true
-            StopReceiver.sendRefresh(this)
+            AppState.publish(this)
             Toast.makeText(this, getString(R.string.diy_toolbox_hce_started), Toast.LENGTH_SHORT)
                 .show()
         } else {
@@ -598,7 +598,7 @@ class DiyToolboxActivity : CardEditorActivity() {
                 ce?.removeAidsForService(service, "other")
             } catch (ignored: Throwable) {}
         }
-        StopReceiver.sendRefresh(this)
+        AppState.publish(this)
         Toast.makeText(this, getString(R.string.diy_toolbox_hce_stopped), Toast.LENGTH_SHORT).show()
         renderHceButton()
     }
@@ -1144,7 +1144,7 @@ class DiyToolboxActivity : CardEditorActivity() {
             store.setDiyToolboxProfile(saved.id, config)
         onCardSaved(saved)
         refreshCipherPreview()
-        StopReceiver.sendRefresh(this)
+        AppState.publish(this)
         Toast.makeText(
                 this,
                 getString(

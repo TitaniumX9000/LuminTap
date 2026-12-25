@@ -40,6 +40,8 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr">
         <Button android:id="@+id/widget_prev" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
             android:stateListAnimator="@null" android:background="@drawable/edge_prev" android:contentDescription="@string/widget_prev"/>
+        <Button android:id="@+id/widget_toggle" android:layout_width="0dp" android:layout_weight="1.5" android:layout_height="match_parent"
+            android:stateListAnimator="@null" android:background="?android:attr/selectableItemBackground" android:contentDescription="@string/widget_toggle"/>
         <Button android:id="@+id/widget_next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
             android:stateListAnimator="@null" android:background="@drawable/edge_next" android:contentDescription="@string/widget_next"/>
     </LinearLayout>

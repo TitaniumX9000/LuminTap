@@ -22,7 +22,7 @@ internal class CardFace(
                     2 -> ctx.getString(R.string.ndef_contact)
                     else -> ctx.getString(R.string.ndef_text)
                 }
-            val style = ctx.getSharedPreferences("lumintap_cards",0).getString("face_"+p.id,"").orEmpty().split(",")
+            val style = CardArt.style(ctx,p.id)
             fun value(i: Int, fallback: Int) = style.getOrNull(i)?.toIntOrNull()?.takeIf { it in 0..255 } ?: fallback
             return CardFace(p.id,p.name,value(0,if(apdu) 2 else 4),value(1,0),value(2,0),
                 protocol=p.type,detail=detail,locked=apdu && data.getInt("auth",0) != 0)
@@ -148,9 +148,7 @@ class FaceEditor : LocalActivity() {
                     else Theme.rounded(this, cStart, 100f))
                 )
                 if (sel) {
-                    val ck = ImageView(this)
-                    ck.setImageResource(R.drawable.ic_check)
-                    ck.setColorFilter(Color.WHITE)
+                    val ck = Theme.tintedIcon(this, R.drawable.ic_check, Color.WHITE)
                     sw.addView(
                         ck,
                         FrameLayout.LayoutParams(
@@ -227,9 +225,11 @@ class FaceEditor : LocalActivity() {
                     Theme.dp(this, 10f),
                     Theme.dp(this, 9f),
                 )
-                val iv = ImageView(this)
-                iv.setImageResource(Theme.ICON_RES[i])
-                iv.setColorFilter((if (sel) t.onPrimaryCont else t.onSurfaceVar))
+                val iv = Theme.tintedIcon(
+                    this,
+                    Theme.ICON_RES[i],
+                    if (sel) t.onPrimaryCont else t.onSurfaceVar,
+                )
                 chip.addView(
                     iv,
                     LinearLayout.LayoutParams(Theme.dp(this, 20f), Theme.dp(this, 20f)),
@@ -283,20 +283,17 @@ class FaceEditor : LocalActivity() {
             val c = store.findById(id) ?: return finish()
             val updated = store.update(AccessIdentity(id,c.name,c.uid,c.atqa,c.sak,c.note,c.createdAt,
                 card.styleId,card.iconId,card.patternId))
-            if (AccessBackend(this).getActiveIdentity()?.sameHardware(updated) == true) {
-                getSharedPreferences("lumintap_backend",0).edit().putInt("active_style",card.styleId)
-                    .putInt("active_icon",card.iconId).putInt("active_pattern",card.patternId).apply()
-                Notifier.showActive(this,updated)
-            }
+            AccessBackend(this).updateAppearance(updated)
             artwork.save(this,id)
             CardWidget.refresh(this)
             Quick.refresh(this)
             FieldMonitorSvc.refreshNotification(this)
-            StopReceiver.sendRefresh(this)
+            AppState.publish(this, AppState.WALLET)
         } else {
             if (HceProfiles.list(this,null).none { it.id == id }) return finish()
-            getSharedPreferences("lumintap_cards",0).edit().putString("face_"+id,listOf(card.styleId,card.iconId,card.patternId).joinToString(",")).apply()
+            CardArt.saveStyle(this,id,card)
             artwork.save(this,id)
+            CardWidget.refresh(this)
         }
         finish()
     }
