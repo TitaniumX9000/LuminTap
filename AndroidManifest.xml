@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="net.stellafield.lumintap"
-    android:versionCode="28"
-    android:versionName="2.0.0-rc.1">
+    android:versionCode="29"
+    android:versionName="2.0.0-rc.2">
 
     <queries>
         <package android:name="moe.shizuku.privileged.api"/>
@@ -108,6 +108,12 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
 
+        <receiver android:name=".MiniWidget" android:exported="false" android:label="@string/mini_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/mini_widget"/>
+        </receiver>
         <receiver android:name=".CardWidget" android:exported="false"
             android:label="@string/widget">
             <intent-filter>

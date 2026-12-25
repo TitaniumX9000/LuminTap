@@ -14,6 +14,11 @@ public class NfcPlanTest {
 
     public static void main(String[] args) {
         NfcPlan legacy = NfcPlan.decode(null, 1380, 420);
+        var late = ZonedDateTime.parse("2026-12-21T23:45+08:00");
+        check(legacy.resumeAt(late,true,false).equals(ZonedDateTime.parse("2026-12-22T07:00+08:00")));
+        check(legacy.resumeAt(late,false,false) == null);
+        check(legacy.resumeAt(late,true,true) == null);
+        check(legacy.resumeAt(late.plusHours(8),true,false) == null);
         next(legacy, "2026-12-21T22:59:59+08:00", "2026-12-21T23:00+08:00");
         next(legacy, "2026-12-21T23:00+08:00", "2026-12-22T07:00+08:00");
         NfcPlan multi = NfcPlan.decode("1380,420;390,480;480,510;750,810;", 0, 0);

@@ -2,11 +2,15 @@
 
 **一个卡包管理 NFC-A 身份卡、自定义 APDU 卡和 Type 4 NDEF 标签。** LuminTap 支持 Android NFC 读卡、HCE 卡模拟、APDU 对测和系统 NFC 定时开关。兼容的 ROM 还可免 Root 模拟指定 UID。
 
-[下载 2.0.0-rc.1](https://github.com/TitaniumX9000/LuminTap/releases/download/v2.0.0-rc.1/LuminTap-2.0.0-rc.1.apk) · [发布说明与校验值](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.1) · [稳定版](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [English](README.md)
+[下载 2.0.0-rc.2](https://github.com/TitaniumX9000/LuminTap/releases/download/v2.0.0-rc.2/LuminTap-2.0.0-rc.2.apk) · [发布说明与校验值](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.2) · [稳定版](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [English](README.md)
 
-### 2.0.0-rc.1 更新亮点
+### 2.0.0-rc.2 更新亮点
 
-**2.0.0-rc.1** 带来后台多 AID HCE 路由、单窗口跟手翻页导航、UID 预激活时段、PCR532 外部读卡器实机验证与整体架构重构。
+**1×1 默认卡开关**：在「设置 → 自动化」添加到桌面。解锁后轻触即可启停默认 UID 卡。白色双卡表示待机，彩色双卡与旋转花瓣表示已启用。需要切卡时仍可使用大组件，点中间启停不再播放切卡动画。
+
+授予系统设置权限且 ROM 支持时，小组件可以临时开启 NFC。若 NFC 原本关闭，最后一张卡停用后会尝试恢复关闭。卡包现在会区分普通关闭和定时关闭时段，并显示预计恢复时间。锁屏时不能通过小组件启停卡片。
+
+### 2.0 系列功能
 
 - **后台 HCE 与多 AID 路由**：支持多张 `F*` 私有 AID APDU 卡与一张标准 Type 4 NDEF 卡同时在后台运行，不抢占默认支付钱包；点击顶部状态胶囊即可查看与单独/全部停止。
 - **统一卡包、长按排序与小组件**：三类卡片均可在卡包与小组件直接启停（小组件两侧切卡、中间启停）；支持长按拖动排序、置顶、复制与快捷编辑。
@@ -81,7 +85,7 @@
 
 ### 首次使用
 
-**2.0 RC1** 首次打开会检查 NFC、HCE 和 ROM 的身份模拟接口。所有授权均可跳过，之后可从「设置 → 关于 → 重新查看引导」返回。
+**2.0 RC2** 首次打开会检查 NFC、HCE 和 ROM 的身份模拟接口。所有授权均可跳过，之后可从「设置 → 关于 → 重新查看引导」返回。
 
 Android 12 及以上可在授权页选择本机无线配对。连接 Wi-Fi，将应用和系统无线调试页面分屏，先填连接端口，再打开配对码弹窗填写配对端口和六位码。客户端仅连接本机，执行当前安装包的系统设置写入授权。完成后请在系统中忘记 LuminTap，并恢复原无线调试开关。也可使用 Shizuku、电脑 ADB 或已配置的 Root。
 

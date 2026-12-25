@@ -2,11 +2,15 @@
 
 **One wallet for NFC-A identities, custom APDU responders and Type 4 NDEF tags.** LuminTap is an Android NFC reader and HCE toolkit. Build and test APDU exchanges, share an NDEF tag or schedule system NFC. Rootless UID emulation requires a compatible ROM.
 
-[Download 2.0.0-rc.1](https://github.com/TitaniumX9000/LuminTap/releases/download/v2.0.0-rc.1/LuminTap-2.0.0-rc.1.apk) · [Release notes and checksum](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.1) · [Stable release](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [简体中文](README_zh.md)
+[Download 2.0.0-rc.2](https://github.com/TitaniumX9000/LuminTap/releases/download/v2.0.0-rc.2/LuminTap-2.0.0-rc.2.apk) · [Release notes and checksum](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.2) · [Stable release](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [简体中文](README_zh.md)
 
-### What's new in 2.0.0-rc.1
+### What's new in 2.0.0-rc.2
 
-**2.0.0-rc.1** brings background multi-AID HCE routing, smoother single-window navigation with drag-to-switch bottom bar, UID preactivation schedules, PCR532 RF hardware verification on `vermeer`, and cleaner architecture.
+**1×1 default card switch.** Add it from Settings → Automation. Tap while unlocked to start or stop your default UID card. A white outline means idle. A colorful card on a rotating bloom means active. The larger widget still browses cards, with slide animations reserved for card changes.
+
+On compatible ROMs with system settings access, a widget can temporarily turn NFC on. If NFC was off, LuminTap tries to turn it back off when the last card stops. Wallet now shows when an NFC off window is in effect and when it should end. Widget toggles are disabled while locked.
+
+### More in 2.0
 
 - **Background HCE & Multi-AID Routing:** Run multiple private `F*` APDU cards and one standard Type 4 NDEF tag concurrently in the background without stealing the default payment wallet. Manage active routes from the top status pill.
 - **Unified Wallet, Drag-to-Reorder & Widget:** Toggle UID, APDU and NDEF cards directly from the wallet or home screen widget (tap sides to browse, center to toggle). Long-press to drag-reorder, pin, duplicate or edit.
@@ -81,7 +85,7 @@ Please share your model, full ROM build, compatibility report and separate resul
 
 ### First launch
 
-**2.0 RC1** checks NFC, HCE and ROM support for identity emulation on first launch. Skip any permission and revisit Settings → About → Getting started at any time.
+**2.0 RC2** checks NFC, HCE and ROM support for identity emulation on first launch. Skip any permission and revisit Settings → About → Getting started at any time.
 
 On Android 12 or later, open local pairing and Wireless debugging side by side on Wi-Fi. Enter the connection port first, then open the pairing dialog and enter its separate port and six-digit code. The client connects only to loopback and requests WRITE_SECURE_SETTINGS for the current installation. Forget LuminTap afterward and restore the previous wireless debugging setting. Shizuku, desktop ADB and configured root access are also available.
 

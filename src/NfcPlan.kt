@@ -49,6 +49,9 @@ class NfcPlan(input: List<Window>) {
     fun offAt(time: ZonedDateTime) =
         quiet[(time.dayOfWeek.value - 1) * DAY + time.hour * 60 + time.minute]
 
+    fun resumeAt(now: ZonedDateTime, enabled: Boolean, bypass: Boolean): ZonedDateTime? =
+        if (enabled && !bypass && offAt(now)) next(now) else null
+
     fun next(now: ZonedDateTime): ZonedDateTime? {
         if (!usable()) return null
         val off = offAt(now)

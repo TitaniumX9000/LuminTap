@@ -15,6 +15,10 @@
     <string name="status_emulating">● 模拟中</string>
     <string name="status_type4">● Type 4</string>
     <string name="status_diy_toolbox">● NFC Studio</string>
+    <string name="off_paused">NFC 已暂停</string>
+    <string name="off_window">定时关闭时段</string>
+    <string name="off_resume">预计 %1$s 自动开启</string>
+    <string name="off_override">临时开启</string>
     <string name="status_nfc_off">● NFC 关闭</string>
     <string name="status_no_perm">● 需授权</string>
 
@@ -489,8 +493,13 @@
     <string name="pin_empty">请先保存卡片</string>
     <string name="conflict">与 %1$s 重叠</string>
     <string name="legacy_conflict">旧时段存在重叠，请修改或删除标记的时段。修正前仍按原计划执行。</string>
+    <string name="mini_widget">默认卡开关</string>
+    <string name="mini_help">1×1 · 轻触启停默认 UID 卡，不切卡。</string>
+    <string name="mini_empty">请先设置默认 UID 卡</string>
     <string name="widget">默认卡片小组件</string>
-    <string name="widget_help">左右切卡，中间启停。选中 UID 卡会更新默认卡，选中 HCE 卡不影响感应唤醒。桌面会展示卡名和卡面。</string>
+    <string name="widget_help">左右切卡，中间启停。选中 UID 卡会更新默认卡。授予系统设置权限后可临时开启 NFC，最后一张卡停止后恢复关闭。桌面会展示卡名和卡面。</string>
+    <string name="widget_radio_failed">无法临时开启 NFC，请手动开启或检查系统设置权限</string>
+    <string name="widget_restore_failed">NFC 仍开启，请在系统设置中关闭</string>
     <string name="widget_prev">上一张卡</string>
     <string name="widget_next">下一张卡</string>
     <string name="widget_add">添加小组件</string>

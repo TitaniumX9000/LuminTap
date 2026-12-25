@@ -75,6 +75,7 @@ internal object WalletHce {
     private fun save(c: Context) {
         val persistent = routes.keys.filter { HceProfiles.data(c,it).getInt("auth",0) == 0 }
         prefs(c).edit().putStringSet("enabled",persistent.toSet()).apply()
+        if (routes.isEmpty()) WidgetRadio.releaseIfIdle(c)
         CardWidget.refresh(c)
         AppState.publish(c, AppState.WALLET)
     }

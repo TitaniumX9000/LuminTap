@@ -15,6 +15,10 @@
     <string name="status_emulating">● Active</string>
     <string name="status_type4">● Type 4</string>
     <string name="status_diy_toolbox">● NFC Studio</string>
+    <string name="off_paused">NFC paused</string>
+    <string name="off_window">Scheduled off</string>
+    <string name="off_resume">NFC resumes %1$s</string>
+    <string name="off_override">Turn on for now</string>
     <string name="status_nfc_off">● NFC Off</string>
     <string name="status_no_perm">● Grant Req.</string>
 
@@ -489,8 +493,13 @@
     <string name="pin_empty">Save a card first</string>
     <string name="conflict">Overlaps %1$s</string>
     <string name="legacy_conflict">Existing windows overlap. Edit or delete the marked windows. Until then, existing schedules run as before.</string>
+    <string name="mini_widget">Default card switch</string>
+    <string name="mini_help">1×1 · Tap to start or stop the default UID card.</string>
+    <string name="mini_empty">Set a default UID card first</string>
     <string name="widget">Default card widget</string>
-    <string name="widget_help">Tap the sides to browse and the center to start or stop. Selecting a UID card updates the default. HCE cards leave Auto-Wake unchanged. The launcher sees names and artwork.</string>
+    <string name="widget_help">Tap the sides to browse and the center to start or stop. Selecting a UID card sets the default. With system settings access, the widget can turn NFC on temporarily until the last card stops. The launcher sees names and artwork.</string>
+    <string name="widget_radio_failed">Could not turn on NFC. Enable it manually or check system settings access.</string>
+    <string name="widget_restore_failed">NFC is still on. Turn it off in system settings.</string>
     <string name="widget_prev">Previous card</string>
     <string name="widget_next">Next card</string>
     <string name="widget_add">Add widget</string>

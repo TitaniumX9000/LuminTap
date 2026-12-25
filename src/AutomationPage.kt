@@ -54,13 +54,19 @@ internal fun PanelHost.automationPage() {
     row(schedule, R.drawable.ic_add, getString(R.string.card_rule_add), null, false) { editWindow(-1, true) }
 
     val desktop = createGroupCard()
-    row(desktop, R.drawable.ic_tile, getString(R.string.widget_add), getString(R.string.widget_help), true) {
+    fun pinWidget(provider: Class<*>) {
         val manager = android.appwidget.AppWidgetManager.getInstance(this)
         val requested = runCatching {
             manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(
-                ComponentName(this, CardWidget::class.java), null, null)
+                ComponentName(this, provider), null, null)
         }.getOrDefault(false)
         if (!requested) toast(getString(R.string.widget_manual))
+    }
+    row(desktop, R.drawable.ic_tile, getString(R.string.widget_add), getString(R.string.widget_help), true) {
+        pinWidget(CardWidget::class.java)
+    }
+    row(desktop, R.drawable.ic_cat_card, getString(R.string.mini_widget), getString(R.string.mini_help), true) {
+        pinWidget(MiniWidget::class.java)
     }
     row(desktop, R.drawable.ic_cat_card, getString(R.string.pin_card), getString(R.string.pin_help), false) {
         pinCard()

@@ -80,6 +80,8 @@ class Home : PanelHost() {
     val stateRx: BroadcastReceiver =
         object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
+                if (i.action == NfcAdapter.ACTION_ADAPTER_STATE_CHANGED &&
+                    i.getIntExtra(NfcAdapter.EXTRA_ADAPTER_STATE, -1) !in listOf(NfcAdapter.STATE_OFF, NfcAdapter.STATE_ON)) return
                 val mask = AppState.changes(i)
                 if (mask and (AppState.WALLET or AppState.SESSION or AppState.SETTINGS) != 0) refreshUi()
                 if (mask and (AppState.SETTINGS or AppState.PLAN) != 0) refreshSettings()
@@ -102,7 +104,12 @@ class Home : PanelHost() {
         buildLayout()
         val welcome = intent.action == Intent.ACTION_MAIN && Welcome.needed(this)
         if (welcome && b == null) startActivityForResult(Intent(this, Welcome::class.java), 903)
-        val filter = IntentFilter(AppState.ACTION)
+        val filter = IntentFilter(AppState.ACTION).apply {
+            addAction(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED)
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
         if (Build.VERSION.SDK_INT >= 33)
             registerReceiver(stateRx, filter, Context.RECEIVER_NOT_EXPORTED)
         else registerReceiver(stateRx, filter)
@@ -646,7 +653,14 @@ class Home : PanelHost() {
         }
     }
 
+    private fun scheduledResume(now: java.time.ZonedDateTime): java.time.ZonedDateTime? =
+        store.schedule().resumeAt(now, store.isScheduleEnabled(), NfcScheduler.overrideActive(this))
+
     private fun showStatusDetail() {
+        if (nfc?.isEnabled == false && scheduledResume(java.time.ZonedDateTime.now()) != null) {
+            openScreen(R.string.set_sec_schedule)
+            return
+        }
         if (WalletHce.active(this)) {
             val live = HceProfiles.list(this,null).filter { WalletHce.active(this,it.id) }
             val rows = live.map { it.name + "  ·  " + it.type + "\n" + WalletHce.aid(it.id) }
@@ -672,6 +686,38 @@ class Home : PanelHost() {
         } else {
             showSnack(getString(R.string.hero_readonly_hint))
         }
+    }
+
+    private fun showRadioOff() {
+        val now = java.time.ZonedDateTime.now()
+        val end = scheduledResume(now)
+        val scheduled = end != null
+        val bg = if (scheduled) t.primaryCont else t.warnCont
+        val fg = if (scheduled) t.onPrimaryCont else t.onWarnCont
+        statusPill.setText(if (scheduled) R.string.off_window else R.string.status_nfc_off)
+        statusPill.setTextColor(fg)
+        statusPill.background = Theme.rounded(this, bg, 100f)
+        heroCard.background = Expressive.light(this, bg)
+        heroTitle.setText(if (scheduled) R.string.off_paused else R.string.hero_nfc_off_title)
+        heroTitle.setTextColor(fg)
+        heroSub.text = if (end == null) getString(R.string.hero_nfc_off_sub) else {
+            val flags = android.text.format.DateUtils.FORMAT_SHOW_TIME or
+                (if (now.toLocalDate() == end.toLocalDate()) 0 else android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY)
+            val time = android.text.format.DateUtils.formatDateTime(this, end.toInstant().toEpochMilli(), flags)
+            getString(R.string.off_resume, time)
+        }
+        heroSub.setTextColor(fg)
+        heroMeta.visibility = View.GONE
+        heroPulse.setState(if (scheduled) PulseHeroView.Mode.IDLE else PulseHeroView.Mode.WARNING, fg)
+        heroActions.addView(Theme.pillButton(this,
+            getString(if (scheduled) R.string.off_override else R.string.btn_open_nfc),
+            if (scheduled) R.drawable.ic_nfc else R.drawable.ic_settings, fg, bg, 587202559,
+            Runnable {
+                if (!scheduled) NfcPages.open(this)
+                else if (NfcScheduler.temporaryOn(this)) Diagnostics.log(this, Diagnostics.Event.RADIO_OVERRIDE)
+                else if (!backend.hasWriteSecureSettings()) AccessGuide.open(this, R.string.set_write_secure)
+                else { refreshUi(); NfcPages.open(this) }
+            }))
     }
 
     private fun refreshUi() {
@@ -757,27 +803,7 @@ class Home : PanelHost() {
                 )
             )
         } else if (cap == AccessBackend.Capability.NFC_OFF) {
-            statusPill.setText(getString(R.string.status_nfc_off))
-            statusPill.setTextColor(t.onWarnCont)
-            statusPill.setBackground(Theme.rounded(this, t.warnCont, 100f))
-            heroCard.setBackground(Expressive.light(this,t.warnCont))
-            heroTitle.setText(getString(R.string.hero_nfc_off_title))
-            heroTitle.setTextColor(t.onWarnCont)
-            heroSub.setText(getString(R.string.hero_nfc_off_sub))
-            heroSub.setTextColor(t.onWarnCont)
-            heroMeta.visibility = View.GONE
-            heroPulse.setState(PulseHeroView.Mode.WARNING, t.onWarnCont)
-            heroActions.addView(
-                Theme.pillButton(
-                    this,
-                    getString(R.string.btn_open_nfc),
-                    R.drawable.ic_settings,
-                    t.onWarnCont,
-                    t.warnCont,
-                    587202559,
-                    Runnable { NfcPages.open(this) },
-                )
-            )
+            showRadioOff()
         } else {
             statusPill.setText(
                 when {

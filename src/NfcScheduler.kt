@@ -70,6 +70,7 @@ object NfcScheduler {
         if (!store.isScheduleEnabled() || !plan.offAt(now)) return false
         val end = plan.next(now) ?: return false
         if (!setNfcEnabled(ctx, true)) return false
+        WidgetRadio.forget(ctx)
         override(ctx).edit().putLong("until", end.toInstant().toEpochMilli()).apply()
         return true
     }
@@ -86,7 +87,10 @@ object NfcScheduler {
         val next: ZonedDateTime? = plan.next(now)
         if (next == null) return
         val enable = !plan.offAt(now) || overrideActive(ctx)
+        WidgetRadio.forget(ctx)
         val ok = setNfcEnabled(ctx, enable)
+        // The schedule can change while the adapter is already off.
+        if (!enable || !ok) AppState.publish(ctx, AppState.SETTINGS)
         Diagnostics.log(ctx, if (!ok) Event.REQUEST_FAILED else if (enable) Event.REQUEST_ON else Event.REQUEST_OFF)
         val trigger = next.toInstant().toEpochMilli()
         val pi = pendingIntent(ctx)
@@ -111,7 +115,7 @@ object NfcScheduler {
         }
     }
 
-    fun setNfcEnabled(ctx: Context, enable: Boolean): Boolean {
+    fun setNfcEnabled(ctx: Context, enable: Boolean, stopSession: Boolean = true): Boolean {
         if (
             ctx.checkSelfPermission(AccessBackend.PERM_WRITE_SECURE) !=
                 PackageManager.PERMISSION_GRANTED
@@ -124,6 +128,7 @@ object NfcScheduler {
         if (!enable) {
             val backend = AccessBackend(ctx)
             if (backend.isActiveLocally()) {
+                if (!stopSession) return false
                 backend.stopAndRestore()
             }
         }

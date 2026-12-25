@@ -229,7 +229,7 @@ class CardStore {
         return prefs.getString(KEY_AUTO_ID, "").orEmpty()
     }
 
-    fun setAutoCardId(id: String?) {
+    fun setAutoCardId(id: String?, animateWidget: Boolean = false) {
         app.getSharedPreferences("widget_ui",0).edit().remove("profile").apply()
         val clear = id == null || id.isEmpty()
         val edit = prefs.edit().putString(KEY_AUTO_ID, (if (clear) "" else id))
@@ -237,7 +237,7 @@ class CardStore {
         if (stop) edit.putBoolean(KEY_AUTO_ENABLED, false)
         edit.apply()
         if (stop) FieldMonitorSvc.stop(app)
-        CardWidget.refresh(app)
+        CardWidget.refresh(app, animateWidget)
         FieldMonitorSvc.refreshNotification(app)
     }
 

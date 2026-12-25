@@ -321,6 +321,7 @@ class AccessBackend {
             prefs.edit().clear().apply()
             ctx.stopService(android.content.Intent(ctx, UidSessionService::class.java))
             Notifier.clear(ctx)
+            WidgetRadio.releaseIfIdle(ctx)
         } else {
             prefs
                 .edit()
