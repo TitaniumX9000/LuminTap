@@ -1,8 +1,10 @@
 package net.stellafield.lumintap
 
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.nfc.NfcAdapter
@@ -19,6 +21,12 @@ class Welcome : LocalActivity() {
     private var page = 0
     private var replay = false
     private var snapshot = ""
+    private val stateRx =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                refreshIfChanged()
+            }
+        }
     private val widthAll = ViewGroup.LayoutParams.MATCH_PARENT
     private val natural = ViewGroup.LayoutParams.WRAP_CONTENT
     private fun dp(n: Int) = Theme.dp(this,n)
@@ -51,9 +59,26 @@ class Welcome : LocalActivity() {
     private fun state() = listOf(backend.checkCapability(), backend.hasWriteSecureSettings(),
         notificationOk(), NfcScheduler.canScheduleExactAlarms(this)).joinToString()
 
+    private fun refreshIfChanged() {
+        if (state() != snapshot) showPage(false)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val filter = IntentFilter(AppState.ACTION)
+        if (Build.VERSION.SDK_INT >= 33)
+            registerReceiver(stateRx, filter, Context.RECEIVER_NOT_EXPORTED)
+        else registerReceiver(stateRx, filter)
+    }
+
+    override fun onStop() {
+        unregisterReceiver(stateRx)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
-        if (state() != snapshot) showPage(false)
+        refreshIfChanged()
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -125,7 +150,7 @@ class Welcome : LocalActivity() {
                     Expressive.press(this)
                 }
             }
-            fun iconView(res: Int) = ImageView(this).apply { setImageResource(res); setColorFilter(t.primary) }
+            fun iconView(res: Int) = Theme.tintedIcon(this, res, t.primary)
             row.addView(iconView(icon),LinearLayout.LayoutParams(dp(23),dp(23)))
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             col.addView(label(title,16f,t.onSurface,true))

@@ -46,9 +46,34 @@ public class NfcPlanTest {
         next(sunday, "2026-03-07T12:00-05:00[America/New_York]", "2026-03-15T02:05-04:00[America/New_York]");
         java.util.List<CardRule> rules = CardRule.Companion.decode("1380,420,16:a\n540,600,1:b");
         check(rules.size() == 2);
+        check(!rules.get(0).getWarm());
+        check(CardRule.Companion.nextChange(rules, ZonedDateTime.parse("2026-12-26T01:00Z")) == null);
+        var warm = CardRule.Companion.decode("w1380,420,16:a\nw420,480,32:b");
+        check(warm.get(0).getWarm() && warm.get(0).encode().equals("w1380,420,16:a"));
+        var gap = CardRule.Companion.decode("w125,130,64:a");
+        check(CardRule.Companion.nextChange(gap, ZonedDateTime.parse("2026-03-07T12:00-05:00[America/New_York]"))
+            .equals(ZonedDateTime.parse("2026-03-15T02:05-04:00[America/New_York]")));
+        var overnight = CardRule.Companion.decode("w1430,15,64:a");
+        check(CardRule.Companion.nextChange(overnight, ZonedDateTime.parse("2026-12-27T23:55Z"))
+            .equals(ZonedDateTime.parse("2026-12-28T00:15Z")));
+        check(CardRule.Companion.nextChange(warm, ZonedDateTime.parse("2026-12-25T22:59:59Z")).equals(ZonedDateTime.parse("2026-12-25T23:00Z")));
+        check(CardRule.Companion.nextChange(warm, ZonedDateTime.parse("2026-12-26T01:00Z")).equals(ZonedDateTime.parse("2026-12-26T07:00Z")));
+        check(CardRule.Companion.nextChange(warm, ZonedDateTime.parse("2026-12-26T07:00Z")).equals(ZonedDateTime.parse("2026-12-26T08:00Z")));
         check("a".equals(CardRule.Companion.choose(rules, ZonedDateTime.parse("2026-12-26T01:00Z"), id -> true)));
         check(CardRule.Companion.choose(rules, ZonedDateTime.parse("2026-12-26T01:00Z"), id -> false) == null);
         check(CardRule.Companion.choose(rules, ZonedDateTime.parse("2026-12-26T07:00Z"), id -> true) == null);
+        for (UidSession mode : UidSession.values()) {
+            check(mode.mayStop(true) == (mode == UidSession.AUTO_WAKE));
+            check(mode.mayStop(false) == (mode == UidSession.AUTO_WAKE || mode == UidSession.PREACTIVATED));
+            check(mode.plan(false, false) == (mode == UidSession.PREACTIVATED ?
+                UidSession.Change.STOP : UidSession.Change.KEEP));
+        }
+        check(UidSession.MANUAL.plan(true,false) == UidSession.Change.KEEP);
+        check(UidSession.TEMPORARY.plan(true,true) == UidSession.Change.KEEP);
+        check(UidSession.OFF.plan(true,false) == UidSession.Change.START);
+        check(UidSession.AUTO_WAKE.plan(true,true) == UidSession.Change.PROMOTE);
+        check(UidSession.PREACTIVATED.plan(true,false) == UidSession.Change.SWITCH);
+        check(UidSession.PREACTIVATED.plan(true,true) == UidSession.Change.KEEP);
         System.out.println("NFC schedule checks passed");
     }
 }

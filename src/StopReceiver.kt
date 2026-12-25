@@ -16,7 +16,7 @@ class StopReceiver : BroadcastReceiver() {
                 Runnable {
                     try {
                         val res = AccessBackend(app).stopAndRestore()
-                        sendRefresh(app)
+                        AppState.publish(app, AppState.SESSION)
                         Handler(Looper.getMainLooper())
                             .post(
                                 Runnable {
@@ -41,8 +41,5 @@ class StopReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_STOP: String = "net.stellafield.lumintap.BROADCAST_STOP"
 
-        fun sendRefresh(ctx: Context) {
-            ctx.sendBroadcast(Intent(Home.ACTION_STATE_CHANGED).setPackage(ctx.packageName))
-        }
     }
 }

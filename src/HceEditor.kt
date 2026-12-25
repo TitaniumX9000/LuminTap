@@ -21,6 +21,7 @@ abstract class HceEditor : TraceActivity() {
     private lateinit var type: String
     private lateinit var actions: LinearLayout
     private lateinit var log: TextView
+    private var owner: ApduLab.Responder? = null
     private var router: CardEmulation? = null
     private lateinit var component: ComponentName
     private var autoStart: Boolean = false
@@ -124,6 +125,24 @@ abstract class HceEditor : TraceActivity() {
         log.setMaxLines(6)
         root.addView(log, space())
         build()
+        root.addView(button(R.string.trace_replay,R.drawable.ic_play,Runnable {
+            if (live) return@Runnable show(getString(R.string.peer_busy))
+            val input = EditText(this).apply {
+                typeface = Theme.mono()
+                maxLines = 8
+                isSaveEnabled = false
+                setText(traceLog.text())
+            }
+            Theme.dialog(this).setTitle(R.string.trace_replay).setMessage(R.string.trace_hint)
+                .setView(input).setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(R.string.trace_replay) { _,_ ->
+                    runCatching {
+                        val result = ApduTrace.replay(input.text.toString(),responder() ?: return@setPositiveButton)
+                        Theme.dialog(this).setTitle(R.string.trace_replay).setMessage(result)
+                            .setPositiveButton(android.R.string.ok,null).show()
+                    }.onFailure { show(getString(R.string.studio_invalid)) }
+                }.show()
+        }),space())
         root.addView(
             button(R.string.profile_save, R.drawable.ic_wallet, Runnable { save(false) }),
             space(),
@@ -218,6 +237,7 @@ abstract class HceEditor : TraceActivity() {
                     try {
                         val edit = HceProfiles.data(this, target).edit()
                         persist(edit)
+                        WalletHce.disable(this,target)
                         edit.apply()
                         HceProfiles.save(this, target, label)
                         dialog.dismiss()
@@ -324,6 +344,7 @@ abstract class HceEditor : TraceActivity() {
                 AccessGuide.nfc(this)
                 return
             }
+            check(ApduService.session == null) { getString(R.string.peer_busy) }
             router = CardEmulation.getInstance(adapter)
             if (
                 !requireNotNull(router)
@@ -337,11 +358,10 @@ abstract class HceEditor : TraceActivity() {
                 show(getString(R.string.toast_type4_fail))
                 return
             }
-            runCatching { router?.setPreferredService(this, component) }
-            ApduService.session = session
+            if (WalletHce.allowed(session.aid())) runCatching { router?.setPreferredService(this, component) }
+            owner = session
             traceLog.clear()
-            ApduService.listener =
-                ApduService.Listener { c, r ->
+            ApduService.attach(session) { c, r ->
                     val line =
                         "\u2192 " +
                             ToolboxProtocols.hex(c) +
@@ -363,12 +383,12 @@ abstract class HceEditor : TraceActivity() {
     private fun stop() {
         if (live) show(getString(R.string.apdu_stopped))
         if (router != null) {
-            runCatching { router?.unsetPreferredService(this) }
-            ApduService.listener = null
-            ApduService.session = null
-            try {
-                router?.removeAidsForService(component, CardEmulation.CATEGORY_OTHER)
-            } catch (ignored: RuntimeException) {}
+            if (ApduService.session === owner) {
+                runCatching { router?.unsetPreferredService(this) }
+                owner?.let { ApduService.detach(it) }
+                if (!WalletHce.sync(this)) show(getString(R.string.route_failed))
+            }
+            owner = null
             router = null
         }
         live = false

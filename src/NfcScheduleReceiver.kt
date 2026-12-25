@@ -11,6 +11,13 @@ class NfcScheduleReceiver : BroadcastReceiver() {
         if (intent == null) return
         val action = intent.getAction()
         val app = context.getApplicationContext()
+        if (action == FieldMonitorSvc.PLAN_TICK) {
+            FieldMonitorSvc.refreshPlan()
+            return
+        }
+        if (action == android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED)
+            FieldMonitorSvc.refreshPlan()
+        if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) WalletHce.sync(app)
         if (action == Automation.EXPIRE || action == Intent.ACTION_BOOT_COMPLETED ||
             action == Intent.ACTION_MY_PACKAGE_REPLACED ||
             action == android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) {

@@ -45,7 +45,7 @@ abstract class LocalActivity : Activity() {
     private fun themes() = arrayOf(getString(R.string.theme_system),
         getString(R.string.theme_light),getString(R.string.theme_dark))
 
-    protected fun themeName(): String {
+    internal fun themeName(): String {
         val systemDark = applicationContext.resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         // Android's expanded dark theme can override even an explicit light theme.
@@ -56,7 +56,7 @@ abstract class LocalActivity : Activity() {
         return if (inverted) getString(R.string.theme_inverted) else themes()[appliedTheme]
     }
 
-    protected fun chooseTheme() {
+    internal fun chooseTheme() {
         Theme.dialog(this).setTitle(R.string.theme_mode)
             .setSingleChoiceItems(themes(),appliedTheme) { dialog,i ->
                 dialog.dismiss()
@@ -69,9 +69,9 @@ abstract class LocalActivity : Activity() {
 
     private fun choices() = arrayOf(getString(R.string.language_default), "English", "中文")
     private val codes = listOf("", "en", "zh")
-    protected fun languageName() = choices()[codes.indexOf(language(this)).coerceAtLeast(0)]
+    internal fun languageName() = choices()[codes.indexOf(language(this)).coerceAtLeast(0)]
 
-    protected fun chooseLanguage() {
+    internal fun chooseLanguage() {
         Theme.dialog(this).setTitle(R.string.language)
             .setSingleChoiceItems(choices(), codes.indexOf(language(this))) { dialog, i ->
                 dialog.dismiss()

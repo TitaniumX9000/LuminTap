@@ -46,7 +46,7 @@ class Quick : TileService() {
                     Runnable {
                         stopDiyToolboxAid(app)
                         val res = backend.stopAndRestore()
-                        StopReceiver.sendRefresh(app)
+                        AppState.publish(app)
                         Handler(Looper.getMainLooper())
                             .post(
                                 Runnable {
@@ -78,7 +78,7 @@ class Quick : TileService() {
                     if (res.ok && tp != null) {
                         startDiyToolboxAid(app, tp)
                     }
-                    StopReceiver.sendRefresh(app)
+                    AppState.publish(app)
                     Handler(Looper.getMainLooper())
                         .post(
                             Runnable {

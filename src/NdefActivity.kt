@@ -244,82 +244,11 @@ class NdefActivity : HceEditor() {
         }
     }
 
-    private fun escaped(field: EditText): String {
-        return text(field)
-            .replace("\\", "\\\\")
-            .replace("\r", "")
-            .replace("\n", "\\n")
-            .replace(",", "\\,")
-            .replace(";", "\\;")
-    }
+    private fun current() = NdefCodec.current(this,format.selectedItemPosition,
+        body.text.toString(),url.text.toString(),person.text.toString(),phone.text.toString(),
+        mail.text.toString(),mime.text.toString(),secret.text.toString())
 
-    private fun current(): NdefRecord {
-        var record: NdefRecord
-        when (format.getSelectedItemPosition()) {
-            1 -> {
-                val uri = android.net.Uri.parse(text(url)).normalizeScheme()
-                if (
-                    !(("http" == uri.getScheme()) || ("https" == uri.getScheme())) ||
-                        android.text.TextUtils.isEmpty(uri.getHost()) ||
-                        text(url).matches(Regex(".*\\s.*"))
-                )
-                    throw IllegalArgumentException(getString(R.string.ndef_url_error))
-                record = NdefRecord.createUri(uri)
-            }
-            2 -> {
-                if (text(person).isEmpty())
-                    throw IllegalArgumentException(getString(R.string.ndef_name))
-                val card =
-                    "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:" +
-                        escaped(person) +
-                        "\r\nN:" +
-                        escaped(person) +
-                        ";;;;\r\n" +
-                        ((if (text(phone).isEmpty()) ""
-                        else "TEL;TYPE=CELL:" + escaped(phone) + "\r\n")) +
-                        ((if (text(mail).isEmpty()) "" else "EMAIL:" + escaped(mail) + "\r\n")) +
-                        "END:VCARD\r\n"
-                record =
-                    NdefRecord.createMime("text/vcard", card.toByteArray(StandardCharsets.UTF_8))
-            }
-            3 -> {
-                require(android.util.Patterns.EMAIL_ADDRESS.matcher(text(mail)).matches()) { "Email" }
-                record = NdefRecord.createUri("mailto:" + text(mail))
-            }
-            4 -> {
-                require(android.util.Patterns.PHONE.matcher(text(phone)).matches()) { getString(R.string.ndef_phone) }
-                record = NdefRecord.createUri("tel:" + android.telephony.PhoneNumberUtils.stripSeparators(text(phone)))
-            }
-            5 -> {
-                require(text(mime).matches(Regex("[a-zA-Z0-9.+_-]+/[a-zA-Z0-9.+_-]+")) && text(mime).length <= 255) { "MIME" }
-                record = NdefRecord.createMime(text(mime), ToolboxProtocols.hex(text(body)))
-            }
-            6 -> {
-                val payload = try { Studio.wifi(mime.text.toString(), secret.text.toString()) }
-                    catch (_: IllegalArgumentException) { throw IllegalArgumentException(getString(R.string.studio_wifi_error)) }
-                record = NdefRecord.createMime("application/vnd.wfa.wsc", payload)
-            }
-            else -> {
-                if (text(body).isEmpty())
-                    throw IllegalArgumentException(getString(R.string.ndef_text))
-                record =
-                    NdefRecord.createTextRecord(
-                        java.util.Locale.getDefault().getLanguage(),
-                        body.getText().toString(),
-                    )
-            }
-        }
-        return record
-    }
-
-    private fun encode(): ByteArray {
-        val message = message().toByteArray()
-        if (message.size > 4094) throw IllegalArgumentException("NDEF > 4096 B")
-        return ToolboxProtocols.join(
-            byteArrayOf(((message.size shr 8)).toByte(), message.size.toByte()),
-            message,
-        )
-    }
+    private fun encode() = NdefCodec.encode(message())
 
     override fun lock(locked: Boolean) {
         for (field in arrayOf(format, body, url, person, phone, mail, mime, secret, tools)) field.setEnabled(!locked)
@@ -343,24 +272,5 @@ class NdefActivity : HceEditor() {
                 .putString("mail", text(mail))
     }
 
-    override fun responder(): ApduLab.Responder {
-        val file = Type4(encode())
-        return object : ApduLab.Responder {
-            override fun aid(): String {
-                return Type4.AID
-            }
-
-            override fun reply(c: ByteArray?): ByteArray {
-                return file.exchange(c)
-            }
-
-            override fun reset() {
-                file.clear()
-            }
-
-            override fun summary(): String {
-                return "NDEF \u00b7 " + ((if (file.read) "\u2713" else "\u2026"))
-            }
-        }
-    }
+    override fun responder() = NdefCodec.responder(encode())
 }

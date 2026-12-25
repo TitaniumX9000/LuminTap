@@ -422,7 +422,7 @@
     <string name="power">后台运行</string>
     <string name="power_help">定时开关使用系统闹钟。若触发延迟，先检查精确闹钟和后台限制。感应唤醒另需前台服务。</string>
     <string name="diag_device">设备状态</string>
-    <string name="diag_limits">接口可用不代表读回成功。测试感应唤醒时，请在模拟端查看射频事件。</string>
+    <string name="diag_limits">即使接口可用，读回也不一定成功。测试感应唤醒时还请在模拟端查看射频事件。</string>
     <string name="diag_restricted">后台受限</string>
     <string name="diag_normal">后台未受限</string>
     <string name="diag_log">本地事件日志</string>
@@ -454,7 +454,11 @@
     <string name="automation">自动化</string>
     <string name="automate_sub">定时选卡、临时模拟和快捷方式</string>
     <string name="card_rules">定时选卡</string>
-    <string name="rule_help">感应唤醒和磁贴下次触发时使用匹配的计划卡，其余时间使用默认卡。不会切换正在模拟的卡。</string>
+    <string name="rule_help">感应唤醒和磁贴按计划选卡，其余时间使用默认卡。可为每个时段单独开启 UID 预激活。</string>
+    <string name="uid_warm">UID 预激活</string>
+    <string name="uid_first">部分门禁在感应唤醒生效前就已读取 UID，首次刷卡可能失败。请移开重试，或在「自动化 → 定时选卡」开启 UID 预激活。</string>
+    <string name="uid_warm_help">感应唤醒可能赶不上首次刷卡。开启感应唤醒和 NFC 后，此时段内持续模拟该 UID，锁屏时也可能被读取。结束后恢复按需唤醒，手动模拟优先。</string>
+    <string name="uid_warm_ready">UID 已预激活 · %1$s</string>
     <string name="card_rule_add">添加选卡时段</string>
     <string name="card_rule_from">开始</string>
     <string name="rule_until">结束</string>
@@ -472,7 +476,7 @@
     <string name="timer_end">停止临时模拟</string>
     <string name="timer_no_card">请先保存身份卡</string>
     <string name="pin_card">添加卡片到桌面</string>
-    <string name="pin_help">轻触可启停身份卡或打开 APDU、NDEF 卡。桌面会显示卡名。</string>
+    <string name="pin_help">点击切换模拟。需要密钥时请从卡包启用。桌面会展示卡名。</string>
     <string name="pin_fail">当前桌面无法添加快捷方式</string>
     <string name="external_add">vFlow / Tasker / MacroDroid</string>
     <string name="external_help">为指定身份卡和时长生成专用令牌。持有者可在手机解锁时启动这张卡。仅交给可信自动化应用。</string>
@@ -486,9 +490,9 @@
     <string name="conflict">与 %1$s 重叠</string>
     <string name="legacy_conflict">旧时段存在重叠，请修改或删除标记的时段。修正前仍按原计划执行。</string>
     <string name="widget">默认卡片小组件</string>
-    <string name="widget_help">点击卡面左右半区切换默认卡，不启动模拟。桌面会展示卡名和图片。</string>
-    <string name="widget_prev">上一张默认卡</string>
-    <string name="widget_next">下一张默认卡</string>
+    <string name="widget_help">左右切卡，中间启停。选中 UID 卡会更新默认卡，选中 HCE 卡不影响感应唤醒。桌面会展示卡名和卡面。</string>
+    <string name="widget_prev">上一张卡</string>
+    <string name="widget_next">下一张卡</string>
     <string name="widget_add">添加小组件</string>
     <string name="widget_manual">请长按桌面添加小组件</string>
     <string name="overnight">次日</string>
@@ -601,7 +605,6 @@
     <string name="nav_studio">工作室</string>
     <string name="nav_settings">设置</string>
     <string name="diag_issue">复制并打开反馈页</string>
-    <string name="widget_default_next">切换下次默认卡</string>
     <string name="vault_limit">备份超过 16 MiB，请减少卡面图片后重试。</string>
     <string name="vault_stop">请先停止模拟并关闭感应唤醒和 NFC 定时。</string>
     <string name="vault_in_use">正在处理另一份备份。</string>
@@ -631,6 +634,20 @@
     <string name="access_expand">展开方式</string>
     <string name="access_collapse">收起方式</string>
     <string name="edit_data">编辑数据</string>
-    <string name="foreground_only">仅限前台</string>
-    <string name="open_session">打开会话</string>
+    <string name="route_failed">请检查 NFC 和系统路由，暂时无法同步。</string>
+    <string name="route_duplicate">此 AID 已启用，请先停用对应卡片。</string>
+    <string name="route_reserved">后台仅接受 F 开头的私有 AID 或标准 NDEF。其他 AID 请在 Studio 调试。</string>
+    <string name="route_key">请在卡包输入密钥。密钥仅保留在内存中，进程结束后需重新启用。</string>
+    <string name="widget_toggle">启停所选卡片</string>
+    <string name="widget_idle">轻触中间启用</string>
+    <string name="widget_live">已启用 · 轻触停止</string>
+    <string name="widget_key">请在卡包输入密钥</string>
+    <string name="routes_title">已启用的 HCE 路由</string>
+    <string name="routes_stop">停止全部 HCE 卡</string>
+    <string name="top_card">置顶</string>
+    <string name="unpin_card">取消置顶</string>
+    <string name="uid_copy">复制 UID</string>
+    <string name="trace_replay">离线回放</string>
+    <string name="trace_hint">粘贴含 → 和 ← 的完整日志，与当前草稿的应答对比。不发送 NFC 指令。随机质询值可能不同。</string>
+    <string name="vault_delta">卡片变化 · 新增 %1$d，修改 %2$d，移除 %3$d</string>
 </resources>

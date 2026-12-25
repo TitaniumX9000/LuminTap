@@ -12,7 +12,11 @@ class QuickToggle : LocalActivity() {
         val action = (if (intent == null) "" else intent.getAction())
         val profile = intent?.getStringExtra(HceProfiles.ID)
         if (profile != null) {
-            HceProfiles.list(this, null).firstOrNull { it.id == profile }?.open(this, true)
+            if (HceProfiles.list(this,null).any { it.id == profile }) {
+                if (!WalletHce.active(this,profile) && HceProfiles.data(this,profile).getInt("auth",0) != 0)
+                    startActivity(Intent(this,Home::class.java))
+                else WalletHce.toggle(this,profile)
+            }
             finish()
             return
         }
@@ -23,7 +27,7 @@ class QuickToggle : LocalActivity() {
             Thread(
                     Runnable {
                         val res = backend.stopAndRestore()
-                        StopReceiver.sendRefresh(app)
+                        AppState.publish(app)
                         runOnUiThread(
                             Runnable {
                                 Toast.makeText(app, res.message, Toast.LENGTH_SHORT).show()
@@ -65,7 +69,7 @@ class QuickToggle : LocalActivity() {
                         else
                             ((if (res.ok) app.getString(R.string.ui_active, target.name)
                             else res.message)))
-                    StopReceiver.sendRefresh(app)
+                    AppState.publish(app)
                     runOnUiThread(
                         Runnable {
                             Toast.makeText(app, msg, Toast.LENGTH_SHORT).show()

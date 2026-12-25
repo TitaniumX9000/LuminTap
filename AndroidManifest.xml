@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="net.stellafield.lumintap"
-    android:versionCode="26"
-    android:versionName="2.0.0-preview.2">
+    android:versionCode="28"
+    android:versionName="2.0.0-rc.1">
 
     <queries>
         <package android:name="moe.shizuku.privileged.api"/>
@@ -133,6 +133,11 @@
             </intent-filter>
         </receiver>
 
+        <service
+            android:name=".UidSessionService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a user-started NFC UID session and its RF callbacks alive until stopped"/>
+        </service>
         <service
             android:name=".FieldMonitorSvc"
             android:exported="false"

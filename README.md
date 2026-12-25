@@ -2,11 +2,17 @@
 
 **One wallet for NFC-A identities, custom APDU responders and Type 4 NDEF tags.** LuminTap is an Android NFC reader and HCE toolkit. Build and test APDU exchanges, share an NDEF tag or schedule system NFC. Rootless UID emulation requires a compatible ROM.
 
-[Download 2.0 Preview 2](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-preview.2) · [Stable release](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [简体中文](README_zh.md)
+[Download 2.0.0-rc.1](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.1) · [Stable release](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [简体中文](README_zh.md)
 
-### What's new in 2.0 Preview
+### What's new in 2.0.0-rc.1
 
-**Preview 2** lets you tap a saved card to edit its data or appearance separately. Photos, opacity, glass and patterns work on UID, APDU and NDEF cards. APDU and NDEF sessions stop when you leave the session screen. The widget shows the default UID card artwork. Tap either half to switch the default card.
+**2.0.0-rc.1** brings background multi-AID HCE routing, smoother single-window navigation with drag-to-switch bottom bar, UID preactivation schedules, PCR532 RF hardware verification on `vermeer`, and cleaner architecture.
+
+- **Background HCE & Multi-AID Routing:** Run multiple private `F*` APDU cards and one standard Type 4 NDEF tag concurrently in the background without stealing the default payment wallet. Manage active routes from the top status pill.
+- **Unified Wallet, Drag-to-Reorder & Widget:** Toggle UID, APDU and NDEF cards directly from the wallet or home screen widget (tap sides to browse, center to toggle). Long-press to drag-reorder, pin, duplicate or edit.
+- **UID State Machine & Background Reliability:** Foreground service protection prevents Android from freezing manual UID emulation in the background. New **UID Preactivation** windows inside Automation keep a card active during scheduled hours to avoid Auto-Wake first-tap misses.
+- **Smooth Navigation & UI Polish:** Wallet, Studio and Settings share a single window with finger-tracking bottom bar drag (0.28% jank, P95 8 ms in 16-drag test on `vermeer`). Fixed `Theme.dropdown` popup width/offset so it never hides the arrow, moved the UID mask eye icon next to **My Cards → Add**, and fixed the monochrome launcher icon path.
+- **Architecture & Safety:** Split `SettingsActivity` into dedicated page modules, introduced `AppState` coalesced broadcasts, async memory-budgeted card art decoding, encrypted backup diff previews, and offline APDU trace replay.
 
 Before reinstalling, create an encrypted backup in Settings and keep its password safe. This includes artwork, HCE profiles, keys, sectors and schedules. Plain UID JSON is for identity transfers only.
 
@@ -88,7 +94,9 @@ adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETT
 
 3. *Optional* Open **Settings → Permissions → Launch via NFC** and confirm registration on supported ROMs. Otherwise, unlock the phone and tap a compatible tag from the launcher. A chooser depends on tag type and system preferences.
 
-**Auto-Wake** listens for a reader field and temporarily activates the selected identity (15 seconds by default). Manual activation stays on until stopped. On the tested vermeer ROM, the field callback and NFC-A configuration are independent of the default wallet role. Payment terminals can also trigger Auto-Wake. Turn it off before paying if you encounter conflicts.
+**Auto-Wake** listens for a reader field and temporarily activates the selected identity (15 seconds by default). A reader may request the UID before activation finishes. If the first tap fails, move the phone away and tap again. Payment terminals can also trigger Auto-Wake.
+
+**UID preactivation** is optional per window under Settings → Automation → Card schedule. Keep NFC and Auto-Wake on. During the window the scheduled UID stays active and may be readable even while locked. When the window ends, Auto-Wake returns to on-demand activation. Manual sessions take priority. Android may delay transitions during deep sleep, especially without exact alarm access.
 
 ---
 

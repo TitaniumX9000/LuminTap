@@ -81,11 +81,34 @@ object HceProfiles {
 
     fun save(context: Context, id: String?, name: String) {
         index(context).edit().putString(id, name).apply()
+        CardWidget.refresh(context)
+    }
+
+    fun duplicate(c: Context,id: String,name: String,type: String) {
+        val next = fresh(type)
+        val others = list(c,type)
+        if (others.none { it.id == id }) return
+        var n = 2
+        while (others.any { it.name.equals("$name ($n)",true) }) n++
+        val target = data(c,next).edit()
+        for ((k,v) in data(c,id).all) when (v) {
+            is String -> target.putString(k,v)
+            is Int -> target.putInt(k,v)
+        }
+        target.apply()
+        val prefs = c.getSharedPreferences("lumintap_cards",0)
+        val edit = prefs.edit()
+        for (prefix in listOf("art_","face_"))
+            prefs.getString(prefix+id,null)?.let { edit.putString(prefix+next,it) }
+        edit.apply()
+        save(c,next,"$name ($n)")
     }
 
     fun delete(context: Context, id: String?) {
+        WalletHce.disable(context,id)
         index(context).edit().remove(id).apply()
         context.getSharedPreferences("lumintap_cards",0).edit().remove("art_"+id).remove("face_"+id).apply()
         data(context, id).edit().clear().apply()
+        CardWidget.refresh(context)
     }
 }

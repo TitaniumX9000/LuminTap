@@ -10,7 +10,7 @@ import android.os.Build
 
 object Notifier {
     private const val CHANNEL_ID: String = "lumintap_active"
-    private const val NOTIF_ID: Int = 1001
+    internal const val NOTIF_ID: Int = 1001
 
     private fun manager(ctx: Context): NotificationManager {
         val nm: NotificationManager? = ctx.getSystemService(NotificationManager::class.java)
@@ -30,48 +30,49 @@ object Notifier {
     }
 
     fun showActive(ctx: Context, card: AccessIdentity) {
-        try {
-            val nm: NotificationManager? = manager(ctx)
-            if (nm == null) return
-            val store = CardStore(ctx)
-            val uidText = card.uidDisplay(store.isUidHidden())
-            val openPi =
-                PendingIntent.getActivity(
-                    ctx,
-                    10,
-                    Intent(ctx, Home::class.java)
-                        .addFlags(
-                            (Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                        ),
-                    (PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
-                )
-            val stopPi =
-                PendingIntent.getBroadcast(
-                    ctx,
-                    11,
-                    Intent(ctx, StopReceiver::class.java).setAction(StopReceiver.ACTION_STOP),
-                    (PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
-                )
-            val b =
-                (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CHANNEL_ID)
-                else Notification.Builder(ctx))
-            b.setSmallIcon(R.drawable.ic_tile)
-                .setContentTitle(ctx.getString(R.string.notif_active_title, card.name))
-                .setContentText(uidText + "  \u00b7  " + card.chipLabel())
-                .setColor(CardPalette[card.styleId].start)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setContentIntent(openPi)
-                .addAction(
-                    Notification.Action.Builder(
-                            null,
-                            ctx.getString(R.string.notif_active_stop),
-                            stopPi,
-                        )
-                        .build()
-                )
-            nm.notify(NOTIF_ID, b.build())
-        } catch (ignored: Throwable) {}
+        runCatching { manager(ctx).notify(NOTIF_ID, notification(ctx, card)) }
+    }
+
+    internal fun notification(ctx: Context, card: AccessIdentity): Notification {
+        manager(ctx)
+        val store = CardStore(ctx)
+        val uidText = card.uidDisplay(store.isUidHidden())
+        val openPi =
+            PendingIntent.getActivity(
+                ctx,
+                10,
+                Intent(ctx, Home::class.java)
+                    .addFlags(
+                        (Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    ),
+                (PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
+            )
+        val stopPi =
+            PendingIntent.getBroadcast(
+                ctx,
+                11,
+                Intent(ctx, StopReceiver::class.java).setAction(StopReceiver.ACTION_STOP),
+                (PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
+            )
+        val b =
+            (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CHANNEL_ID)
+            else Notification.Builder(ctx))
+        b.setSmallIcon(R.drawable.ic_tile)
+            .setContentTitle(ctx.getString(R.string.notif_active_title, card.name))
+            .setContentText(uidText + "  \u00b7  " + card.chipLabel())
+            .setColor(CardPalette[card.styleId].start)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openPi)
+            .addAction(
+                Notification.Action.Builder(
+                        null,
+                        ctx.getString(R.string.notif_active_stop),
+                        stopPi,
+                    )
+                    .build()
+            )
+        return b.build()
     }
 
     fun clear(ctx: Context) {

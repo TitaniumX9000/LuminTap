@@ -58,7 +58,7 @@ object ShizukuGrant {
                             "Shizuku bindApplication ok, granted=" + permissionGranted,
                         )
                         val c: Context? = appCtx
-                        if (c != null) StopReceiver.sendRefresh(c)
+                        if (c != null) AppState.publish(c, AppState.SETTINGS)
                         return true
                     }
                     if (code == TX_APP_PERM_RESULT) {
@@ -79,10 +79,10 @@ object ShizukuGrant {
                             if (allowed && (reqCode == REQ_CODE_SECURE_SETTINGS || reqCode == REQ_REVOKE)) {
                                 changeSecureSettings(
                                     c, reqCode == REQ_REVOKE,
-                                    { ok, msg -> StopReceiver.sendRefresh(c) },
+                                    { ok, msg -> AppState.publish(c, AppState.SETTINGS) },
                                 )
                             } else {
-                                StopReceiver.sendRefresh(c)
+                                AppState.publish(c, AppState.SETTINGS)
                             }
                         }
                         return true
@@ -103,7 +103,7 @@ object ShizukuGrant {
             attached = false
             permissionGranted = false
             val c: Context? = appCtx
-            if (c != null) StopReceiver.sendRefresh(c)
+            if (c != null) AppState.publish(c, AppState.SETTINGS)
         }
 
     @Synchronized
@@ -121,7 +121,7 @@ object ShizukuGrant {
         android.util.Log.i("LuminTap", "Shizuku binder received, attaching")
         attachApplication()
         val c: Context? = appCtx
-        if (c != null) StopReceiver.sendRefresh(c)
+        if (c != null) AppState.publish(c, AppState.SETTINGS)
     }
 
     fun getBinder(): IBinder {
@@ -286,7 +286,7 @@ object ShizukuGrant {
                         "LuminTap",
                         "Shizuku permission result ok=" + ok + " exit=" + exitCode,
                     )
-                    StopReceiver.sendRefresh(app)
+                    AppState.publish(app, AppState.SETTINGS)
                     if (cb != null) cb.onResult(ok, "exit=" + exitCode)
                 },
                 "LuminTapShizukuGrant",
