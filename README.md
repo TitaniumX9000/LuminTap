@@ -2,7 +2,7 @@
 
 **One wallet for NFC-A identities, custom APDU responders and Type 4 NDEF tags.** LuminTap is an Android NFC reader and HCE toolkit. Build and test APDU exchanges, share an NDEF tag or schedule system NFC. Rootless UID emulation requires a compatible ROM.
 
-[Download 2.0.0-rc.1](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.1) · [Stable release](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [简体中文](README_zh.md)
+[Download 2.0.0-rc.1](https://github.com/TitaniumX9000/LuminTap/releases/download/v2.0.0-rc.1/LuminTap-2.0.0-rc.1.apk) · [Release notes and checksum](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.1) · [Stable release](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [简体中文](README_zh.md)
 
 ### What's new in 2.0.0-rc.1
 
@@ -59,7 +59,7 @@ Turn NFC on. Open **Settings → About → Copy Compatibility Report** and read 
 
 ### Device and ROM evidence
 
-The 1.7 regression on vermeer covered physical tag scanning, AID routing, file round-trips and Auto-Wake timing with a test event delivered to the registered callback. External reader verification of UID and HCE responses is pending for this version.
+On a Redmi K70 (`vermeer`), a PCR532 reader verified the preactivated UID, distinct APDU responses from two custom AIDs and a Type 4 NDEF text record. While locked, the phone still exposed the UID and rejected all three HCE SELECT requests. No default wallet was set. Coexistence with another default wallet remains untested. See the [RF test log](docs/pcr532-vermeer.md).
 
 | Device or ROM | Status |
 |---|---|
@@ -81,7 +81,7 @@ Please share your model, full ROM build, compatibility report and separate resul
 
 ### First launch
 
-**2.0 preview** checks NFC, HCE and ROM support for identity emulation on first launch. Skip any permission and revisit Settings → About → Getting started at any time.
+**2.0 RC1** checks NFC, HCE and ROM support for identity emulation on first launch. Skip any permission and revisit Settings → About → Getting started at any time.
 
 On Android 12 or later, open local pairing and Wireless debugging side by side on Wi-Fi. Enter the connection port first, then open the pairing dialog and enter its separate port and six-digit code. The client connects only to loopback and requests WRITE_SECURE_SETTINGS for the current installation. Forget LuminTap afterward and restore the previous wireless debugging setting. Shizuku, desktop ADB and configured root access are also available.
 
@@ -117,7 +117,9 @@ adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETT
 
 ## One wallet, three card types
 
-Tap **+** next to **My Cards**. A UID card uses the NFC-A controller, a custom APDU card responds to a private AID, and an NDEF tag shares text, an HTTP(S) link or a vCard over read-only Type 4 HCE. APDU and NDEF profiles work independently of UID emulation. Tap a row to edit, or its play button to start. A lock asks for the test key. The wallet icon switches profiles, and the overflow menu saves copies or deletes cards. Each HCE screen stops responding when it leaves the foreground.
+Tap **+** next to **My Cards**. A UID card uses the NFC-A controller, a custom APDU card responds to a private AID, and an NDEF tag shares text, an HTTP(S) link or a vCard over read-only Type 4 HCE. APDU and NDEF profiles work independently of UID emulation. Tap a row to edit, or its play button to start. A lock asks for the test key. The wallet icon switches profiles, and the overflow menu saves copies or deletes cards.
+
+APDU and NDEF cards enabled in **Wallet** can respond in the background. **Studio** debug sessions run in the foreground. Leaving a session restores Wallet routing.
 
 The APDU log shows the latest session in memory, decodes command headers and response status, and exports to TXT. Logs can include payloads and identifiers. Review them before sharing. Saved HCE profiles stay on the device and are outside the UID-only JSON backup.
 

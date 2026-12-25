@@ -2,7 +2,7 @@
 
 **一个卡包管理 NFC-A 身份卡、自定义 APDU 卡和 Type 4 NDEF 标签。** LuminTap 支持 Android NFC 读卡、HCE 卡模拟、APDU 对测和系统 NFC 定时开关。兼容的 ROM 还可免 Root 模拟指定 UID。
 
-[下载 2.0.0-rc.1](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.1) · [稳定版](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [English](README.md)
+[下载 2.0.0-rc.1](https://github.com/TitaniumX9000/LuminTap/releases/download/v2.0.0-rc.1/LuminTap-2.0.0-rc.1.apk) · [发布说明与校验值](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.1) · [稳定版](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [English](README.md)
 
 ### 2.0.0-rc.1 更新亮点
 
@@ -59,7 +59,7 @@
 
 ### 实测与待验证范围
 
-1.7 Preview 在 vermeer 上验证了实体卡扫描、AID 路由、备份文件往返和感应唤醒计时。唤醒测试向已注册的回调发送了测试事件。本版尚未用外部读卡器核对 UID 和 HCE 应答。
+在 Redmi K70（`vermeer`）上，我们用 PCR532 读回了预激活 UID、两个自定义 AID 的不同 APDU 应答和 Type 4 NDEF 文本。锁屏时，测试机仍可读出 UID，三条 HCE 路由都拒绝了选择请求。测试时未设置默认钱包，尚未验证与第三方默认钱包共存的情况。详见[射频回归记录](docs/pcr532-vermeer.md)。
 
 | 设备或系统 | 当前证据 |
 |---|---|
@@ -81,7 +81,7 @@
 
 ### 首次使用
 
-**2.0 预览版** 首次打开会检查 NFC、HCE 和 ROM 的身份模拟接口。所有授权均可跳过，之后可从「设置 → 关于 → 重新查看引导」返回。
+**2.0 RC1** 首次打开会检查 NFC、HCE 和 ROM 的身份模拟接口。所有授权均可跳过，之后可从「设置 → 关于 → 重新查看引导」返回。
 
 Android 12 及以上可在授权页选择本机无线配对。连接 Wi-Fi，将应用和系统无线调试页面分屏，先填连接端口，再打开配对码弹窗填写配对端口和六位码。客户端仅连接本机，执行当前安装包的系统设置写入授权。完成后请在系统中忘记 LuminTap，并恢复原无线调试开关。也可使用 Shizuku、电脑 ADB 或已配置的 Root。
 
@@ -94,7 +94,9 @@ adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETT
 
 3. *可选* 在「设置 → 权限 → 通过 NFC 启动应用」确认加入系统列表。若系统不支持直接登记，可在解锁后回到桌面贴兼容卡片。系统会根据标签类型和应用偏好决定是否弹出选择器。
 
-**感应唤醒** 监听读卡器的射频场，触发后临时启用选定卡片，默认 15 秒后恢复。手动模拟则持续到主动停止。所测 vermeer 系统的射频回调和 NFC-A 配置不依赖默认钱包身份。支付终端也可能触发感应唤醒，如果遇到支付冲突，可先关闭此功能。
+**感应唤醒** 在检测到读卡器后临时启用所选卡片，默认 15 秒后恢复。部分门禁会在唤醒完成前读取 UID，首次刷卡失败时可移开手机再试。支付终端也可能触发感应唤醒。
+
+**UID 预激活** 可在「设置 → 自动化 → 定时选卡」按时段开启。请保持 NFC 和感应唤醒开启。时段内持续模拟指定 UID，锁屏时也可能被读取。时段结束后恢复按需唤醒，手动模拟优先。深度休眠或未授权精确闹钟时，切换可能延迟。
 
 ---
 
@@ -115,7 +117,9 @@ adb shell pm grant net.stellafield.lumintap android.permission.WRITE_SECURE_SETT
 
 ## 一个卡包，三类卡片
 
-点击「我的卡片」右侧的 **+**。UID 卡使用 NFC-A 控制器，自定义 APDU 卡响应指定 AID，NDEF 标签通过只读 Type 4 HCE 分享文本、HTTP(S) 网址或电子名片。后两类卡独立于 UID 模拟。点击卡片编辑，点击右侧播放按钮启动。锁形按钮表示启动前需要输入测试密钥。编辑页右上角的钱包图标可以切换配置，更多菜单支持另存为和删除。离开模拟页面后停止应答。
+点击「我的卡片」右侧的 **+**。UID 卡使用 NFC-A 控制器，自定义 APDU 卡响应指定 AID，NDEF 标签通过只读 Type 4 HCE 分享文本、HTTP(S) 网址或电子名片。后两类卡独立于 UID 模拟。点击卡片编辑，点击右侧播放按钮启动。锁形按钮表示启动前需要输入测试密钥。编辑页右上角的钱包图标可以切换配置，更多菜单支持另存为和删除。
+
+从**卡包**启用的 APDU 和 NDEF 卡可以在后台应答。**Studio** 的调试会话仅在前台运行，退出后恢复卡包路由。
 
 APDU 会话查看器在内存中保留最近一次会话，解析指令头和应答状态，支持导出 TXT。日志可能含有标识符和报文数据，分享前请检查。HCE 配置保存在本机，不包含在 UID 卡片的 JSON 备份中。
 
