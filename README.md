@@ -2,18 +2,20 @@
 
 **One wallet for NFC-A identities, custom APDU responders and Type 4 NDEF tags.** LuminTap is an Android NFC reader and HCE toolkit. Build and test APDU exchanges, share an NDEF tag or schedule system NFC. Rootless UID emulation requires a compatible ROM.
 
-[Download 2.0.0-rc.2](https://github.com/TitaniumX9000/LuminTap/releases/download/v2.0.0-rc.2/LuminTap-2.0.0-rc.2.apk) · [Release notes and checksum](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.2) · [Stable release](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [简体中文](README_zh.md)
+[Download 2.0.0](https://github.com/TitaniumX9000/LuminTap/releases/download/v2.0.0/LuminTap-2.0.0.apk) · [Release notes and checksum](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0) · [简体中文](README_zh.md)
 
-### What's new in 2.0.0-rc.2
+### What's new in 2.0.0
 
-**1×1 default card switch.** Add it from Settings → Automation. Tap while unlocked to start or stop your default UID card. A white outline means idle. A colorful card on a rotating bloom means active. The larger widget still browses cards, with slide animations reserved for card changes.
+**Home screen widgets.** Add a widget from Settings → Automation. Unlock your phone, then tap the large widget’s card face to start or stop emulation. Tap the right arrow for the next card. The 1×1 switch controls only the default UID card. Start cards that require a key from Wallet.
 
 On compatible ROMs with system settings access, a widget can temporarily turn NFC on. If NFC was off, LuminTap tries to turn it back off when the last card stops. Wallet now shows when an NFC off window is in effect and when it should end. Widget toggles are disabled while locked.
+
+**Only a grey icon on the home screen?** Open Settings → Automation → Widget help in LuminTap and tap Refresh. If the card is still missing, check background restrictions in App info → Battery, then remove and re-add the widget. For the 1×1 switch, select a UID card in Settings → Auto-Wake → Default card. Auto-Wake can stay off.
 
 ### More in 2.0
 
 - **Background HCE & Multi-AID Routing:** Run multiple private `F*` APDU cards and one standard Type 4 NDEF tag concurrently in the background without stealing the default payment wallet. Manage active routes from the top status pill.
-- **Unified Wallet, Drag-to-Reorder & Widget:** Toggle UID, APDU and NDEF cards directly from the wallet or home screen widget (tap sides to browse, center to toggle). Long-press to drag-reorder, pin, duplicate or edit.
+- **One wallet for UID, APDU and NDEF cards.** Long-press a card to reorder, pin, duplicate or edit it.
 - **UID State Machine & Background Reliability:** Foreground service protection prevents Android from freezing manual UID emulation in the background. New **UID Preactivation** windows inside Automation keep a card active during scheduled hours to avoid Auto-Wake first-tap misses.
 - **Smooth Navigation & UI Polish:** Wallet, Studio and Settings share a single window with finger-tracking bottom bar drag (0.28% jank, P95 8 ms in 16-drag test on `vermeer`). Fixed `Theme.dropdown` popup width/offset so it never hides the arrow, moved the UID mask eye icon next to **My Cards → Add**, and fixed the monochrome launcher icon path.
 - **Architecture & Safety:** Split `SettingsActivity` into dedicated page modules, introduced `AppState` coalesced broadcasts, async memory-budgeted card art decoding, encrypted backup diff previews, and offline APDU trace replay.
@@ -68,6 +70,7 @@ On a Redmi K70 (`vermeer`), a PCR532 reader verified the preactivated UID, disti
 | Device or ROM | Status |
 |---|---|
 | Redmi K70 (`23113RKC6C`, `vermeer`) · LineageOS 24.0 / Android 17 | NFC-A identity emulation and restoration verified on this combination. Current test phone build is `24.0-20261219-NIGHTLY-vermeer`. |
+| crDroid 13.2 | One user reported that LuminTap works. Device model and external UID readback are unconfirmed. |
 | POCO F6 Pro, other models or builds of LineageOS, DerpFest, crDroid, Evolution X and AOSP | Not individually verified. A shared codename, chipset or ROM family is insufficient to predict firmware behavior. |
 | Stock HyperOS, ColorOS, OriginOS, One UI, Pixel software and others | UID support unverified. If the extension is absent, check the table above for reader, HCE, wallet and file tools that remain available. |
 
@@ -85,7 +88,7 @@ Please share your model, full ROM build, compatibility report and separate resul
 
 ### First launch
 
-**2.0 RC2** checks NFC, HCE and ROM support for identity emulation on first launch. Skip any permission and revisit Settings → About → Getting started at any time.
+**LuminTap 2.0** checks NFC, HCE and ROM support for identity emulation on first launch. Skip any permission and revisit Settings → About → Getting started at any time. Scanning and standard HCE work without Write secure settings. UID emulation and scheduled NFC switching require it.
 
 On Android 12 or later, open local pairing and Wireless debugging side by side on Wi-Fi. Enter the connection port first, then open the pairing dialog and enter its separate port and six-digit code. The client connects only to loopback and requests WRITE_SECURE_SETTINGS for the current installation. Forget LuminTap afterward and restore the previous wireless debugging setting. Shizuku, desktop ADB and configured root access are also available.
 

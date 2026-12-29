@@ -81,10 +81,22 @@ jobs:
           path: LuminTap-${{ steps.meta.outputs.version }}.apk
           if-no-files-found: error
 
+      - name: Prepare release notes and signed APK checksum
+        if: startsWith(github.ref, 'refs/tags/v') && steps.keystore.outputs.signed == 'true'
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$VERSION"
+          apk="LuminTap-$VERSION.apk"
+          awk -v header="## $VERSION" '/^## / { show = ($0 == header); next } show' CHANGELOG.md > release.md
+          printf '\n### SHA-256\n\n' >> release.md
+          sha256sum "$apk" | sed 's/^/    /' >> release.md
+
       - name: Publish GitHub Release on tag (only when release keystore is configured)
         if: startsWith(github.ref, 'refs/tags/v') && steps.keystore.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
           files: LuminTap-${{ steps.meta.outputs.version }}.apk
           prerelease: ${{ contains(github.ref_name, '-') }}
+          body_path: release.md
           generate_release_notes: true

@@ -1,4 +1,4 @@
-# Automation · 1.9 Preview
+# Automation · LuminTap 2.0
 
 ## 设置 → 定时开关 NFC
 
@@ -8,9 +8,15 @@
 
 ## 设置 → 自动化
 
-- **定时选卡** 只在感应唤醒和磁贴启动身份卡时选择卡片。时段外使用默认卡，不会在时间边界强制切换正在模拟的卡。请先在感应唤醒中选好默认卡。选卡计划和系统开关计划分别检查冲突，选卡不会主动打开 NFC。
+- **定时选卡** 默认在感应唤醒或磁贴触发时选卡。开启感应唤醒和 NFC 后，可按时段额外启用 UID 预激活。1×1 桌面开关始终指向手动设置的默认 UID 卡。
 - **临时模拟** 选择已保存的身份卡，选 30、60 或 300 秒。需要系统精确闹钟授权和可用的 UID 接口，不会覆盖已有模拟。模拟期间可提前停止。手动切换其他卡会取消旧计时。系统限制、强行停止或撤销闹钟权限可能使恢复延迟，请核对停止状态。
-- **桌面小组件** 点击卡面左半边或右半边切换上一张或下一张默认身份卡，不启动模拟或打开应用。桌面显示卡名和卡面，请勿使用敏感照片。桌面不支持直接添加时，可长按桌面选择小组件。
+- **桌面小组件** 解锁后轻触大组件卡面启停模拟，点右侧箭头切换到下一张卡。选中 UID 卡会更新默认卡，浏览 APDU 或 NDEF 卡不会改变默认 UID。1×1 组件只启停默认 UID 卡，无需开启感应唤醒。桌面会显示卡名和卡面，请勿使用敏感照片。
+- **临时开启 NFC** 如果 NFC 原本关闭，系统支持且已授予「写入安全设置」时，小组件会临时开启 NFC。最后一张卡停用后，应用会尝试恢复关闭。NFC 已开启时，读卡和标准 APDU、NDEF 模拟无需这项权限。
+- **小组件排查** 在「设置 → 自动化 → 小组件使用帮助」可以刷新两个组件，或打开应用信息。
+  - 无法添加时，长按桌面空白处，在「小组件」或「插件」中查找 LuminTap。
+  - 只显示灰色图标时，先打开应用并刷新。若仍无卡面，在应用信息的电池设置里检查是否允许后台运行。按需调整后重新添加组件，不必默认关闭电池优化。
+  - 点击无反应时，先解锁手机，在「设置 → 感应唤醒 → 默认卡片」选择 UID 卡，感应唤醒本身可以关闭。手动打开 NFC，在卡包中试一次，排除系统接口或权限问题。需要密钥的 APDU 卡请在卡包内启动。
+  - 仍能复现时，请提供机型、ROM、启动器版本、组件尺寸和具体表现。截图请遮住卡号和私人照片。
 - **桌面快捷方式** 固定单张身份卡、APDU 或 NDEF 卡。卡片名称会显示在桌面上，请自行移除已不用的快捷方式。
 - **Tasker / MacroDroid** 只允许已解锁设备按令牌设定的身份卡和时长启动。点选卡片和时长后复制令牌。任何获得令牌的应用均可重复触发该项操作，请勿分享或将令牌放入日志。删除卡片会撤销关联令牌，也可以在自动化页撤销全部令牌。
 
@@ -40,4 +46,8 @@ Each token permits repeated activation of one saved UID card for its configured 
 
 NFC Schedule uses the weekdays on which each off window starts. Midnight and Sunday boundaries are supported. Adjacent windows are allowed. Existing overlaps are flagged for correction. Use the temporary override during quiet hours to turn the radio on until the next transition.
 
-Card schedules choose the UID card at the next Auto-Wake or tile activation. Tap the left or right half of the widget to cycle default cards without opening the app or starting emulation. Card names and art are visible on the launcher. Pin individual cards for direct access. Timers are best effort under Android power restrictions.
+The 1×1 switch controls the default UID card, even with Auto-Wake off. Unlock the phone, then tap the large widget’s card face to start or stop emulation. Tap the right arrow for the next card. Selecting a UID card updates the default. Browsing APDU or NDEF cards leaves it unchanged. Card names and artwork are visible on the launcher.
+
+**Temporary NFC access.** On supported ROMs, widgets can use Write secure settings to turn NFC on temporarily. If NFC was off, LuminTap tries to switch it off again when the last card stops. With NFC on, scanning and standard APDU or NDEF emulation work without this permission.
+
+**Widget help** is under Settings → Automation. If pinning fails, long-press the home screen and look under Widgets. For a grey placeholder, refresh from Widget help, check App info → Battery for background restrictions and re-add the widget if needed. If taps do nothing, unlock the phone, select a default UID in Auto-Wake and try the card in Wallet with NFC on. Start profiles requiring a key in Wallet. When reporting a problem, include the phone, ROM, launcher version, widget size and symptoms. Hide card numbers and personal photos.

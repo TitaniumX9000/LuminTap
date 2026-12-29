@@ -1,5 +1,29 @@
 # LuminTap 更新日志
 
+## 2.0.0
+
+### LuminTap 2.0 · 中文
+
+- **卡包** 统一管理 UID、APDU 和 Type 4 NDEF 卡。多张私有 AID 卡可与一张 NDEF 卡在后台同时响应。
+- **桌面小组件** 轻触卡面启停，点右侧箭头切卡。1×1 开关直接控制默认 UID 卡。优化了 NFC 关闭时的启动等待。
+- **自动化** 支持按周定时开关 NFC。常在固定时间刷卡，可以设置 UID 预激活时段，减少感应唤醒首次漏读。
+- **NFC Studio** 可制作 NDEF 标签、调试 APDU 和回放通信记录。
+
+**升级前** 请先导出加密备份并保存密码，尤其是需要卸载重装时。读卡和标准 HCE 可跳过「写入安全设置」。指定 UID 还需要 ROM 支持，请用实际读卡器验证。
+
+感谢 OpenAI Codex 和 Google Gemini 参与本版开发、界面设计与测试。
+
+### LuminTap 2.0 · English
+
+- **Wallet** brings UID, APDU and Type 4 NDEF cards together. Multiple private AIDs and one NDEF tag can respond in the background.
+- **Home screen widgets** let you tap the card to toggle it or the right arrow to browse. The 1×1 switch controls your default UID card. Starting with NFC off now takes less time.
+- **Automation** supports weekly NFC schedules. Set UID preactivation windows to reduce missed first taps with Auto-Wake.
+- **NFC Studio** lets you create NDEF tags, test APDUs and replay traces.
+
+**Before upgrading**, export an encrypted backup and keep its password, especially if reinstalling. Scanning and standard HCE work without Write secure settings. Custom UIDs require ROM support. Verify them with your reader.
+
+Built with contributions from OpenAI Codex and Google Gemini across development, UI design and testing.
+
 ## 2.0.0-rc.1 · 2026-12-25
 
 Android `versionCode` 28，`versionName` `2.0.0-rc.1`。

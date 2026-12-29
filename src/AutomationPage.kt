@@ -21,6 +21,27 @@ internal fun PanelHost.repeatLabel(days: Int): String = when (days) {
     else -> dayNames().filterIndexed { i, _ -> days and (1 shl i) != 0 }.joinToString(" ")
 }
 
+private fun PanelHost.widgetGuide() {
+    val restricted = getSystemService(android.app.ActivityManager::class.java)?.isBackgroundRestricted
+    val status = when (restricted) {
+        true -> getString(R.string.diag_restricted)
+        false -> getString(R.string.diag_normal)
+        null -> null
+    }
+    Theme.dialog(this)
+        .setTitle(R.string.widget_guide)
+        .setMessage(listOfNotNull(status, getString(R.string.widget_manual),
+            getString(R.string.widget_placeholder), getString(R.string.widget_tap_help)).joinToString("\n\n"))
+        .setNeutralButton(R.string.widget_app_info) { _, _ ->
+            val details = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.fromParts("package", packageName, null))
+            runCatching { startActivity(details) }.onFailure { toast(getString(R.string.widget_info_manual)) }
+        }
+        .setNegativeButton(R.string.btn_close, null)
+        .setPositiveButton(R.string.widget_refresh) { _, _ -> CardWidget.refresh(this) }
+        .show()
+}
+
 internal fun PanelHost.automationPage() {
     fun row(group: LinearLayout, icon: Int, title: String, sub: String?, divider: Boolean, click: () -> Unit) {
         addNavRow(group, icon, title, sub, null, 0, 0, divider, Runnable(click))
@@ -60,7 +81,7 @@ internal fun PanelHost.automationPage() {
             manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(
                 ComponentName(this, provider), null, null)
         }.getOrDefault(false)
-        if (!requested) toast(getString(R.string.widget_manual))
+        if (!requested) widgetGuide()
     }
     row(desktop, R.drawable.ic_tile, getString(R.string.widget_add), getString(R.string.widget_help), true) {
         pinWidget(CardWidget::class.java)
@@ -68,6 +89,8 @@ internal fun PanelHost.automationPage() {
     row(desktop, R.drawable.ic_cat_card, getString(R.string.mini_widget), getString(R.string.mini_help), true) {
         pinWidget(MiniWidget::class.java)
     }
+    row(desktop, R.drawable.ic_info, getString(R.string.widget_guide),
+        getString(R.string.widget_guide_sub), true) { widgetGuide() }
     row(desktop, R.drawable.ic_cat_card, getString(R.string.pin_card), getString(R.string.pin_help), false) {
         pinCard()
     }

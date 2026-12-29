@@ -2,18 +2,20 @@
 
 **一个卡包管理 NFC-A 身份卡、自定义 APDU 卡和 Type 4 NDEF 标签。** LuminTap 支持 Android NFC 读卡、HCE 卡模拟、APDU 对测和系统 NFC 定时开关。兼容的 ROM 还可免 Root 模拟指定 UID。
 
-[下载 2.0.0-rc.2](https://github.com/TitaniumX9000/LuminTap/releases/download/v2.0.0-rc.2/LuminTap-2.0.0-rc.2.apk) · [发布说明与校验值](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0-rc.2) · [稳定版](https://github.com/TitaniumX9000/LuminTap/releases/latest) · [English](README.md)
+[下载 2.0.0](https://github.com/TitaniumX9000/LuminTap/releases/download/v2.0.0/LuminTap-2.0.0.apk) · [发布说明与校验值](https://github.com/TitaniumX9000/LuminTap/releases/tag/v2.0.0) · [English](README.md)
 
-### 2.0.0-rc.2 更新亮点
+### 2.0.0 更新亮点
 
-**1×1 默认卡开关**：在「设置 → 自动化」添加到桌面。解锁后轻触即可启停默认 UID 卡。白色双卡表示待机，彩色双卡与旋转花瓣表示已启用。需要切卡时仍可使用大组件，点中间启停不再播放切卡动画。
+**桌面快捷刷卡** 在「设置 → 自动化」添加小组件。解锁后，轻触大组件卡面启停模拟，点右侧箭头切到下一张。1×1 开关只控制默认 UID 卡。需要输入密钥的卡片请从卡包启动。
 
 授予系统设置权限且 ROM 支持时，小组件可以临时开启 NFC。若 NFC 原本关闭，最后一张卡停用后会尝试恢复关闭。卡包现在会区分普通关闭和定时关闭时段，并显示预计恢复时间。锁屏时不能通过小组件启停卡片。
+
+**桌面只显示灰色图标？** 先打开 LuminTap，在「设置 → 自动化 → 小组件使用帮助」点「刷新小组件」。若仍无卡面，检查「应用信息 → 电池」中是否限制后台运行，再移除并重新添加小组件。不同启动器也可能称它为「插件」。1×1 组件需在「设置 → 感应唤醒 → 默认卡片」选好 UID 卡，无需开启感应唤醒。
 
 ### 2.0 系列功能
 
 - **后台 HCE 与多 AID 路由**：支持多张 `F*` 私有 AID APDU 卡与一张标准 Type 4 NDEF 卡同时在后台运行，不抢占默认支付钱包；点击顶部状态胶囊即可查看与单独/全部停止。
-- **统一卡包、长按排序与小组件**：三类卡片均可在卡包与小组件直接启停（小组件两侧切卡、中间启停）；支持长按拖动排序、置顶、复制与快捷编辑。
+- **统一卡包** 在同一个卡包管理 UID、APDU 和 NDEF 卡。长按卡片可拖动排序、置顶、复制或编辑。
 - **UID 状态机与后台防冻结**：统一五种 UID 状态，手动常驻模拟运行于前台服务，修复后台约 47 秒冻结失效问题；自动化新增 **UID 预激活时段**，规避 Auto-Wake 首次寻卡竞态。
 - **流畅导航与 UI 打磨**：Wallet / Studio / Settings 共用单窗口，支持底栏跟手拖动切换（`vermeer` 连续 16 次拖动卡顿率 0.28%，P95 8 ms）；修复 `Theme.dropdown` 弹窗宽度与遮挡箭头问题，将隐藏 UID 眼睛图标移至「我的卡片 → 添加」旁，并修复单色图标路径毛刺。
 - **架构与安全**：拆分 `SettingsActivity` 为独立页面模块，引入 `AppState` 合并刷新、卡面图片异步内存缓存、加密备份恢复前差异预览与 Studio 离线报文回放。
@@ -68,6 +70,7 @@
 | 设备或系统 | 当前证据 |
 |---|---|
 | Redmi K70（`23113RKC6C`，`vermeer`）· LineageOS 24.0 / Android 17 | 项目已验证 NFC-A 身份模拟与停止恢复。本次测试机系统为 `24.0-20261219-NIGHTLY-vermeer`。 |
+| crDroid 13.2 | 一位社区用户反馈可用。具体机型和外部读卡器实测结果待确认。 |
 | POCO F6 Pro、其他机型或不同版本的 LineageOS、DerpFest、crDroid、Evolution X、AOSP | 尚未逐一验证。相同代号、芯片或 ROM 名称不能保证系统接口和固件行为相同。 |
 | HyperOS、ColorOS、OriginOS、One UI、Pixel 原厂系统等 | 未列为 UID 实测支持。缺少扩展时，仍可按上表使用读卡、标准 HCE、卡包及文件工具。 |
 
@@ -85,7 +88,7 @@
 
 ### 首次使用
 
-**2.0 RC2** 首次打开会检查 NFC、HCE 和 ROM 的身份模拟接口。所有授权均可跳过，之后可从「设置 → 关于 → 重新查看引导」返回。
+**LuminTap 2.0** 首次打开会检查 NFC、HCE 和 ROM 的身份模拟接口。所有授权均可跳过，之后可从「设置 → 关于 → 重新查看引导」返回。读卡和标准 HCE 模拟无需授予「写入安全设置」。模拟门禁卡号和定时开关 NFC 需要这项权限。
 
 Android 12 及以上可在授权页选择本机无线配对。连接 Wi-Fi，将应用和系统无线调试页面分屏，先填连接端口，再打开配对码弹窗填写配对端口和六位码。客户端仅连接本机，执行当前安装包的系统设置写入授权。完成后请在系统中忘记 LuminTap，并恢复原无线调试开关。也可使用 Shizuku、电脑 ADB 或已配置的 Root。
 
