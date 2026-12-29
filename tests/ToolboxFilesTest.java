@@ -54,9 +54,21 @@ public class ToolboxFilesTest {
         }
         if (ReleaseVersion.compareVersions("v2.0.0", "2.0.0-preview.1") <= 0 ||
             ReleaseVersion.compareVersions("v2.0.0-preview.10", "2.0.0-preview.2") <= 0 ||
+            ReleaseVersion.compareVersions("v2.0.0", "2.0.0-rc.2") <= 0 ||
+            ReleaseVersion.compareVersions("v2.0.0-rc.10", "2.0.0-rc.2") <= 0 ||
+            ReleaseVersion.compareVersions("2.0.0-rc.1", "2.0.0-preview.2") <= 0 ||
+            ReleaseVersion.compareVersions("2.0.0-preview.1", "2.0.0-beta.9") <= 0 ||
+            ReleaseVersion.compareVersions("2.0.0-beta.1", "2.0.0-alpha.9") <= 0 ||
             ReleaseVersion.compareVersions("1.7.0", "2.0.0-preview.1") >= 0 ||
+            ReleaseVersion.compareVersions("1.7.0", "2.0.0-rc.1") >= 0 ||
             ReleaseVersion.compareVersions("v1.10.0", "1.9.9") <= 0 ||
             ReleaseVersion.compareVersions("1.4", "v1.4.0") != 0) throw new AssertionError();
+        for (String bad : new String[]{"2.0.0-foo.1", "2.0.0-rc.0", "2.0.0-rc"}) {
+            try {
+                ReleaseVersion.compareVersions("v2.0.0", bad);
+                throw new AssertionError("Expected rejection: " + bad);
+            } catch (IllegalArgumentException expected) {}
+        }
         System.out.println("Import and version checks passed");
     }
 }

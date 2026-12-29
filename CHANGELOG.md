@@ -8,10 +8,11 @@
 - **桌面小组件** 轻触卡面启停，点右侧箭头切卡。1×1 开关直接控制默认 UID 卡。优化了 NFC 关闭时的启动等待。
 - **自动化** 支持按周定时开关 NFC。常在固定时间刷卡，可以设置 UID 预激活时段，减少感应唤醒首次漏读。
 - **NFC Studio** 可制作 NDEF 标签、调试 APDU 和回放通信记录。
+- **检查更新修复** 版本比较现在支持 `alpha`、`beta`、`preview` 和 `rc` 预发布号，避免从 RC 版检查正式版更新时误报失败。
 
-**升级前** 请先导出加密备份并保存密码，尤其是需要卸载重装时。读卡和标准 HCE 可跳过「写入安全设置」。指定 UID 还需要 ROM 支持，请用实际读卡器验证。
+**升级前** 请先导出加密备份并保存密码，尤其是需要卸载重装时。模拟门禁卡号和定时开关 NFC 需先授予「写入安全设置」，仅读卡可先跳过。如仍在使用 `2.0.0-rc.1` / `rc.2`，请直接下载本版 APK 覆盖安装。
 
-感谢 OpenAI Codex 和 Google Gemini 参与本版开发、界面设计与测试。
+感谢 OpenAI Codex (@codex) 和 Google Gemini (@gemini-code-assist) 参与本版开发、界面设计与测试。
 
 ### LuminTap 2.0 · English
 
@@ -19,10 +20,11 @@
 - **Home screen widgets** let you tap the card to toggle it or the right arrow to browse. The 1×1 switch controls your default UID card. Starting with NFC off now takes less time.
 - **Automation** supports weekly NFC schedules. Set UID preactivation windows to reduce missed first taps with Auto-Wake.
 - **NFC Studio** lets you create NDEF tags, test APDUs and replay traces.
+- **Update check fix** Version comparison now handles `alpha`, `beta`, `preview` and `rc` prereleases so RC builds don't falsely fail when checking for stable releases.
 
-**Before upgrading**, export an encrypted backup and keep its password, especially if reinstalling. Scanning and standard HCE work without Write secure settings. Custom UIDs require ROM support. Verify them with your reader.
+**Before upgrading**, export an encrypted backup and keep its password, especially if reinstalling. To emulate access card UIDs and schedule NFC, grant Write secure settings; skip only if you just want to scan cards. If you are on `2.0.0-rc.1` / `rc.2`, install this APK directly over it.
 
-Built with contributions from OpenAI Codex and Google Gemini across development, UI design and testing.
+Built with contributions from OpenAI Codex (@codex) and Google Gemini (@gemini-code-assist) across development, UI design and testing.
 
 ## 2.0.0-rc.1 · 2026-12-25
 

@@ -240,8 +240,12 @@ abstract class PanelHost : LocalActivity() {
                                     while (reader.hasNext()) {
                                         if (("tag_name" == reader.nextName())) {
                                             val candidate = reader.nextString()
-                                            ReleaseVersion.compareVersions(candidate, installed)
-                                            tag = candidate
+                                            try {
+                                                ReleaseVersion.compareVersions(candidate, installed)
+                                                tag = candidate
+                                            } catch (bad: IllegalArgumentException) {
+                                                problem = "Version \u00b7 " + candidate
+                                            }
                                             break
                                         }
                                         reader.skipValue()
@@ -274,8 +278,12 @@ abstract class PanelHost : LocalActivity() {
                                     location.startsWith(base + "tag/")
                             ) {
                                 val candidate = location.substring((base + "tag/").length)
-                                ReleaseVersion.compareVersions(candidate, installed)
-                                tag = candidate
+                                try {
+                                    ReleaseVersion.compareVersions(candidate, installed)
+                                    tag = candidate
+                                } catch (bad: IllegalArgumentException) {
+                                    problem += "\nVersion \u00b7 " + candidate
+                                }
                             }
                         } catch (failure: Exception) {
                             problem += "\nGitHub \u00b7 " + failure.javaClass.simpleName
